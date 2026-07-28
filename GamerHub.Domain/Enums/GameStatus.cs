@@ -1,10 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace GamerHub.Domain.Enums;
 
-namespace GamerHub.Domain.Enums
+public enum GameStatus
 {
-    internal class GameStatus
-    {
-    }
+    NotStarted,
+    InProgress,
+    Completed,
+    Abandoned
 }

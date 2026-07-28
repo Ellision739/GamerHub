@@ -1,10 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace GamerHub.Domain.Entities;
 
-namespace GamerHub.Domain.Entities
+public class Screenshot
 {
-    internal class Screenshot
-    {
-    }
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid GameId { get; set; }
+    public string FilePath { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public bool IsFavorite { get; set; }
+
+    // Navigation property
+    public Game Game { get; set; } = null!;
 }
