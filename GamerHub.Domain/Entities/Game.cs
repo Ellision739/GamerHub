@@ -1,9 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using GamerHub.Domain.Enums;
 
 namespace GamerHub.Domain.Entities;
 
-internal class Game
+public class Game
 {
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Title { get; set; } = string.Empty;
+    public string ExecutablePath { get; set; } = string.Empty;
+    public string? CoverImagePath { get; set; }
+    public GameStatus Status { get; set; } = GameStatus.NotStarted;
+    public int TotalPlayTimeMinutes { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // Navigation properties
+    public ICollection<Session> Sessions { get; set; } = new();
+    public ICollection<Screenshot> Screenshots { get; set; } = new List<Screenshot>();
 }
