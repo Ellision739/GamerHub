@@ -13,6 +13,6 @@ public class Game
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Navigation properties
-    public ICollection<Session> Sessions { get; set; } = new();
+    public ICollection<Session> Sessions { get; set; } = new List<Session>();
     public ICollection<Screenshot> Screenshots { get; set; } = new List<Screenshot>();
 }

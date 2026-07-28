@@ -2,14 +2,14 @@ version: '3.8'
 
 services:
   postgres:
-    image: postgres:latest
+    image: postgres:17
     container_name: gamerhub_db
     environment:
       POSTGRES_DB: gamerhub_db
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: secretpassword
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
