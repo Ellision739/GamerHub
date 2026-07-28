@@ -1,10 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using GamerHub.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
-namespace GamerHub.Infrastructure.Persistence
+namespace GamerHub.Infrastructure.Persistence;
+
+public class AppDbContext : DbContext
 {
-    internal class AppDbContext
+    public DbSet<Game> Games => Set<Game>();
+    public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<Screenshot> Screenshots => Set<Screenshot>();
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
+        
     }
 }
