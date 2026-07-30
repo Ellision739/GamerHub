@@ -1,4 +1,5 @@
-﻿using GamerHub.Application.DTOs;
+﻿using CommunityToolkit.Mvvm.Input;
+using GamerHub.Application.DTOs;
 using GamerHub.Application.Interfaces;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -6,13 +7,14 @@ using System.Runtime.CompilerServices;
 
 namespace GamerHub.UI.ViewModels;
 
-public class MainViewModel : INotifyPropertyChanged
+public partial class MainViewModel : INotifyPropertyChanged
 {
     private readonly IGameService _gameService;
 
     private bool _isGameRunning;
     private string _activeGameTitle = string.Empty;
     private string _activeGameTimerText = "00:00:00";
+    private bool _isProfilePopupOpen;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -34,12 +36,23 @@ public class MainViewModel : INotifyPropertyChanged
         set => SetField(ref _activeGameTimerText, value);
     }
 
+    public bool IsProfilePopupOpen
+    {
+        get => _isProfilePopupOpen;
+        set => SetField(ref _isProfilePopupOpen, value);
+    }
+
     public ObservableCollection<GameDto> Games { get; } = new ObservableCollection<GameDto>();
     public MainViewModel(IGameService gameService)
     {
         _gameService = gameService ?? throw new ArgumentNullException(nameof(gameService));
     }
 
+    [RelayCommand]
+    private void ToggleProfilePopup()
+    {
+        IsProfilePopupOpen = !IsProfilePopupOpen;
+    }
     public async Task LoadGamesAsync()
     {
         var games = await _gameService.GetAllGamesAsync();
