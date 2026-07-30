@@ -1,4 +1,8 @@
-﻿using GamerHub.Infrastructure.Persistence;
+﻿using GamerHub.Application.Interfaces;
+using GamerHub.Application.Services;
+using GamerHub.Infrastructure.Persistence;
+using GamerHub.Infrastructure.Persistence.Repositories;
+using GamerHub.Infrastructure.Services;
 using GamerHub.UI.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -32,11 +36,13 @@ public partial class App : System.Windows.Application
 
         services.AddDbContextFactory<AppDbContext>(options =>
             options.UseNpgsql(defaultConnectionString));
+
+        services.AddTransient<IGameRepository, GameRepository>();
+        services.AddTransient<IGameService, GameService>();
+        services.AddTransient<IProcessTracker, ProcessTracker>();
+
         services.AddTransient<MainViewModel>();
-        services.AddTransient<MainWindow>(sp => new MainWindow 
-        { 
-            DataContext = sp.GetRequiredService<MainViewModel>() 
-        });
+        services.AddTransient<MainWindow>();
 
         return services.BuildServiceProvider();
     }
