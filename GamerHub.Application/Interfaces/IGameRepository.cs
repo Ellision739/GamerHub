@@ -1,10 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using GamerHub.Domain.Entities;
 
-namespace GamerHub.Application.Interfaces
+namespace GamerHub.Application.Interfaces;
+
+public interface IGameRepository
 {
-    internal interface IGameRepository
-    {
-    }
+    Task<IEnumerable<Game>> GetAllAsync();
+    Task AddAsync(Game game);
 }
