@@ -1,5 +1,4 @@
-﻿using GamerHub.Infrastructure;
-using GamerHub.Infrastructure.Persistence;
+﻿using GamerHub.Infrastructure.Persistence;
 using GamerHub.UI.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;

@@ -1,10 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace GamerHub.Application.Interfaces;
 
-namespace GamerHub.Application.Interfaces
+public interface IProcessTracker
 {
-    internal interface IProcessTracker
-    {
-    }
+    bool IsProcessRunning(string processName);
 }
