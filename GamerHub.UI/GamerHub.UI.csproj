@@ -7,7 +7,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
 	<NoWarn>$(NoWarn);NU1701</NoWarn>
+	<ApplicationIcon>Resources\Icons\app_icon.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="Resources\Fonts\Inter_18pt-Bold.ttf" />
+    <None Remove="Resources\Fonts\Inter_18pt-Regular.ttf" />
+    <None Remove="Resources\Fonts\Inter_18pt-SemiBold.ttf" />
+    <None Remove="Resources\Images\logo.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
@@ -28,6 +36,14 @@
   <ItemGroup>
     <ProjectReference Include="..\GamerHub.Application\GamerHub.Application.csproj" />
     <ProjectReference Include="..\GamerHub.Infrastructure\GamerHub.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\Fonts\Inter_18pt-Bold.ttf" />
+    <Resource Include="Resources\Fonts\Inter_18pt-Regular.ttf" />
+    <Resource Include="Resources\Fonts\Inter_18pt-SemiBold.ttf" />
+    <Resource Include="Resources\Icons\app_icon.ico" />
+    <Resource Include="Resources\Images\logo.png" />
   </ItemGroup>
 
   <ItemGroup>
