@@ -1,4 +1,4 @@
-﻿namespace GamerHub.Infrastructure
+﻿namespace GamerHub.UI.Infrastructure
 {
     internal class DependencyInjection
     {
