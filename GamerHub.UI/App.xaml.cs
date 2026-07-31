@@ -1,10 +1,4 @@
-﻿using GamerHub.Application.Interfaces;
-using GamerHub.Application.Services;
-using GamerHub.Infrastructure.Persistence;
-using GamerHub.Infrastructure.Persistence.Repositories;
-using GamerHub.Infrastructure.Services;
-using GamerHub.UI.ViewModels;
-using Microsoft.EntityFrameworkCore;
+﻿using GamerHub.UI.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
@@ -12,38 +6,24 @@ using System.Windows;
 
 namespace GamerHub.UI;
 
-/// <summary>
-/// Interaction logic for App.xaml
-/// </summary>
 public partial class App : System.Windows.Application
 {
+    private IServiceProvider? _serviceProvider;
+
     protected override void OnStartup(StartupEventArgs e)
     {
-        var services = new ServiceCollection();
-        var serviceProvider = ConfigureServices(services);
-        var window = serviceProvider.GetRequiredService<MainWindow>();
-        window.Show();
-    }
-
-    public IServiceProvider ConfigureServices(IServiceCollection services)
-    {
-        var configBuilder = new ConfigurationBuilder()
+        var configuration = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
             .AddJsonFile("appsettings.json")
             .Build();
 
-        var defaultConnectionString = configBuilder.GetConnectionString("DefaultConnection");
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddGamerHubUi(configuration);
 
-        services.AddDbContextFactory<AppDbContext>(options =>
-            options.UseNpgsql(defaultConnectionString));
+        _serviceProvider = services.BuildServiceProvider();
 
-        services.AddTransient<IGameRepository, GameRepository>();
-        services.AddTransient<IGameService, GameService>();
-        services.AddTransient<IProcessTracker, ProcessTracker>();
-
-        services.AddTransient<MainViewModel>();
-        services.AddTransient<MainWindow>();
-
-        return services.BuildServiceProvider();
+        var window = _serviceProvider.GetRequiredService<MainWindow>();
+        window.Show();
     }
 }

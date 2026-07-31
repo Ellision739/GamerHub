@@ -1,51 +1,56 @@
-﻿using CommunityToolkit.Mvvm.Input;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using GamerHub.Application.DTOs;
 using GamerHub.Application.Interfaces;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 
 namespace GamerHub.UI.ViewModels;
 
-public partial class MainViewModel : INotifyPropertyChanged
+public partial class MainViewModel : ObservableObject
 {
     private readonly IGameService _gameService;
+    private readonly HomeViewModel _homeViewModel;
+    private readonly LibraryViewModel _libraryViewModel;
+    private readonly GalleryViewModel _galleryViewModel;
+    private readonly StatisticsViewModel _statisticsViewModel;
+    private readonly SettingsViewModel _settingsViewModel;
 
+    [ObservableProperty]
     private bool _isGameRunning;
+
+    [ObservableProperty]
     private string _activeGameTitle = string.Empty;
+
+    [ObservableProperty]
     private string _activeGameTimerText = "00:00:00";
+
+    [ObservableProperty]
     private bool _isProfilePopupOpen;
 
-    public event PropertyChangedEventHandler? PropertyChanged;
+    [ObservableProperty]
+    private object? _currentView;
 
-    public bool IsGameRunning
-    {
-        get => _isGameRunning;
-        set => SetField(ref _isGameRunning, value);
-    }
+    [ObservableProperty]
+    private AppSection _selectedSection;
 
-    public string ActiveGameTitle
-    {
-        get => _activeGameTitle;
-        set => SetField(ref _activeGameTitle, value);
-    }
+    public ObservableCollection<GameDto> Games { get; } = new();
 
-    public string ActiveGameTimerText
-    {
-        get => _activeGameTimerText;
-        set => SetField(ref _activeGameTimerText, value);
-    }
-
-    public bool IsProfilePopupOpen
-    {
-        get => _isProfilePopupOpen;
-        set => SetField(ref _isProfilePopupOpen, value);
-    }
-
-    public ObservableCollection<GameDto> Games { get; } = new ObservableCollection<GameDto>();
-    public MainViewModel(IGameService gameService)
+    public MainViewModel(
+        IGameService gameService,
+        HomeViewModel homeViewModel,
+        LibraryViewModel libraryViewModel,
+        GalleryViewModel galleryViewModel,
+        StatisticsViewModel statisticsViewModel,
+        SettingsViewModel settingsViewModel)
     {
         _gameService = gameService ?? throw new ArgumentNullException(nameof(gameService));
+        _homeViewModel = homeViewModel ?? throw new ArgumentNullException(nameof(homeViewModel));
+        _libraryViewModel = libraryViewModel ?? throw new ArgumentNullException(nameof(libraryViewModel));
+        _galleryViewModel = galleryViewModel ?? throw new ArgumentNullException(nameof(galleryViewModel));
+        _statisticsViewModel = statisticsViewModel ?? throw new ArgumentNullException(nameof(statisticsViewModel));
+        _settingsViewModel = settingsViewModel ?? throw new ArgumentNullException(nameof(settingsViewModel));
+
+        Navigate(AppSection.Home);
     }
 
     [RelayCommand]
@@ -53,6 +58,22 @@ public partial class MainViewModel : INotifyPropertyChanged
     {
         IsProfilePopupOpen = !IsProfilePopupOpen;
     }
+
+    [RelayCommand]
+    private void Navigate(AppSection section)
+    {
+        SelectedSection = section;
+        CurrentView = section switch
+        {
+            AppSection.Home => _homeViewModel,
+            AppSection.Library => _libraryViewModel,
+            AppSection.Gallery => _galleryViewModel,
+            AppSection.Statistics => _statisticsViewModel,
+            AppSection.Settings => _settingsViewModel,
+            _ => CurrentView
+        };
+    }
+
     public async Task LoadGamesAsync()
     {
         var games = await _gameService.GetAllGamesAsync();
@@ -61,16 +82,5 @@ public partial class MainViewModel : INotifyPropertyChanged
         {
             Games.Add(game);
         }
-    }
-    protected bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-    protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 }
