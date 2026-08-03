@@ -6,10 +6,6 @@
              mc:Ignorable="d"
              d:DesignHeight="600" d:DesignWidth="900">
     <Grid>
-        <TextBlock Text="Библиотека"
-                   Foreground="#5C5570"
-                   FontSize="16"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"/>
+        
     </Grid>
 </UserControl>

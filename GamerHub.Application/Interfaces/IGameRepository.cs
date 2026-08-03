@@ -6,4 +6,7 @@ public interface IGameRepository
 {
     Task<IEnumerable<Game>> GetAllAsync();
     Task AddAsync(Game game);
+    Task<Game?> GetLastPlayedGameAsync();
+    Task<Game?> GetByExecutableNameAsync(string exeName);
+    Task UpdateLastPlayedTimeAsync(Guid gameId);
 }

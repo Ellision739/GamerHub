@@ -24,4 +24,35 @@ public class GameRepository : IGameRepository
         await context.Games.AddAsync(game);
         await context.SaveChangesAsync();
     }
+
+    public async Task<Game?> GetLastPlayedGameAsync()
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        return await context.Games
+            .AsNoTracking()
+            .Where(g => g.LastPlayedAt != null)
+            .OrderByDescending(g => g.LastPlayedAt)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<Game?> GetByExecutableNameAsync(string exeName)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        return await context.Games
+            .AsNoTracking()
+            .FirstOrDefaultAsync(g => g.ExecutableName.ToLower() == exeName.ToLower());
+    }
+
+    public async Task UpdateLastPlayedTimeAsync(Guid gameId)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        var game = await context.Games.FindAsync(gameId);
+
+        if (game != null)
+        {
+            game.LastPlayedAt = DateTime.UtcNow;
+            game.TotalSessionsCount++;
+            await context.SaveChangesAsync();
+        }
+    }
 }

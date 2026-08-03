@@ -6,11 +6,15 @@ public class Game
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Title { get; set; } = string.Empty;
+    public string CoverUrl { get; set; } = string.Empty;
     public string ExecutablePath { get; set; } = string.Empty;
+    public string ExecutableName { get; set; } = string.Empty;
     public string? CoverImagePath { get; set; }
     public GameStatus Status { get; set; } = GameStatus.NotStarted;
     public int TotalPlayTimeMinutes { get; set; }
+    public DateTime? LastPlayedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public int TotalSessionsCount { get; set; }
 
     // Navigation properties
     public ICollection<Session> Sessions { get; set; } = new List<Session>();
