@@ -1,4 +1,4 @@
-﻿using GamerHub.Domain.Enums;
+using GamerHub.Domain.Enums;
 
 namespace GamerHub.Domain.Entities;
 
@@ -11,7 +11,7 @@ public class Game
     public string ExecutableName { get; set; } = string.Empty;
     public string? CoverImagePath { get; set; }
     public GameStatus Status { get; set; } = GameStatus.NotStarted;
-    public int TotalPlayTimeMinutes { get; set; }
+    public long TotalPlayTimeSeconds { get; set; }
     public DateTime? LastPlayedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public int TotalSessionsCount { get; set; }

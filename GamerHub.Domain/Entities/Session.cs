@@ -1,4 +1,4 @@
-﻿namespace GamerHub.Domain.Entities;
+namespace GamerHub.Domain.Entities;
 
 public class Session
 {
@@ -6,7 +6,7 @@ public class Session
     public Guid GameId { get; set; }
     public DateTime StartTime { get; set; }
     public DateTime EndTime { get; set; }
-    public int DurationMinutes { get; set; }
+    public int DurationSeconds { get; set; }
     public byte? Rating { get; set; } // Optional rating for the session (1-5), can be null if not rated
 
     // Navigation property

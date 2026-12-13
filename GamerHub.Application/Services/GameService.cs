@@ -1,4 +1,4 @@
-﻿using GamerHub.Application.DTOs;
+using GamerHub.Application.DTOs;
 using GamerHub.Application.Interfaces;
 
 namespace GamerHub.Application.Services;
@@ -19,8 +19,8 @@ public class GameService : IGameService
             Id = g.Id,
             Title = g.Title,
             ExecutablePath = g.ExecutablePath,
-            CoverUrl = g.CoverImagePath,
-            TotalPlayTime = TimeSpan.FromMinutes(g.TotalPlayTimeMinutes),
+            CoverUrl = g.CoverUrl,
+            TotalPlayTime = TimeSpan.FromSeconds(g.TotalPlayTimeSeconds),
             Status = g.Status
         });
     }

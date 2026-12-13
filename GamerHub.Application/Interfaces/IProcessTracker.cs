@@ -1,6 +1,6 @@
-﻿namespace GamerHub.Application.Interfaces;
+namespace GamerHub.Application.Interfaces;
 
 public interface IProcessTracker
 {
-    bool IsProcessRunning(string processName);
+    string? FindRunningGame(IReadOnlyCollection<string> executablePaths);
 }

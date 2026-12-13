@@ -1,8 +1,9 @@
-﻿namespace GamerHub.UI.Services;
+using GamerHub.Domain.Entities;
+
+namespace GamerHub.UI.Services;
 
 public interface IGameTrackerService
 {
-    event Action<string, bool> GameStatusChanged;
-
-    List<string> TrackedExeNames { get; set; }
+    event Action<Game?, DateTime?>? GameChanged;
+    Task RunAsync(CancellationToken token);
 }

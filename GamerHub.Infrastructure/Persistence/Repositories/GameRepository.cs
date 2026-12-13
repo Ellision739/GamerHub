@@ -1,58 +1,58 @@
-﻿using GamerHub.Application.Interfaces;
+using GamerHub.Application.Interfaces;
 using GamerHub.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace GamerHub.Infrastructure.Persistence.Repositories;
 
-public class GameRepository : IGameRepository
+public sealed class GameRepository(IDbContextFactory<AppDbContext> factory) : IGameRepository
 {
-    private readonly IDbContextFactory<AppDbContext> _contextFactory;
-    public GameRepository(IDbContextFactory<AppDbContext> contextFactory)
-    {
-        _contextFactory = contextFactory;
-    }
-
     public async Task<IEnumerable<Game>> GetAllAsync()
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        return await context.Games.AsNoTracking().ToListAsync();
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.Games.AsNoTracking().OrderByDescending(g => g.LastPlayedAt)
+            .ThenBy(g => g.Title).ToListAsync();
     }
 
     public async Task AddAsync(Game game)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        await context.Games.AddAsync(game);
-        await context.SaveChangesAsync();
+        await using var db = await factory.CreateDbContextAsync();
+        db.Games.Add(game);
+        await db.SaveChangesAsync();
     }
 
-    public async Task<Game?> GetLastPlayedGameAsync()
+    public async Task SetCoverAsync(Guid gameId, string url)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        return await context.Games
-            .AsNoTracking()
-            .Where(g => g.LastPlayedAt != null)
-            .OrderByDescending(g => g.LastPlayedAt)
-            .FirstOrDefaultAsync();
+        await using var db = await factory.CreateDbContextAsync();
+        await db.Games.Where(game => game.Id == gameId && game.CoverUrl == string.Empty)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(game => game.CoverUrl, url));
     }
 
-    public async Task<Game?> GetByExecutableNameAsync(string exeName)
+    public async Task<Game> SaveSessionAsync(Guid sessionId, Guid gameId, DateTime startUtc, DateTime endUtc)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        return await context.Games
-            .AsNoTracking()
-            .FirstOrDefaultAsync(g => g.ExecutableName.ToLower() == exeName.ToLower());
-    }
-
-    public async Task UpdateLastPlayedTimeAsync(Guid gameId)
-    {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        var game = await context.Games.FindAsync(gameId);
-
-        if (game != null)
+        await using var db = await factory.CreateDbContextAsync();
+        var game = await db.Games.SingleAsync(g => g.Id == gameId);
+        var session = await db.Sessions.FindAsync(sessionId);
+        if (session is null)
         {
-            game.LastPlayedAt = DateTime.UtcNow;
+            session = new Session { Id = sessionId, GameId = gameId, StartTime = startUtc, EndTime = startUtc };
+            db.Sessions.Add(session);
+            game.LastPlayedAt = startUtc;
             game.TotalSessionsCount++;
-            await context.SaveChangesAsync();
         }
+        else if (session.GameId != gameId || session.StartTime != startUtc)
+        {
+            throw new InvalidOperationException("Session does not match the game or start time.");
+        }
+
+        // Repeated checkpoints must only count time since the previous save.
+        if (endUtc > session.EndTime)
+        {
+            var seconds = (int)(endUtc - startUtc).TotalSeconds;
+            game.TotalPlayTimeSeconds += seconds - session.DurationSeconds;
+            session.DurationSeconds = seconds;
+            session.EndTime = endUtc;
+        }
+        await db.SaveChangesAsync();
+        return game;
     }
 }

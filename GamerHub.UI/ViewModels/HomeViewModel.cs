@@ -1,68 +1,73 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using GamerHub.Application.Interfaces;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GamerHub.Domain.Entities;
+using GamerHub.UI.Helpers;
 using GamerHub.UI.Services;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
 
 namespace GamerHub.UI.ViewModels;
 
 public partial class HomeViewModel : ObservableObject
 {
-    private readonly IGameTrackerService _gameTracker;
-    private readonly IGameRepository _gameRepository;
+    private Game? _game;
 
-    [ObservableProperty]
-    private string _gameTitle = string.Empty;
+    [ObservableProperty] private string _gameTitle = "Загрузка…";
+    [ObservableProperty] private string _gameStatusText = "Библиотека";
+    [ObservableProperty] private string? _coverUrl;
+    [ObservableProperty] private bool _isGameRunning;
+    [ObservableProperty] private string _totalTimeText = "0 мин.";
+    [ObservableProperty] private string _sessionsCountText = "0 запусков";
+    [ObservableProperty] private string _averageSessionText = "0 мин.";
+    [ObservableProperty] private string _lastPlayedText = "Никогда";
 
-    [ObservableProperty]
-    private string _gameStatusText = string.Empty;
-
-    [ObservableProperty]
-    private string _coverUrl = string.Empty;
-
-    public HomeViewModel(IGameTrackerService gameTracker, IGameRepository gameRepository)
+    public HomeViewModel(IGameTrackerService tracker)
     {
-        _gameTracker = gameTracker;
-        _gameRepository = gameRepository;
-
-        _gameTracker.GameStatusChanged += OnGameStatusChanged;
-
-        _ = InitializeAsync();
+        tracker.GameChanged += UpdateDisplayedGame;
     }
 
-    private async Task InitializeAsync()
+    private void UpdateDisplayedGame(Game? game, DateTime? start)
     {
-        var games = await _gameRepository.GetAllAsync();
+        _game = game;
+        IsGameRunning = start.HasValue;
+        LaunchGameCommand.NotifyCanExecuteChanged();
+        GameTitle = game?.Title ?? "Игр пока нет";
+        GameStatusText = IsGameRunning ? "Сейчас в игре" :
+            game?.LastPlayedAt != null ? "Последняя игра" : "Библиотека";
+        CoverUrl = string.IsNullOrWhiteSpace(game?.CoverUrl) ? null : game.CoverUrl;
+        LastPlayedText = game?.LastPlayedAt?.ToLocalTime().ToString("g") ?? "Никогда";
+        var total = TimeSpan.FromSeconds(game?.TotalPlayTimeSeconds ?? 0);
+        TotalTimeText = TextFormatters.FormatTimeSpan(total);
+        int count = game?.TotalSessionsCount ?? 0;
+        SessionsCountText = $"{count} {TextFormatters.GetDeclension(count, "запуск", "запуска", "запусков")}";
+        AverageSessionText = TextFormatters.FormatTimeSpan(count > 0 ? total / count : TimeSpan.Zero);
+    }
 
-        _gameTracker.TrackedExeNames = games
-            .Where(g => !string.IsNullOrEmpty(g.ExecutableName))
-            .Select(g => g.ExecutableName)
-            .ToList();
+    private bool CanLaunchGame() => _game != null && !IsGameRunning;
 
-        var lastGame = await _gameRepository.GetLastPlayedGameAsync();
-        if (lastGame != null)
+    [RelayCommand(CanExecute = nameof(CanLaunchGame))]
+    private void LaunchGame()
+    {
+        var path = _game?.ExecutablePath;
+        if (!File.Exists(path) || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
         {
-            GameTitle = lastGame.Title;
-            CoverUrl = lastGame.CoverUrl;
-            GameStatusText = "Прошлая игра";
+            MessageBox.Show("Файл игры не найден. Проверьте путь к игре.", "GameJournal");
+            return;
         }
-    }
 
-    private async void OnGameStatusChanged(string exeName, bool isRunning)
-    {
-        if (isRunning)
+        try
         {
-            var game = await _gameRepository.GetByExecutableNameAsync(exeName);
-            if (game != null)
+            using var process = Process.Start(new ProcessStartInfo(path)
             {
-                GameTitle = game.Title;
-                CoverUrl = game.CoverUrl;
-                GameStatusText = "Сейчас в игре";
-
-                await _gameRepository.UpdateLastPlayedTimeAsync(game.Id);
-            }
+                WorkingDirectory = Path.GetDirectoryName(path)!,
+                UseShellExecute = false
+            });
         }
-        else
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException)
         {
-            GameStatusText = "Прошлая игра";
+            MessageBox.Show($"Не удалось запустить игру. {ex.Message}", "GameJournal");
         }
     }
 }

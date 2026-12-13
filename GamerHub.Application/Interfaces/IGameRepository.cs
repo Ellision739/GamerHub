@@ -1,4 +1,4 @@
-﻿using GamerHub.Domain.Entities;
+using GamerHub.Domain.Entities;
 
 namespace GamerHub.Application.Interfaces;
 
@@ -6,7 +6,6 @@ public interface IGameRepository
 {
     Task<IEnumerable<Game>> GetAllAsync();
     Task AddAsync(Game game);
-    Task<Game?> GetLastPlayedGameAsync();
-    Task<Game?> GetByExecutableNameAsync(string exeName);
-    Task UpdateLastPlayedTimeAsync(Guid gameId);
+    Task SetCoverAsync(Guid gameId, string url);
+    Task<Game> SaveSessionAsync(Guid sessionId, Guid gameId, DateTime startUtc, DateTime endUtc);
 }

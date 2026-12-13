@@ -3,25 +3,29 @@ using GamerHub.Application.Services;
 using GamerHub.Infrastructure.Persistence;
 using GamerHub.Infrastructure.Persistence.Repositories;
 using GamerHub.Infrastructure.Services;
+using GamerHub.UI.Services;
 using GamerHub.UI.ViewModels;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GamerHub.UI.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddGamerHubUi(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddGamerHubUi(this IServiceCollection services, string connectionString)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
-
         services.AddDbContextFactory<AppDbContext>(options =>
-            options.UseNpgsql(connectionString));
+            options.UseSqlite(connectionString));
 
         services.AddTransient<IGameRepository, GameRepository>();
         services.AddTransient<IGameService, GameService>();
         services.AddTransient<IProcessTracker, ProcessTracker>();
+
+        services.AddHttpClient<SteamGridDbService>();
+        services.AddSingleton<SteamScannerService>();
+        services.AddSingleton<LocalFolderScannerService>();
+        services.AddSingleton<LibraryManagerService>();
+        services.AddSingleton<IGameTrackerService, GameTrackerService>();
 
         services.AddSingleton<HomeViewModel>();
         services.AddSingleton<LibraryViewModel>();
