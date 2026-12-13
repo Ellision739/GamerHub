@@ -1,9 +1,10 @@
-﻿namespace GamerHub.Domain.Enums;
+namespace GamerHub.Domain.Enums;
 
 public enum GameStatus
 {
     NotStarted,
     InProgress,
     Completed,
-    Abandoned
+    Abandoned,
+    Paused
 }

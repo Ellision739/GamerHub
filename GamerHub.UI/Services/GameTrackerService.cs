@@ -12,15 +12,23 @@ public sealed class GameTrackerService(
     private PlaySession? _active;
     private DateTime _lastSave;
     private int _libraryChanged;
+    private int _rescan;
+    public event Action<Guid>? SessionFinished;
+    public event Action<string>? ScanStatus;
+    public void Refresh(bool scan = false)
+    {
+        Interlocked.Exchange(ref _libraryChanged, 1);
+        if (scan) Interlocked.Exchange(ref _rescan, 1);
+    }
     public event Action<Game?, DateTime?>? GameChanged;
 
     public async Task RunAsync(CancellationToken token)
     {
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
-        var games = (await repository.GetAllAsync()).ToArray();
+        var games = (await repository.GetAllAsync()).Where(g => !g.Hidden).ToArray();
         GameChanged?.Invoke(games.FirstOrDefault(), null);
         var nextScan = DateTime.MinValue;
-        Task? scan = null;
+        Task<bool>? scan = null;
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
         try
         {
@@ -28,17 +36,18 @@ public sealed class GameTrackerService(
             {
                 if (scan is { IsCompleted: true })
                 {
-                    await scan;
+                    ScanStatus?.Invoke(await scan ? "Поиск завершён" : "Ошибка сканирования");
                     scan = null;
                     Interlocked.Exchange(ref _libraryChanged, 1);
                 }
                 if (Interlocked.Exchange(ref _libraryChanged, 0) != 0)
                 {
-                    games = (await repository.GetAllAsync()).ToArray();
-                    if (_active is null) GameChanged?.Invoke(games.FirstOrDefault(), null);
+                    games = (await repository.GetAllAsync()).Where(g => !g.Hidden).ToArray();
+                    GameChanged?.Invoke(_active?.Game ?? games.FirstOrDefault(), _active?.Start);
                 }
-                if (scan is null && DateTime.UtcNow >= nextScan)
+                if (scan is null && (Interlocked.Exchange(ref _rescan, 0) != 0 || DateTime.UtcNow >= nextScan))
                 {
+                    ScanStatus?.Invoke("Идёт поиск игр…");
                     scan = Task.Run(() => ScanAsync(lifetime.Token));
                     nextScan = DateTime.UtcNow.AddHours(1);
                 }
@@ -58,17 +67,19 @@ public sealed class GameTrackerService(
         }
     }
 
-    private async Task ScanAsync(CancellationToken token)
+    private async Task<bool> ScanAsync(CancellationToken token)
     {
         try
         {
             await library.ScanAndSyncLibraryAsync(token, () => Interlocked.Exchange(ref _libraryChanged, 1));
+            return true;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
             logger.LogError(ex, "Unable to update the game library");
         }
+        return false;
     }
 
     private async Task UpdateAsync(Game? current, DateTime now)
@@ -81,6 +92,7 @@ public sealed class GameTrackerService(
             _lastSave = now;
             if (finished) _active = null;
             GameChanged?.Invoke(saved, _active?.Start);
+            if (finished) SessionFinished?.Invoke(active.Id);
         }
 
         if (_active is null && current is not null)

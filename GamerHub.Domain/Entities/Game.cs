@@ -10,6 +10,12 @@ public class Game
     public string ExecutablePath { get; set; } = string.Empty;
     public string ExecutableName { get; set; } = string.Empty;
     public string? CoverImagePath { get; set; }
+    public bool IsFavorite { get; set; }
+    public bool Hidden { get; set; }
+    public string? LaunchPath { get; set; }
+    public string? Collection { get; set; }
+    public byte? Score { get; set; }
+    public string? Review { get; set; }
     public GameStatus Status { get; set; } = GameStatus.NotStarted;
     public long TotalPlayTimeSeconds { get; set; }
     public DateTime? LastPlayedAt { get; set; }

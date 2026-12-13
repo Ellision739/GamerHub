@@ -6,11 +6,14 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
 	<NoWarn>$(NoWarn);NU1701</NoWarn>
 	<ApplicationIcon>Resources\Icons\app_icon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
     <None Remove="Resources\Fonts\Inter_18pt-Bold.ttf" />
     <None Remove="Resources\Fonts\Inter_18pt-Regular.ttf" />
     <None Remove="Resources\Fonts\Inter_18pt-SemiBold.ttf" />

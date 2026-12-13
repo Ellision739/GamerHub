@@ -23,6 +23,9 @@ namespace GamerHub.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Collection")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("CoverImagePath")
                         .HasColumnType("TEXT");
 
@@ -42,8 +45,23 @@ namespace GamerHub.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<bool>("Hidden")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsFavorite")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("LastPlayedAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("LaunchPath")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Review")
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte?>("Score")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
@@ -96,6 +114,9 @@ namespace GamerHub.Infrastructure.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Comment")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("DurationSeconds")

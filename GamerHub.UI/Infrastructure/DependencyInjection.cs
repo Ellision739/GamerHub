@@ -27,11 +27,9 @@ public static class DependencyInjection
         services.AddSingleton<LibraryManagerService>();
         services.AddSingleton<IGameTrackerService, GameTrackerService>();
 
-        services.AddSingleton<HomeViewModel>();
-        services.AddSingleton<LibraryViewModel>();
-        services.AddSingleton<GalleryViewModel>();
-        services.AddSingleton<StatisticsViewModel>();
-        services.AddSingleton<SettingsViewModel>();
+        var root = System.IO.Path.GetDirectoryName(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString).DataSource)!;
+        services.AddSingleton(sp => Preferences.Load(sp.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>(), root));
+        services.AddSingleton(sp => new JournalStore(sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), root));
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
 

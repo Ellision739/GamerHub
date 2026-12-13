@@ -96,7 +96,7 @@ public sealed class JournalTests : IDisposable
         Assert.Null(new ProcessTracker().FindRunningGame([wrong]));
         await _repository.AddAsync(new Game { Title = "Host", ExecutablePath = path });
         var tracker = _services.GetRequiredService<IGameTrackerService>();
-        var home = _services.GetRequiredService<HomeViewModel>();
+        var home = _services.GetRequiredService<MainViewModel>();
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var started = false;
         tracker.GameChanged += (_, time) =>
@@ -108,9 +108,105 @@ public sealed class JournalTests : IDisposable
         await tracker.RunAsync(stop.Token);
         Assert.True(started);
         Assert.False(home.IsGameRunning);
-        Assert.Equal("Host", home.GameTitle);
+        Assert.Equal("Host", home.Featured?.Title);
         await using var db = await _factory.CreateDbContextAsync();
         Assert.Single(await db.Sessions.ToListAsync());
+    }
+
+    [Fact]
+    public async Task GameEditsPreserveHistoryAndRefreshLibraryFilters()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Old name", ExecutablePath = "play.exe" };
+        store.SaveGame(game);
+        var start = DateTime.UtcNow.AddMinutes(-2);
+        var session = Guid.NewGuid();
+        await _repository.SaveSessionAsync(session, game.Id, start, start.AddSeconds(112));
+        store.RateSession(session, 5, "  Great  ");
+        game.Title = "New name";
+        game.Collection = "Weekend";
+        game.Review = "Review";
+        game.Score = 9;
+        game.IsFavorite = true;
+        store.SaveGame(game);
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.Query = "NEW";
+        vm.Filter = "• Weekend";
+        var saved = Assert.Single(vm.Library);
+        Assert.Equal(112, saved.Data.TotalPlayTimeSeconds);
+        Assert.Equal<byte?>(9, saved.Data.Score);
+        Assert.Equal("Great", Assert.Single(vm.History).Entry.Comment);
+        vm.Filter = "♥ Избранное";
+        Assert.Single(vm.Library);
+        vm.HideCommand.Execute(saved);
+        Assert.Empty(vm.Library);
+        Assert.Empty(vm.VisibleHistory);
+        vm.Filter = "Скрытые";
+        vm.HideCommand.Execute(Assert.Single(vm.Library));
+        Assert.Single(vm.VisibleHistory);
+    }
+
+    [Fact]
+    public void AlbumAndPhotoStarsArePersisted()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Game", ExecutablePath = "one.exe" };
+        store.SaveGame(game);
+        store.AddPhoto(game.Id, "first.png");
+        store.AddPhoto(game.Id, "second.png");
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.Album = "Game";
+        Assert.Equal(2, vm.Gallery.Count());
+        vm.FavoritePhotoCommand.Execute(vm.Gallery.First());
+        vm.StarsOnly = true;
+        Assert.True(Assert.Single(vm.Gallery).Image.IsFavorite);
+        Assert.Single(store.Read().Single().Screenshots, p => p.IsFavorite);
+    }
+
+    [Fact]
+    public void MidnightSplitsTimeAcrossLocalDays()
+    {
+        var midnight = new DateTime(2026, 12, 12, 0, 0, 0, DateTimeKind.Local);
+        var play = new Play(new GameCard(new Game()), new Session
+        {
+            StartTime = midnight.AddMinutes(-4).ToUniversalTime(),
+            EndTime = midnight.AddMinutes(6).ToUniversalTime()
+        });
+        Assert.Equal(240, Activity.Seconds([play], midnight.AddDays(-1)));
+        Assert.Equal(360, Activity.Seconds([play], midnight));
+    }
+
+    [Fact]
+    public void OptionsSurviveRestartWithoutCopyingApiKey()
+    {
+        var settings = _services.GetRequiredService<Preferences>();
+        settings.Tray = false;
+        settings.Capture = true;
+        settings.Save(_root.FullName);
+        var loaded = Preferences.Load(new ConfigurationBuilder().Build(), _root.FullName);
+        Assert.True(loaded.Capture);
+        Assert.False(loaded.Tray);
+        Assert.False(loaded.Steam);
+        Assert.Equal(_root.FullName, loaded.Folder);
+    }
+
+    [Fact]
+    public void ScannerSeparatesLauncherFromGameAndSkipsTools()
+    {
+        var root = _root.CreateSubdirectory("Example Adventure (2024)");
+        var bin = root.CreateSubdirectory(@"Example\Binaries\Win64");
+        var launch = Path.Combine(root.FullName, "Example.exe");
+        var game = Path.Combine(bin.FullName, "Example-Win64-Shipping.exe");
+        File.WriteAllText(launch, "");
+        File.WriteAllText(game, "");
+        var other = _root.CreateSubdirectory("Other");
+        File.WriteAllText(Path.Combine(other.FullName, "setup.exe"), "");
+        File.WriteAllText(Path.Combine(other.FullName, "OtherInstaller.exe"), "");
+        var scanner = _services.GetRequiredService<LocalFolderScannerService>();
+        var result = Assert.Single(scanner.ScanDirectory(_root.FullName));
+        Assert.Equal("Example Adventure", result.Title);
+        Assert.Equal(game, result.ExecutablePath);
+        Assert.Equal(launch, result.LaunchPath);
     }
 
     public void Dispose()
