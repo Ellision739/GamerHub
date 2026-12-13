@@ -103,7 +103,7 @@ public partial class MainViewModel
             File.Copy(file, target);
             _store.AddPhoto(card.Id, target);
         }
-        Album = "Все игры";
+        Album = card.Id;
         StarsOnly = false;
         Reload();
     });

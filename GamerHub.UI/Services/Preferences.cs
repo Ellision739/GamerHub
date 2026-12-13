@@ -11,6 +11,7 @@ public sealed class Preferences
     public bool Steam { get; set; } = true;
     public bool Tray { get; set; } = true;
     public bool Rate { get; set; } = true;
+    public CaptureShortcut Shortcut { get; set; } = CaptureShortcut.Default;
     public bool Capture { get; set; }
     public bool Covers { get; set; } = true;
 

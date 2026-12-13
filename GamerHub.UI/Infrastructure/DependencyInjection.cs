@@ -21,7 +21,11 @@ public static class DependencyInjection
         services.AddTransient<IGameService, GameService>();
         services.AddTransient<IProcessTracker, ProcessTracker>();
 
-        services.AddHttpClient<SteamGridDbService>();
+        services.AddHttpClient<SteamGridDbService>(http =>
+        {
+            http.Timeout = TimeSpan.FromSeconds(10);
+            http.MaxResponseContentBufferSize = 16 * 1024 * 1024;
+        });
         services.AddSingleton<SteamScannerService>();
         services.AddSingleton<LocalFolderScannerService>();
         services.AddSingleton<LibraryManagerService>();

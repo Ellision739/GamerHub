@@ -4,11 +4,44 @@ using Microsoft.Win32;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace GamerHub.UI.Views.Settings;
 
 public partial class SettingsView : UserControl
 {
+    private CaptureShortcut _shortcut;
+    private void BeginRecording(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        ((MainWindow)Window.GetWindow(this)).BeginShortcutEdit();
+        Shortcut.Text = "Нажмите клавиши…";
+    }
+
+    private void EndRecording(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        Shortcut.Text = _shortcut.ToString();
+        (Window.GetWindow(this) as MainWindow)?.UpdateCapture();
+    }
+
+    private void RecordKey(object sender, KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key == Key.Tab) return;
+        e.Handled = true;
+        if (key == Key.Escape) { Capture.Focus(); return; }
+        if (CaptureShortcut.FromKey(key, Keyboard.Modifiers) is not { } shortcut) return;
+        _shortcut = shortcut;
+        Shortcut.Text = shortcut.ToString();
+        Capture.IsChecked = true;
+        Capture.Focus();
+    }
+
+    private void ResetShortcut(object sender, RoutedEventArgs e)
+    {
+        _shortcut = CaptureShortcut.Default;
+        Shortcut.Text = _shortcut.ToString();
+    }
+
     private MainViewModel Model => (MainViewModel)DataContext;
     public SettingsView()
     {
@@ -23,6 +56,8 @@ public partial class SettingsView : UserControl
             Startup.IsChecked = Preferences.AutoStart;
             Rate.IsChecked = p.Rate;
             Capture.IsChecked = p.Capture;
+            _shortcut = p.Shortcut;
+            Shortcut.Text = _shortcut.ToString();
         };
     }
 
@@ -40,13 +75,19 @@ public partial class SettingsView : UserControl
             if (path != Model.Settings.Folder && path.Length > 0 && (!Path.IsPathFullyQualified(path) || !Directory.Exists(path)))
                 throw new DirectoryNotFoundException("Укажите существующую папку или очистите поле.");
             var window = (MainWindow)Window.GetWindow(this);
-            if (!window.EnableCapture(Capture.IsChecked == true))
-                throw new InvalidOperationException("Сочетание Ctrl + Alt + F10 уже занято.");
+            if (!window.EnableCapture(Capture.IsChecked == true, _shortcut))
+            {
+                window.UpdateCapture();
+                throw new InvalidOperationException($"Клавиша {_shortcut} уже занята. Выберите другую.");
+            }
+            window.EnableCapture(false);
             if (Preferences.AutoStart != Startup.IsChecked) Preferences.AutoStart = Startup.IsChecked == true;
             var p = Model.Settings;
             p.Tray = Tray.IsChecked == true;
             p.Rate = Rate.IsChecked == true;
             p.Capture = Capture.IsChecked == true;
+            p.Shortcut = _shortcut;
+            window.UpdateCapture();
             p.Folder = path;
             p.Steam = Steam.IsChecked == true;
             p.Covers = Covers.IsChecked == true;

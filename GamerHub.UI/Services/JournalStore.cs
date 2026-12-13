@@ -16,6 +16,12 @@ public sealed class JournalStore(IDbContextFactory<AppDbContext> factory, string
             .AsSplitQuery().OrderByDescending(g => g.LastPlayedAt).ThenBy(g => g.Title).ToArray();
     }
 
+    public void SetRemoteCover(Guid id, string url)
+    {
+        using var db = factory.CreateDbContext();
+        db.Games.Where(g => g.Id == id && !g.Hidden).ExecuteUpdate(s => s.SetProperty(g => g.CoverUrl, url));
+    }
+
     public void SaveGame(Game input)
     {
         using var db = factory.CreateDbContext();
@@ -61,7 +67,16 @@ public sealed class JournalStore(IDbContextFactory<AppDbContext> factory, string
 
     public string ImageFolder(Guid game)
     {
-        var path = Path.Combine(root, "Screenshots", game.ToString("N"));
+        var parent = Path.Combine(root, "Screenshots");
+        using var db = factory.CreateDbContext();
+        var existing = db.Screenshots.Where(s => s.GameId == game).Select(s => s.FilePath).FirstOrDefault();
+        var path = Path.GetDirectoryName(existing);
+        if (path == null || !string.Equals(Path.GetDirectoryName(path), parent, StringComparison.OrdinalIgnoreCase))
+        {
+            var title = db.Games.Single(g => g.Id == game).Title;
+            var safe = string.Join("_", title.Split(Path.GetInvalidFileNameChars())).Trim();
+            path = Path.Combine(parent, $"{safe[..Math.Min(safe.Length, 72)]} [{game.ToString("N")[..8]}]");
+        }
         Directory.CreateDirectory(path);
         return path;
     }

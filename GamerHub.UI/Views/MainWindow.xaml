@@ -4,6 +4,7 @@
         xmlns:vm="clr-namespace:GamerHub.UI.ViewModels"
         xmlns:Home="clr-namespace:GamerHub.UI.Views.Home"
         xmlns:Library="clr-namespace:GamerHub.UI.Views.Library"
+        xmlns:Tiers="clr-namespace:GamerHub.UI.Views.Tiers"
         xmlns:Gallery="clr-namespace:GamerHub.UI.Views.Gallery"
         xmlns:Statistics="clr-namespace:GamerHub.UI.Views.Statistics"
         xmlns:Settings="clr-namespace:GamerHub.UI.Views.Settings"
@@ -142,6 +143,24 @@
                             <TextBlock Text="СТАТИСТИКА" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
+                    <Button Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Tiers}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Tiers}">
+                                        <Setter Property="Background" Value="#201535"/>
+                                        <Setter Property="BorderBrush" Value="#A855F7"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="16" Height="16" Margin="0,0,12,0" Stretch="Uniform" Data="M0 0h16v4H0zM0 6h12v4H0zM0 12h8v4H0z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                            <TextBlock Text="ТИР-ЛИСТЫ" FontSize="12" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
 
                 <!-- Нижний блок -->
@@ -206,14 +225,22 @@
         </Border>
 
         <Grid Grid.Column="1" Margin="32,25,20,12">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="MaxWidth" Value="1440"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Library}"><Setter Property="MaxWidth" Value="2400"/></DataTrigger>
+                        <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Gallery}"><Setter Property="MaxWidth" Value="2400"/></DataTrigger>
+                        <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Settings}"><Setter Property="MaxWidth" Value="900"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition/>
             </Grid.RowDefinitions>
             <DockPanel Margin="0,0,14,24">
-                <Button DockPanel.Dock="Right" Content="＋  Добавить игру" Style="{StaticResource Primary}" Command="{Binding AddGameCommand}"/>
                 <TextBlock Text="{Binding Title}" FontSize="29" FontWeight="Bold" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding ScanMessage}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="22,0"/>
             </DockPanel>
             <ScrollViewer Grid.Row="1" x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,16">
                 <ContentControl Content="{Binding}" HorizontalContentAlignment="Stretch">
@@ -243,6 +270,11 @@
                                 <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Settings}">
                                     <Setter Property="ContentTemplate">
                                         <Setter.Value><DataTemplate><Settings:SettingsView/></DataTemplate></Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Tiers}">
+                                    <Setter Property="ContentTemplate">
+                                        <Setter.Value><DataTemplate><Tiers:TiersView/></DataTemplate></Setter.Value>
                                     </Setter>
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Details}">

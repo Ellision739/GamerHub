@@ -25,7 +25,7 @@ public sealed class GameTrackerService(
     public async Task RunAsync(CancellationToken token)
     {
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
-        var games = (await repository.GetAllAsync()).Where(g => !g.Hidden).ToArray();
+        var games = (await repository.GetAllAsync()).Where(g => !g.Hidden && !GameDiscovery.IsUtility(g.Title, g.ExecutablePath)).ToArray();
         GameChanged?.Invoke(games.FirstOrDefault(), null);
         var nextScan = DateTime.MinValue;
         Task<bool>? scan = null;
@@ -36,13 +36,13 @@ public sealed class GameTrackerService(
             {
                 if (scan is { IsCompleted: true })
                 {
-                    ScanStatus?.Invoke(await scan ? "Поиск завершён" : "Ошибка сканирования");
+                    ScanStatus?.Invoke(await scan ? "" : "Ошибка сканирования");
                     scan = null;
                     Interlocked.Exchange(ref _libraryChanged, 1);
                 }
                 if (Interlocked.Exchange(ref _libraryChanged, 0) != 0)
                 {
-                    games = (await repository.GetAllAsync()).Where(g => !g.Hidden).ToArray();
+                    games = (await repository.GetAllAsync()).Where(g => !g.Hidden && !GameDiscovery.IsUtility(g.Title, g.ExecutablePath)).ToArray();
                     GameChanged?.Invoke(_active?.Game ?? games.FirstOrDefault(), _active?.Start);
                 }
                 if (scan is null && (Interlocked.Exchange(ref _rescan, 0) != 0 || DateTime.UtcNow >= nextScan))
@@ -52,9 +52,9 @@ public sealed class GameTrackerService(
                     nextScan = DateTime.UtcNow.AddHours(1);
                 }
 
-                var paths = games.Select(g => g.ExecutablePath).ToArray();
+                var paths = games.Select(g => GameDiscovery.Key(g.ExecutablePath)).ToArray();
                 var path = await Task.Run(() => processes.FindRunningGame(paths), token);
-                await UpdateAsync(games.FirstOrDefault(g => g.ExecutablePath == path), DateTime.UtcNow);
+                await UpdateAsync(games.FirstOrDefault(g => string.Equals(GameDiscovery.Key(g.ExecutablePath), path, StringComparison.OrdinalIgnoreCase)), DateTime.UtcNow);
             }
             while (await timer.WaitForNextTickAsync(token));
         }

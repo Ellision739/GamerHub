@@ -3,6 +3,7 @@
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels" Foreground="#F5F3FC">
     <StackPanel>
         <WrapPanel Margin="0,0,0,18">
+            <Button Content="＋  Добавить игру" Style="{StaticResource Primary}" Command="{Binding AddGameCommand}" Margin="0,0,10,8"/>
             <Grid Width="225" Margin="0,0,10,8">
                 <TextBox x:Name="Search" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"/>
                 <TextBlock Text="Поиск по названию" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0" Foreground="#A79EBB">
@@ -13,6 +14,7 @@
             <ComboBox ItemsSource="{Binding Orders}" SelectedItem="{Binding Order}" Margin="0,0,10,8"/>
             <Button Content="Случайная игра" Command="{Binding RandomGameCommand}" Margin="0,0,10,8"/>
             <Button Content="↻  Обновить" Command="{Binding ScanCommand}" Margin="0,0,0,8"/>
+            <TextBlock Text="{Binding ScanMessage}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,8"/>
         </WrapPanel>
         <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding Library}" ItemTemplate="{StaticResource Card}" Tag="Игр не найдено. Проверьте фильтр или добавьте игру."/>
     </StackPanel>

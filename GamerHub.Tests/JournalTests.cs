@@ -155,7 +155,7 @@ public sealed class JournalTests : IDisposable
         store.AddPhoto(game.Id, "first.png");
         store.AddPhoto(game.Id, "second.png");
         var vm = _services.GetRequiredService<MainViewModel>();
-        vm.Album = "Game";
+        vm.Album = Assert.Single(vm.Albums).Preview.Game.Id;
         Assert.Equal(2, vm.Gallery.Count());
         vm.FavoritePhotoCommand.Execute(vm.Gallery.First());
         vm.StarsOnly = true;
@@ -207,6 +207,80 @@ public sealed class JournalTests : IDisposable
         Assert.Equal("Example Adventure", result.Title);
         Assert.Equal(game, result.ExecutablePath);
         Assert.Equal(launch, result.LaunchPath);
+    }
+
+    [Fact]
+    public void MatchCoversByTitleInsteadOfResultPosition()
+    {
+        Assert.Equal<int?>(2, SteamGridDbService.SelectGame("Baldur's Gate 3",
+            [(1, "Baldur's Gate 3 Toolkit"), (2, "Baldur’s Gate III")]));
+        Assert.Equal<int?>(4, SteamGridDbService.SelectGame("Overcooked 2",
+            [(3, "Overcooked"), (4, "Overcooked! 2")]));
+        Assert.Null(SteamGridDbService.SelectGame("Far Cry 4", [(5, "Far Cry 4 - Editor")]));
+    }
+
+    [Fact]
+    public void DiscoveryExcludesUtilitiesAndNormalizesSeparators()
+    {
+        Assert.True(GameDiscovery.IsUtility("Telegram Desktop", @"E:\apps\Telegram.exe"));
+        Assert.True(GameDiscovery.IsUtility("OBS Studio", @"E:\apps\obs.exe"));
+        Assert.True(GameDiscovery.IsUtility("SteamVR", "tool.exe"));
+        Assert.False(GameDiscovery.IsUtility("Portal", "portal.exe"));
+        Assert.Equal(GameDiscovery.Key(@"E:\steam\apps\play.exe"), GameDiscovery.Key(@"e:/steam\apps\play.exe"), true);
+    }
+
+    [Fact]
+    public void TierListsSurviveRestartAndDoNotShareRanks()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        store.SaveGame(new Game { Title = "Game", ExecutablePath = "game.exe" });
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.CreateListCommand.Execute(null);
+        vm.Picked = vm.Games.Single();
+        vm.AssignCommand.Execute("S");
+        Assert.Single(vm.Rows.First().Cards);
+        vm.CreateListCommand.Execute(null);
+        Assert.Single(vm.Unranked);
+        var saved = new TierStore(store.Root).Read();
+        Assert.Equal("S", saved.First().Ranks.Values.Single());
+        Assert.Empty(saved.Last().Ranks);
+    }
+
+    [Fact]
+    public void FolderSurvivesRenamingAndMoodUsesRatedSessions()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Test: game?", ExecutablePath = "game.exe" };
+        store.SaveGame(game);
+        var folder = store.ImageFolder(game.Id);
+        Assert.True(Directory.Exists(folder));
+        store.AddPhoto(game.Id, Path.Combine(folder, "shot.png"));
+        game.Title = "Renamed";
+        store.SaveGame(game);
+        Assert.Equal(folder, store.ImageFolder(game.Id));
+        using var db = _factory.CreateDbContext();
+        foreach (byte? score in new byte?[] { 3, 5, null })
+        {
+            var time = DateTime.Today.AddHours(12).ToUniversalTime();
+            db.Sessions.Add(new Session { GameId = game.Id, StartTime = time, EndTime = time.AddSeconds(50), Rating = score });
+        }
+        db.SaveChanges();
+        var model = _services.GetRequiredService<MainViewModel>();
+        Assert.Equal(42, model.Calendar.Count());
+        Assert.Equal("🙂", model.Calendar.Single(day => day.Today).Face);
+        Assert.Equal(3, model.StartHours.Sum(c => c.Value));
+        Assert.Equal(2, model.ScoreCounts.Sum(c => c.Value));
+    }
+
+    [Fact]
+    public void CaptureShortcutSupportsSingleKeyAndCombinations()
+    {
+        var settings = _services.GetRequiredService<Preferences>();
+        Assert.Equal("Scroll Lock", settings.Shortcut.ToString());
+        settings.Shortcut = new CaptureShortcut(0x79, System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Alt);
+        settings.Save(_root.FullName);
+        var loaded = Preferences.Load(new ConfigurationBuilder().Build(), _root.FullName);
+        Assert.Equal("Ctrl + Alt + F10", loaded.Shortcut.ToString());
     }
 
     public void Dispose()

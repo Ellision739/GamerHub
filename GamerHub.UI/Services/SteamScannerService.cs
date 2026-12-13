@@ -49,6 +49,7 @@ public class SteamScannerService
                 if (!string.IsNullOrEmpty(appId) && !string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(installDir)
                     && Path.GetFileName(installDir) == installDir && installDir is not "." and not "..")
                 {
+                    if (appId is "480" or "228980" or "250820" or "1905180" || GameDiscovery.IsUtility(name, "")) continue;
                     string gameFolderPath = Path.Combine(commonPath, installDir);
 
                     var fullExePath = _local.FindExecutable(gameFolderPath);
@@ -88,7 +89,7 @@ public class SteamScannerService
 
     private IEnumerable<string> GetSteamAppsFolders(string mainSteamAppsPath)
     {
-        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { mainSteamAppsPath };
+        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Path.GetFullPath(mainSteamAppsPath) };
         string vdfPath = Path.Combine(mainSteamAppsPath, "libraryfolders.vdf");
 
         if (File.Exists(vdfPath))
@@ -101,7 +102,7 @@ public class SteamScannerService
                     string extraApps = Path.Combine(pathValue, "steamapps");
                     if (Directory.Exists(extraApps))
                     {
-                        folders.Add(extraApps);
+                        folders.Add(Path.GetFullPath(extraApps));
                     }
                 }
             }

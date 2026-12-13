@@ -8,12 +8,13 @@ namespace GamerHub.UI.Services;
 
 public sealed class LibraryManagerService(
     SteamScannerService steam, LocalFolderScannerService local, SteamGridDbService covers,
-    IGameRepository repository, Preferences settings, ILogger<LibraryManagerService> logger)
+    IGameRepository repository, JournalStore store, Preferences settings, ILogger<LibraryManagerService> logger)
 {
     public async Task ScanAndSyncLibraryAsync(CancellationToken token, Action? onImported = null)
     {
-        var known = (await repository.GetAllAsync()).ToDictionary(g => g.ExecutablePath, StringComparer.OrdinalIgnoreCase);
-        var missingCovers = new Dictionary<Guid, string>();
+        var known = (await repository.GetAllAsync()).OrderBy(g => g.Hidden)
+            .DistinctBy(g => GameDiscovery.Key(g.ExecutablePath), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => GameDiscovery.Key(g.ExecutablePath), StringComparer.OrdinalIgnoreCase);
         var found = new List<DiscoveredGameDto>();
         if (settings.Steam)
             Scan(steam.ScanSteamGames);
@@ -24,9 +25,11 @@ public sealed class LibraryManagerService(
         {
             token.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(dto.ExecutablePath)) continue;
-            if (!known.TryGetValue(dto.ExecutablePath, out var game))
+            if (GameDiscovery.IsUtility(dto.Title, dto.ExecutablePath)) continue;
+            dto.ExecutablePath = GameDiscovery.Key(dto.ExecutablePath);
+            if (!known.ContainsKey(dto.ExecutablePath))
             {
-                game = new Game
+                var game = new Game
                 {
                     Title = dto.Title,
                     ExecutableName = dto.ExecutableName,
@@ -37,19 +40,20 @@ public sealed class LibraryManagerService(
                 await repository.AddAsync(game);
                 known.Add(dto.ExecutablePath, game);
             }
-            if (settings.Covers && !game.Hidden && dto.Source == "Local" && string.IsNullOrWhiteSpace(game.CoverUrl) && string.IsNullOrEmpty(game.CoverImagePath))
-                missingCovers[game.Id] = game.Title;
+
         }
 
         // Tracking can begin even when the artwork provider is offline or slow.
         onImported?.Invoke();
-        foreach (var (id, title) in missingCovers)
+        foreach (var game in known.Values)
         {
             token.ThrowIfCancellationRequested();
-            if (!settings.Covers) break;
-            if (await covers.FetchCoverUrlAsync(title, token) is { Length: > 0 } url)
+            if (!settings.Covers || !covers.Enabled) break;
+            if (game.Hidden || File.Exists(game.CoverImagePath) ||
+                File.Exists(SteamGridDbService.CachePath(store.Root, game.CoverUrl))) continue;
+            if (await covers.FetchCoverUrlAsync(game.Title, token) is { Length: > 0 } url)
             {
-                await repository.SetCoverAsync(id, url);
+                store.SetRemoteCover(game.Id, url);
                 onImported?.Invoke();
             }
         }
