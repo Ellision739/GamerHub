@@ -4,9 +4,10 @@ using System.IO;
 
 namespace GamerHub.UI.ViewModels;
 
-public sealed record GameCard(Game Data)
+public sealed record GameCard(Game Data, string? Cache = null)
 {
     public static string[] Statuses { get; } = ["Не начата", "Прохожу", "Пройдена", "Заброшена", "На паузе"];
+    public override string ToString() => Title;
     public Guid Id => Data.Id;
     public string Title => Data.Title;
     public string Status => Statuses[(int)Data.Status];
@@ -14,7 +15,7 @@ public sealed record GameCard(Game Data)
         .Take(2).Select(word => char.ToUpperInvariant(word[0])));
     public string Accent => new[] { "#663DB3", "#116878", "#394EA1", "#993F60", "#885230" }[Id.ToByteArray()[0] % 5];
     public string? Cover => File.Exists(Data.CoverImagePath) ? Data.CoverImagePath :
-        string.IsNullOrWhiteSpace(Data.CoverUrl) ? null : Data.CoverUrl;
+        File.Exists(Cache) ? Cache : string.IsNullOrWhiteSpace(Data.CoverUrl) ? null : Data.CoverUrl;
     public string Time => TextFormatters.FormatTimeSpan(TimeSpan.FromSeconds(Data.TotalPlayTimeSeconds));
     public string Played => Data.LastPlayedAt?.ToLocalTime().ToString("dd.MM.yyyy  HH:mm") ?? "Ещё не запускалась";
     public string Score => Data.Score is null ? "Без оценки" : $"★  {Data.Score} / 10";
@@ -30,6 +31,12 @@ public sealed record Play(GameCard Game, Session Entry)
     public string Date => Entry.StartTime.ToLocalTime().ToString("dd.MM.yyyy  ·  HH:mm");
     public string Time => TextFormatters.FormatTimeSpan(TimeSpan.FromSeconds(Entry.DurationSeconds));
     public string Rating => Entry.Rating == null ? "Оценить" : $"★  {Entry.Rating} / 5";
+}
+
+public sealed record AlbumFolder(Photo Preview, int Count)
+{
+    public string Label => Preview.Game.Data.Hidden ? "Архив · " + Preview.Game.Title : Preview.Game.Title;
+    public string Summary => $"{Count} {TextFormatters.GetDeclension(Count, "снимок", "снимка", "снимков")}";
 }
 
 public sealed record Photo(GameCard Game, Screenshot Image)

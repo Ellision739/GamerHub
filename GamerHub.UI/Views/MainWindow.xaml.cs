@@ -18,8 +18,11 @@ public partial class MainWindow : Window
     private readonly Forms.NotifyIcon _tray;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private IntPtr _handle;
-    private bool _registered;
+    private CaptureShortcut? _registered;
     private bool _exit;
+    private IntPtr _foreground;
+    private Guid? _lastGame;
+    private bool _recording;
     private Play? _pending;
 
     public MainWindow(MainViewModel model, JournalStore store)
@@ -35,6 +38,8 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) =>
         {
             if (model.Started is not { } start) return;
+            if (model.Settings.Capture && !_recording && GetForegroundWindow() != _foreground)
+                UpdateCapture();
             var elapsed = DateTime.UtcNow - start;
             model.ActiveGameTimerText = $"{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}";
         };
@@ -65,7 +70,6 @@ public partial class MainWindow : Window
             {
                 args.Cancel = true;
                 Hide();
-                _tray.ShowBalloonTip(2000, "GameJournal", "Учёт времени продолжается. Двойной щелчок откроет окно.", Forms.ToolTipIcon.Info);
             }
         };
         Closed += (_, _) =>
@@ -85,8 +89,11 @@ public partial class MainWindow : Window
     {
         _handle = new WindowInteropHelper(this).EnsureHandle();
         HwndSource.FromHwnd(_handle)?.AddHook(OnMessage);
-        if (!EnableCapture(_model.Settings.Capture))
-            _tray.ShowBalloonTip(3000, "GameJournal", "Ctrl + Alt + F10 уже занято", Forms.ToolTipIcon.Warning);
+        UpdateCapture();
+        _model.PropertyChanged += (_, e) =>
+        {
+            if (!_exit && _lastGame != _model.Running) UpdateCapture();
+        };
         if (!hidden) Show();
     }
 
@@ -100,12 +107,44 @@ public partial class MainWindow : Window
         Activate();
     }
 
-    public bool EnableCapture(bool enable)
+    public void BeginShortcutEdit()
     {
-        if (enable == _registered) return true;
-        if (enable) return _registered = RegisterHotKey(_handle, 1, 0x4003, 0x79);
-        UnregisterHotKey(_handle, 1);
-        _registered = false;
+        _recording = true;
+        EnableCapture(false);
+    }
+
+    private bool IsGameWindow(IntPtr handle)
+    {
+        if (handle == IntPtr.Zero || _model.Running == null || _model.Featured is not { } active) return false;
+        try
+        {
+            GetWindowThreadProcessId(handle, out var pid);
+            using var process = Process.GetProcessById((int)pid);
+            return string.Equals(process.MainModule?.FileName, GameDiscovery.Key(active.Data.ExecutablePath), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    public void UpdateCapture()
+    {
+        _recording = false;
+        _lastGame = _model.Running;
+        _foreground = GetForegroundWindow();
+        if (!EnableCapture(_model.Settings.Capture && IsGameWindow(_foreground), _model.Settings.Shortcut))
+            _tray.ShowBalloonTip(3000, "GameJournal", $"Клавиша {_model.Settings.Shortcut} занята", Forms.ToolTipIcon.Warning);
+    }
+
+    public bool EnableCapture(bool enable, CaptureShortcut shortcut = default)
+    {
+        if (enable && _registered == shortcut) return true;
+        if (_registered != null) UnregisterHotKey(_handle, 1);
+        _registered = null;
+        if (!enable) return true;
+        if (!RegisterHotKey(_handle, 1, 0x4000 | (uint)shortcut.Modifiers, (uint)shortcut.VirtualKey)) return false;
+        _registered = shortcut;
         return true;
     }
 
@@ -117,10 +156,7 @@ public partial class MainWindow : Window
             try
             {
                 var foreground = GetForegroundWindow();
-                GetWindowThreadProcessId(foreground, out var pid);
-                using var process = Process.GetProcessById((int)pid);
-                if (!string.Equals(process.MainModule?.FileName, _model.Featured?.Data.ExecutablePath, StringComparison.OrdinalIgnoreCase))
-                    return 0;
+                if (!IsGameWindow(foreground)) { UpdateCapture(); return 0; }
                 var area = Forms.Screen.FromHandle(foreground).Bounds;
                 using var image = new Drawing.Bitmap(area.Width, area.Height);
                 using (var graphics = Drawing.Graphics.FromImage(image))

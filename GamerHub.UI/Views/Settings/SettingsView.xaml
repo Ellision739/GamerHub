@@ -17,7 +17,13 @@
                 <CheckBox x:Name="Tray" Content="При закрытии окна оставлять GameJournal в трее"/>
                 <CheckBox x:Name="Startup" Content="Запускать в трее при входе в Windows"/>
                 <CheckBox x:Name="Rate" Content="Предлагать оценить сеанс после игры"/>
-                <CheckBox x:Name="Capture" Content="Ctrl + Alt + F10 — сохранить снимок экрана во время игры"/>
+                <CheckBox x:Name="Capture" Content="Сохранять снимки во время игры"/>
+                <WrapPanel Margin="0,2,0,10">
+                    <TextBox x:Name="Shortcut" Width="200" IsReadOnly="True" TextAlignment="Center"
+                             PreviewKeyDown="RecordKey" GotKeyboardFocus="BeginRecording" LostKeyboardFocus="EndRecording"/>
+                    <Button Content="Сбросить" Click="ResetShortcut" Margin="8,0"/>
+                    <TextBlock Text="Нажмите в поле и задайте клавишу" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                </WrapPanel>
                 <TextBlock Text="Снимок включает весь монитор с активной игрой. В эксклюзивном полноэкранном режиме захват может не работать." Foreground="#B0A9C3" TextWrapping="Wrap" MaxWidth="600" HorizontalAlignment="Left"/>
                 <TextBlock Text="{Binding DataFolder}" Style="{StaticResource Muted}" Margin="0,24,0,14"/>
                 <WrapPanel>

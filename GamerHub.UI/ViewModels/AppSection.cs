@@ -7,5 +7,6 @@ public enum AppSection
     Gallery,
     Statistics,
     Settings,
-    Details
+    Details,
+    Tiers
 }

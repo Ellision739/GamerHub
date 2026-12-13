@@ -47,6 +47,10 @@
                 </StackPanel>
             </Grid>
         </Border>
+        <StackPanel>
+            <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
+                <DataTrigger Binding="{Binding HasShelf}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+            </Style.Triggers></Style></StackPanel.Style>
         <DockPanel Margin="0,22,0,14">
             <Button DockPanel.Dock="Right" Content="Вся библиотека  →" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Library}"/>
             <TextBlock Text="{Binding ShelfTitle}" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
@@ -56,7 +60,23 @@
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             </ItemsControl>
         </ScrollViewer>
-        <TextBlock Text="Игровой дневник" Style="{StaticResource Heading}"/>
-        <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding Recent}" ItemTemplate="{StaticResource Session}" Tag="Здесь появятся ваши сеансы и заметки."/>
+        </StackPanel>
+        <Grid Margin="0,18,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="Игровой дневник" Style="{StaticResource Heading}" Margin="0,0,0,14"/>
+                <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding Recent}" ItemTemplate="{StaticResource Session}" Tag="Здесь появятся ваши сеансы и заметки."/>
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="За последние 7 дней" Style="{StaticResource Heading}" Margin="0,0,0,14"/>
+                <Border Style="{StaticResource Panel}" Padding="14">
+                    <StackPanel>
+                        <TextBlock Text="{Binding LastWeekTime}" FontSize="20" FontWeight="Bold" Foreground="#CBB2FF"/>
+                        <ItemsControl ItemsSource="{Binding LastWeek}" ItemTemplate="{StaticResource Bar}"/>
+                        <Button Content="Вся статистика  →" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Statistics}"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
     </StackPanel>
 </UserControl>

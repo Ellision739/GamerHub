@@ -3,10 +3,39 @@
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels" Foreground="#F5F3FC">
     <StackPanel>
         <WrapPanel Margin="0,0,0,18">
-            <ComboBox ItemsSource="{Binding Albums}" SelectedItem="{Binding Album}" MinWidth="210" MaxWidth="320"/>
+            <Button Content="←  Все папки" Command="{Binding ShowAlbumCommand}">
+                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers>
+                    <DataTrigger Binding="{Binding Album}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                </Style.Triggers></Style></Button.Style>
+            </Button>
+            <TextBlock Text="{Binding CurrentAlbum.Title, TargetNullValue=Папки игр, FallbackValue=Папки игр}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Margin="10,0"/>
             <CheckBox Content="Только избранное" IsChecked="{Binding StarsOnly}" Margin="20,0" VerticalAlignment="Center"/>
-            <Button Content="＋ Импорт снимков" Command="{Binding ImportCommand}"/>
+            <Button Content="＋ Импорт снимков" Command="{Binding ImportCommand}" CommandParameter="{Binding CurrentAlbum}"/>
         </WrapPanel>
-        <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding Gallery}" ItemTemplate="{StaticResource Photo}" Tag="Добавьте снимки с диска или включите горячую клавишу в настройках."/>
+        <ItemsControl ItemsSource="{Binding Albums}" Tag="Здесь появятся папки игр, когда вы сделаете или импортируете снимки.">
+            <ItemsControl.Style><Style TargetType="ItemsControl" BasedOn="{StaticResource Tiles}">
+                <Setter Property="Visibility" Value="Collapsed"/>
+                <Style.Triggers><DataTrigger Binding="{Binding Album}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+            </Style></ItemsControl.Style>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Command="{Binding DataContext.ShowAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Margin="0,0,18,18" Padding="10" Background="#211C30">
+                        <StackPanel Width="254">
+                            <Border Width="90" CornerRadius="6,6,0,0" Height="9" Background="#B78BFF" HorizontalAlignment="Left"/>
+                            <Border BorderThickness="0,3,0,0" BorderBrush="#B78BFF">
+                                <Image Height="144" Width="254" Stretch="UniformToFill" Source="{Binding Preview.Image.FilePath, Converter={StaticResource Thumbnail}}"/>
+                            </Border>
+                            <TextBlock Text="{Binding Label}" Margin="4,12,4,5" TextTrimming="CharacterEllipsis" FontSize="15"/>
+                            <TextBlock Text="{Binding Summary}" Margin="4,0,4,5" Style="{StaticResource Muted}"/>
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Gallery}" ItemTemplate="{StaticResource Photo}" Tag="В этой папке пока нет избранных снимков.">
+            <ItemsControl.Style><Style TargetType="ItemsControl" BasedOn="{StaticResource Tiles}"><Style.Triggers>
+                <DataTrigger Binding="{Binding Album}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+            </Style.Triggers></Style></ItemsControl.Style>
+        </ItemsControl>
     </StackPanel>
 </UserControl>
