@@ -14,6 +14,8 @@ public partial class App : System.Windows.Application
     private readonly CancellationTokenSource _shutdown = new();
     private ServiceProvider? _services;
     private Mutex? _instance;
+    private EventWaitHandle? _activate;
+    private RegisteredWaitHandle? _wait;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -22,8 +24,10 @@ public partial class App : System.Windows.Application
         try
         {
             _instance = new Mutex(false, @"Local\GamerHub.GameJournal", out var first);
+            _activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\GamerHub.Open");
             if (!first)
             {
+                _activate.Set();
                 Shutdown();
                 return;
             }
@@ -48,7 +52,9 @@ public partial class App : System.Windows.Application
 
             var window = _services.GetRequiredService<MainWindow>();
             window.Closed += (_, _) => _shutdown.Cancel();
-            window.Show();
+            _wait = ThreadPool.RegisterWaitForSingleObject(_activate, (_, _) =>
+                Dispatcher.InvokeAsync(window.Restore), null, Timeout.Infinite, false);
+            window.Start(e.Args.Contains("--tray"));
             await _services.GetRequiredService<IGameTrackerService>().RunAsync(_shutdown.Token);
             Shutdown();
         }
@@ -61,6 +67,8 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _wait?.Unregister(null);
+        _activate?.Dispose();
         _shutdown.Dispose();
         _services?.Dispose();
         _instance?.Dispose();

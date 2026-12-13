@@ -6,5 +6,6 @@ public enum AppSection
     Library,
     Gallery,
     Statistics,
-    Settings
+    Settings,
+    Details
 }

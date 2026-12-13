@@ -1,15 +1,32 @@
-<UserControl x:Class="GamerHub.UI.Views.Settings.SettingsView"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             mc:Ignorable="d"
-             d:DesignHeight="600" d:DesignWidth="900">
-    <Grid>
-        <TextBlock Text="Настройки"
-                   Foreground="#5C5570"
-                   FontSize="16"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"/>
-    </Grid>
+<UserControl x:Class="GamerHub.UI.Views.Settings.SettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="clr-namespace:GamerHub.UI.ViewModels" Foreground="#F5F3FC">
+    <StackPanel>
+        <Border Style="{StaticResource Panel}" MaxWidth="830" HorizontalAlignment="Left">
+            <StackPanel>
+                <TextBlock Text="Библиотека" Style="{StaticResource Heading}" Margin="0,0,0,10"/>
+                <TextBlock Text="Выберите каталог, где у каждой игры своя папка." Style="{StaticResource Muted}" Margin="0,0,0,14"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Обзор…" Click="Browse" Margin="8,0,0,0"/>
+                    <TextBox x:Name="Folder" MinWidth="350"/>
+                </DockPanel>
+                <CheckBox x:Name="Steam" Content="Искать игры Steam"/>
+                <CheckBox x:Name="Covers" Content="Искать обложки по названиям папок в SteamGridDB"/>
+                <TextBlock Text="Для поиска обложек нужен локальный API-ключ." Style="{StaticResource Muted}"/>
+                <TextBlock Text="Поведение" Style="{StaticResource Heading}"/>
+                <CheckBox x:Name="Tray" Content="При закрытии окна оставлять GameJournal в трее"/>
+                <CheckBox x:Name="Startup" Content="Запускать в трее при входе в Windows"/>
+                <CheckBox x:Name="Rate" Content="Предлагать оценить сеанс после игры"/>
+                <CheckBox x:Name="Capture" Content="Ctrl + Alt + F10 — сохранить снимок экрана во время игры"/>
+                <TextBlock Text="Снимок включает весь монитор с активной игрой. В эксклюзивном полноэкранном режиме захват может не работать." Foreground="#B0A9C3" TextWrapping="Wrap" MaxWidth="600" HorizontalAlignment="Left"/>
+                <TextBlock Text="{Binding DataFolder}" Style="{StaticResource Muted}" Margin="0,24,0,14"/>
+                <WrapPanel>
+                    <Button Style="{StaticResource Primary}" Content="Сохранить" Click="Save"/>
+                    <Button Margin="10,0" Content="Папка данных" Command="{Binding OpenFolderCommand}"/>
+                    <Button Content="Выйти из приложения" Click="ExitApp"/>
+                </WrapPanel>
+                <TextBlock x:Name="Feedback" Margin="0,14,0,0" Foreground="#98E9C0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
 </UserControl>
