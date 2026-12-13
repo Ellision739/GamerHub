@@ -43,6 +43,7 @@ ScaffoldingReadMe.txt
 ~$*
 *~
 CodeCoverage/
+appsettings.json
 
 # MSBuild Binary and Structured Log
 *.binlog
@@ -58,3 +59,8 @@ nunit-*.xml
 
 # VisualStudio
 .vs/
+*.user
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
