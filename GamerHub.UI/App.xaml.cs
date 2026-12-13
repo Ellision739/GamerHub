@@ -1,49 +1,69 @@
-﻿using GamerHub.Application.Interfaces;
-using GamerHub.Application.Services;
 using GamerHub.Infrastructure.Persistence;
-using GamerHub.Infrastructure.Persistence.Repositories;
-using GamerHub.Infrastructure.Services;
-using GamerHub.UI.ViewModels;
+using GamerHub.UI.Infrastructure;
+using GamerHub.UI.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using System.IO;
+using Microsoft.Extensions.Logging;
 using System.Windows;
 
 namespace GamerHub.UI;
 
-/// <summary>
-/// Interaction logic for App.xaml
-/// </summary>
 public partial class App : System.Windows.Application
 {
-    protected override void OnStartup(StartupEventArgs e)
+    private readonly CancellationTokenSource _shutdown = new();
+    private ServiceProvider? _services;
+    private Mutex? _instance;
+
+    protected override async void OnStartup(StartupEventArgs e)
     {
-        var services = new ServiceCollection();
-        var serviceProvider = ConfigureServices(services);
-        var window = serviceProvider.GetRequiredService<MainWindow>();
-        window.Show();
+        base.OnStartup(e);
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        try
+        {
+            _instance = new Mutex(false, @"Local\GamerHub.GameJournal", out var first);
+            if (!first)
+            {
+                Shutdown();
+                return;
+            }
+
+            var configuration = new ConfigurationBuilder()
+                .SetBasePath(AppContext.BaseDirectory)
+                .AddJsonFile("appsettings.json", optional: true)
+                .Build();
+
+            _services = new ServiceCollection()
+                .AddSingleton<IConfiguration>(configuration)
+                .AddLogging(builder => builder.AddDebug())
+                .AddGamerHubUi(AppDbContextFactory.ConnectionString())
+                .BuildServiceProvider();
+
+            var factory = _services.GetRequiredService<IDbContextFactory<AppDbContext>>();
+            await Task.Run(async () =>
+            {
+                await using var db = await factory.CreateDbContextAsync();
+                await db.Database.MigrateAsync();
+            });
+
+            var window = _services.GetRequiredService<MainWindow>();
+            window.Closed += (_, _) => _shutdown.Cancel();
+            window.Show();
+            await _services.GetRequiredService<IGameTrackerService>().RunAsync(_shutdown.Token);
+            Shutdown();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.GetBaseException().Message, "Ошибка GameJournal", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
     }
 
-    public IServiceProvider ConfigureServices(IServiceCollection services)
+    protected override void OnExit(ExitEventArgs e)
     {
-        var configBuilder = new ConfigurationBuilder()
-            .SetBasePath(Directory.GetCurrentDirectory())
-            .AddJsonFile("appsettings.json")
-            .Build();
-
-        var defaultConnectionString = configBuilder.GetConnectionString("DefaultConnection");
-
-        services.AddDbContextFactory<AppDbContext>(options =>
-            options.UseNpgsql(defaultConnectionString));
-
-        services.AddTransient<IGameRepository, GameRepository>();
-        services.AddTransient<IGameService, GameService>();
-        services.AddTransient<IProcessTracker, ProcessTracker>();
-
-        services.AddTransient<MainViewModel>();
-        services.AddTransient<MainWindow>();
-
-        return services.BuildServiceProvider();
+        _shutdown.Dispose();
+        _services?.Dispose();
+        _instance?.Dispose();
+        base.OnExit(e);
     }
 }

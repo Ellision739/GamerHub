@@ -1,0 +1,30 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:GamerHub.UI.ViewModels"
+                    xmlns:home="clr-namespace:GamerHub.UI.Views.Home"
+                    xmlns:library="clr-namespace:GamerHub.UI.Views.Library"
+                    xmlns:gallery="clr-namespace:GamerHub.UI.Views.Gallery"
+                    xmlns:statistics="clr-namespace:GamerHub.UI.Views.Statistics"
+                    xmlns:settings="clr-namespace:GamerHub.UI.Views.Settings">
+
+    <DataTemplate DataType="{x:Type vm:HomeViewModel}">
+        <home:HomeView/>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:LibraryViewModel}">
+        <library:LibraryView/>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:GalleryViewModel}">
+        <gallery:GalleryView/>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:StatisticsViewModel}">
+        <statistics:StatisticsView/>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+        <settings:SettingsView/>
+    </DataTemplate>
+
+</ResourceDictionary>

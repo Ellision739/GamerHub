@@ -1,9 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace GamerHub.UI.ViewModels;
 
-internal class LibraryViewModel
+public partial class LibraryViewModel : ObservableObject
 {
 }

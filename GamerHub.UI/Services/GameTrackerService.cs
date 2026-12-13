@@ -1,0 +1,95 @@
+using GamerHub.Application.Interfaces;
+using GamerHub.Domain.Entities;
+using Microsoft.Extensions.Logging;
+
+namespace GamerHub.UI.Services;
+
+public sealed class GameTrackerService(
+    IGameRepository repository, IProcessTracker processes, LibraryManagerService library,
+    ILogger<GameTrackerService> logger) : IGameTrackerService
+{
+    private sealed record PlaySession(Guid Id, Game Game, DateTime Start);
+    private PlaySession? _active;
+    private DateTime _lastSave;
+    private int _libraryChanged;
+    public event Action<Game?, DateTime?>? GameChanged;
+
+    public async Task RunAsync(CancellationToken token)
+    {
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var games = (await repository.GetAllAsync()).ToArray();
+        GameChanged?.Invoke(games.FirstOrDefault(), null);
+        var nextScan = DateTime.MinValue;
+        Task? scan = null;
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        try
+        {
+            do
+            {
+                if (scan is { IsCompleted: true })
+                {
+                    await scan;
+                    scan = null;
+                    Interlocked.Exchange(ref _libraryChanged, 1);
+                }
+                if (Interlocked.Exchange(ref _libraryChanged, 0) != 0)
+                {
+                    games = (await repository.GetAllAsync()).ToArray();
+                    if (_active is null) GameChanged?.Invoke(games.FirstOrDefault(), null);
+                }
+                if (scan is null && DateTime.UtcNow >= nextScan)
+                {
+                    scan = Task.Run(() => ScanAsync(lifetime.Token));
+                    nextScan = DateTime.UtcNow.AddHours(1);
+                }
+
+                var paths = games.Select(g => g.ExecutablePath).ToArray();
+                var path = await Task.Run(() => processes.FindRunningGame(paths), token);
+                await UpdateAsync(games.FirstOrDefault(g => g.ExecutablePath == path), DateTime.UtcNow);
+            }
+            while (await timer.WaitForNextTickAsync(token));
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        finally
+        {
+            lifetime.Cancel();
+            await UpdateAsync(null, DateTime.UtcNow);
+            if (scan is not null) await scan;
+        }
+    }
+
+    private async Task ScanAsync(CancellationToken token)
+    {
+        try
+        {
+            await library.ScanAndSyncLibraryAsync(token, () => Interlocked.Exchange(ref _libraryChanged, 1));
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Unable to update the game library");
+        }
+    }
+
+    private async Task UpdateAsync(Game? current, DateTime now)
+    {
+        if (_active is { } active)
+        {
+            var finished = current?.Id != active.Game.Id;
+            if (!finished && now - _lastSave < TimeSpan.FromSeconds(30)) return;
+            var saved = await repository.SaveSessionAsync(active.Id, active.Game.Id, active.Start, now);
+            _lastSave = now;
+            if (finished) _active = null;
+            GameChanged?.Invoke(saved, _active?.Start);
+        }
+
+        if (_active is null && current is not null)
+        {
+            var id = Guid.NewGuid();
+            var game = await repository.SaveSessionAsync(id, current.Id, now, now);
+            _active = new PlaySession(id, game, now);
+            _lastSave = now;
+            GameChanged?.Invoke(game, now);
+        }
+    }
+}

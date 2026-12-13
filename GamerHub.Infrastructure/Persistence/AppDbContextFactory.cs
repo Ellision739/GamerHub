@@ -1,22 +1,24 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Microsoft.Extensions.Configuration;
 
 namespace GamerHub.Infrastructure.Persistence;
 
-public class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
+public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
-    public AppDbContext CreateDbContext(string[] args)
+    public static string ConnectionString()
     {
-        string uiProjectPath = Path.Combine(Directory.GetCurrentDirectory(), "../GamerHub.UI");
-        var config = new ConfigurationBuilder()
-            .SetBasePath(uiProjectPath)
-            .AddJsonFile("appsettings.json")
-            .Build();
-        var connectionString = config.GetConnectionString("DefaultConnection");
-
-        var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
-        optionsBuilder.UseNpgsql(connectionString);
-        return new AppDbContext(optionsBuilder.Options);
+        var folder = Environment.GetEnvironmentVariable("GAMEJOURNAL_DATA_DIR");
+        if (string.IsNullOrWhiteSpace(folder))
+            folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GameJournal");
+        Directory.CreateDirectory(folder);
+        return new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Combine(folder, "gamejournal.db"),
+            ForeignKeys = true
+        }.ToString();
     }
+
+    public AppDbContext CreateDbContext(string[] args) =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(ConnectionString()).Options);
 }
