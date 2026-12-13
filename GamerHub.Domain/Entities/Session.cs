@@ -7,6 +7,7 @@ public class Session
     public DateTime StartTime { get; set; }
     public DateTime EndTime { get; set; }
     public int DurationSeconds { get; set; }
+    public string? Comment { get; set; }
     public byte? Rating { get; set; } // Optional rating for the session (1-5), can be null if not rated
 
     // Navigation property

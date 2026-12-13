@@ -36,6 +36,8 @@ public sealed class GameRepository(IDbContextFactory<AppDbContext> factory) : IG
         {
             session = new Session { Id = sessionId, GameId = gameId, StartTime = startUtc, EndTime = startUtc };
             db.Sessions.Add(session);
+            if (game.Status == GamerHub.Domain.Enums.GameStatus.NotStarted)
+                game.Status = GamerHub.Domain.Enums.GameStatus.InProgress;
             game.LastPlayedAt = startUtc;
             game.TotalSessionsCount++;
         }
