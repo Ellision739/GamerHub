@@ -36,21 +36,58 @@ public static partial class Dialogs
         form.Submit("Сохранить", () => save(name.Text.Trim()));
     }
 
-    public static void EditExtra(SteamGridDbService api, ExtraGame? game, Action<ExtraGame> save)
+    public static void EditExtra(SteamGridDbService api, string root, ExtraGame? game, Action<ExtraGame> save)
     {
-        var form = new Form("Игра вне библиотеки");
-        var name = form.Field("Название · только для этого тир-листа", new TextBox { Text = game?.Title ?? "", MaxLength = 160 });
-        var image = form.FileField("Обложка · необязательно", game?.CoverPath, true);
-        var online = form.Field("Обложки по названию", new Button { Content = "Найти в SteamGridDB" });
+        var title = game?.Title ?? "";
+        if (game == null)
+        {
+            var search = new TitleSearch(api);
+            if (search.ShowDialog() != true) return;
+            if (search.Extra != null) { save(search.Extra); return; }
+            title = search.NameEntered;
+        }
+
+        var form = new Form(game == null ? "Своя игра" : "Изменить игру");
+        var name = form.Field("Название", new TextBox { Text = title, MaxLength = 160 });
+        var preview = form.Field("Обложка · 600 × 900", new Image { Width = 148, Height = 222, Stretch = Stretch.Uniform });
+        var path = game?.CoverPath;
+        System.Windows.Media.Imaging.BitmapSource? custom = null;
+        if (System.IO.File.Exists(path))
+        {
+            try { preview.Source = PosterImage.Fit(path); }
+            catch (Exception) { path = null; }
+        }
+        var controls = form.Field("Изображение сохранится целиком, без обрезки", new WrapPanel());
+        var upload = new Button { Content = "Загрузить фото" };
+        var online = new Button { Content = "SteamGridDB", Margin = new Thickness(8,0,8,0) };
+        var clear = new Button { Content = "Убрать" };
+        controls.Children.Add(upload);
+        controls.Children.Add(online);
+        controls.Children.Add(clear);
+        clear.Click += (_, _) => { path = null; custom = null; preview.Source = null; };
+        upload.Click += (_, _) =>
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog { Filter = Images };
+            if (dialog.ShowDialog(form) != true) return;
+            try { preview.Source = custom = PosterImage.Fit(dialog.FileName); }
+            catch (Exception) { MessageBox.Show(form, "Не удалось открыть фото. Выберите другой файл.", "GameJournal"); }
+        };
         online.Click += (_, _) =>
         {
             var picker = new CoverPicker(form, api, name.Text.Trim());
-            if (picker.ShowDialog() == true) image.Text = picker.LocalPath ?? "";
+            if (picker.ShowDialog() != true || picker.LocalPath == null) return;
+            try
+            {
+                preview.Source = PosterImage.Fit(picker.LocalPath);
+                path = picker.LocalPath;
+                custom = null;
+            }
+            catch (Exception) { MessageBox.Show(form, "Не удалось прочитать обложку.", "GameJournal"); }
         };
         form.Submit(game == null ? "Добавить в список" : "Сохранить", () =>
         {
             if (string.IsNullOrWhiteSpace(name.Text)) throw new InvalidOperationException("Введите название игры.");
-            save(new ExtraGame(game?.Id ?? Guid.NewGuid(), name.Text.Trim(), image.Text.Length == 0 ? null : image.Text));
+            save(new ExtraGame(game?.Id ?? Guid.NewGuid(), name.Text.Trim(), custom == null ? path : PosterImage.Save(custom, root)));
         });
     }
 }

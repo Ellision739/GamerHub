@@ -29,7 +29,7 @@
                     <WrapPanel Margin="0,18,0,0">
                         <Button Content="▶  Играть" IsEnabled="{Binding Selected.Installed}" Command="{Binding LaunchCommand}" Style="{StaticResource Primary}" CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
                         <Button Content="Изменить" Command="{Binding EditCommand}"  CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
-                        <Button Content="{Binding Selected.Favorite}" Command="{Binding FavoriteCommand}"  CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
+                        <Button Content="{Binding Selected}" ContentTemplate="{StaticResource GameHeart}" ToolTip="{Binding Selected.FavoriteHint}" Command="{Binding FavoriteCommand}"  CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
                     </WrapPanel>
                     <WrapPanel Margin="0,10,0,0">
                         <Button Content="Обложки SteamGridDB" Margin="0,0,8,6" Command="{Binding ChooseCoverCommand}" CommandParameter="{Binding Selected}"/>
@@ -41,8 +41,8 @@
         <TextBlock Text="Рецензия и заметки" Style="{StaticResource Heading}"/>
         <TextBlock Text="{Binding Selected.Review}" Foreground="#D0C9DE" TextWrapping="Wrap"/>
         <DockPanel Margin="0,24,0,12">
-            <Button Content="Импорт папки" DockPanel.Dock="Right" Command="{Binding ImportFolderCommand}" CommandParameter="{Binding Selected}" Margin="8,0,0,0"/>
-            <Button Content="＋  Снимки" DockPanel.Dock="Right" Command="{Binding ImportCommand}" CommandParameter="{Binding Selected}"/>
+            <Button Content="Импорт папки" DockPanel.Dock="Right" Command="{Binding ImportFolderCommand}" CommandParameter="{Binding SelectedAlbum}" Margin="8,0,0,0"/>
+            <Button Content="＋  Снимки" DockPanel.Dock="Right" Command="{Binding ImportCommand}" CommandParameter="{Binding SelectedAlbum}"/>
             <TextBlock Text="Галерея" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
         </DockPanel>
         <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding DetailPhotos}" ItemTemplate="{StaticResource Photo}" Tag="Снимков пока нет."/>

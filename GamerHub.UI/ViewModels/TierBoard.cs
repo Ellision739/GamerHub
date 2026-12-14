@@ -32,9 +32,25 @@ public partial class MainViewModel
     public bool ExtraSelected => ActiveList?.Extras.Any(e => e.Id == Picked?.Id) == true;
     private IEnumerable<GameCard> BoardGames => Games.Concat((ActiveList?.Extras ?? []).Select(e =>
         new GameCard(new Game { Id = e.Id, Title = e.Title, CoverImagePath = e.CoverPath })));
-    public IEnumerable<TierRow> Rows => (ActiveList?.Bands ?? []).Select(b => new TierRow(b,
-        BoardGames.Where(g => ActiveList!.Ranks.GetValueOrDefault(g.Id) == b.Key).ToArray()));
-    public IEnumerable<GameCard> Unranked => BoardGames.Where(g => ActiveList?.Ranks.ContainsKey(g.Id) == false &&
+    private IEnumerable<GameCard> OrderedGames()
+    {
+        if (ActiveList == null) return [];
+        var remaining = BoardGames.ToDictionary(g => g.Id);
+        var ordered = new List<GameCard>();
+        foreach (var id in ActiveList.Order)
+            if (remaining.Remove(id, out var card)) ordered.Add(card);
+        return ordered.Concat(remaining.Values);
+    }
+    public IEnumerable<TierRow> Rows
+    {
+        get
+        {
+            if (ActiveList is not { } list) return [];
+            var groups = OrderedGames().ToLookup(g => list.Ranks.GetValueOrDefault(g.Id));
+            return list.Bands.Select(b => new TierRow(b, groups[b.Key].ToArray()));
+        }
+    }
+    public IEnumerable<GameCard> Unranked => OrderedGames().Where(g => ActiveList?.Ranks.ContainsKey(g.Id) == false &&
         g.Title.Contains(TierSearch.Trim(), StringComparison.CurrentCultureIgnoreCase));
 
     partial void OnPickedChanged(GameCard? value)
@@ -82,15 +98,19 @@ public partial class MainViewModel
     });
 
     [RelayCommand] private void Pick(GameCard card) => Picked = Picked?.Id == card.Id ? null : card;
-    [RelayCommand] private void Assign(string key) => Try(() =>
+    [RelayCommand] private void Assign(string key)
     {
-        if (Picked == null || ActiveList is not { } list || !BoardGames.Any(g => g.Id == Picked.Id)) return;
-        var ranks = new Dictionary<Guid, string>(list.Ranks);
-        if (key == "-") ranks.Remove(Picked.Id);
-        else if (list.Bands.Any(b => b.Key == key)) ranks[Picked.Id] = key;
-        else return;
-        CommitBoard(list with { Ranks = ranks });
+        if (Picked != null) MoveCard(Picked, key, int.MaxValue);
+    }
+
+    public void MoveCard(GameCard card, string key, int slot) => Try(() =>
+    {
+        if (ActiveList is not { } list || !BoardGames.Any(g => g.Id == card.Id)) return;
+        var row = key == "-" ? Unranked : Rows.FirstOrDefault(r => r.Band.Key == key)?.Cards;
+        if (row == null) return;
+        CommitBoard(list.Place(card.Id, key, row.Select(g => g.Id).ToArray(), slot));
         Picked = null;
+        if (key == "-") TierSearch = "";
     });
 
     private void CommitBoard(TierList updated)
@@ -98,6 +118,7 @@ public partial class MainViewModel
         var list = Lists.Single(l => l.Id == updated.Id);
         TierFile.Save(Lists.Select(l => l == list ? updated : l).ToList());
         list.Ranks = updated.Ranks;
+        list.Order = updated.Order;
         list.Bands = updated.Bands;
         list.Extras = updated.Extras;
         RefreshBoard();
@@ -152,7 +173,7 @@ public partial class MainViewModel
     [RelayCommand] private void EditExtra()
     {
         if (ActiveList is not { } list || list.Extras.Find(e => e.Id == Picked?.Id) is not { } game) return;
-        Dialogs.EditExtra(_covers, game, extra =>
+        Dialogs.EditExtra(_covers, DataFolder, game, extra =>
         {
             CommitBoard(list with { Extras = list.Extras.Select(e => e.Id == extra.Id ? extra : e).ToList() });
             Picked = BoardGames.Single(g => g.Id == extra.Id);
@@ -162,12 +183,12 @@ public partial class MainViewModel
     [RelayCommand] private void AddExtra()
     {
         if (ActiveList is not { } list) return;
-        Dialogs.EditExtra(_covers, null, extra =>
+        Try(() => Dialogs.EditExtra(_covers, DataFolder, null, extra =>
         {
-            CommitBoard(list with { Extras = [extra, .. list.Extras] });
+            CommitBoard(list with { Extras = [extra, .. list.Extras], Order = [extra.Id, .. list.Order] });
             TierSearch = "";
             Picked = BoardGames.Single(g => g.Id == extra.Id);
-        });
+        }));
     }
 
     [RelayCommand] private void RemoveExtra() => Try(() =>
@@ -177,7 +198,7 @@ public partial class MainViewModel
                 MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         var ranks = new Dictionary<Guid, string>(list.Ranks);
         ranks.Remove(game.Id);
-        CommitBoard(list with { Extras = list.Extras.Where(e => e.Id != game.Id).ToList(), Ranks = ranks });
+        CommitBoard(list with { Extras = list.Extras.Where(e => e.Id != game.Id).ToList(), Ranks = ranks, Order = list.Order.Where(id => id != game.Id).ToList() });
         Picked = null;
     });
 }

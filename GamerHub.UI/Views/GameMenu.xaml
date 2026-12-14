@@ -2,7 +2,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels">
     <Grid>
-        <Button x:Name="More" Content="•••" Click="Toggle" Background="#E51A122D" Padding="7,5" ToolTip="Действия с игрой" AutomationProperties.Name="Действия с игрой"/>
+        <Button x:Name="More" Content="•••" Width="32" Height="28" Click="Toggle" Background="#E51A122D" Padding="7,5" ToolTip="Действия с игрой" AutomationProperties.Name="Действия с игрой"/>
         <Popup x:Name="Actions" PlacementTarget="{Binding ElementName=More}" StaysOpen="False" AllowsTransparency="True" Placement="Bottom" VerticalOffset="5">
             <Border Background="#1E192D" CornerRadius="12" BorderBrush="#59476F" BorderThickness="1" Padding="6" Width="260">
                 <Border.Resources>

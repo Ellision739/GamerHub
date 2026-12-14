@@ -21,6 +21,12 @@ public static class DependencyInjection
         services.AddTransient<IGameService, GameService>();
         services.AddTransient<IProcessTracker, ProcessTracker>();
 
+        services.AddHttpClient<SteamGenres>(http =>
+        {
+            http.BaseAddress = new Uri("https://store.steampowered.com/");
+            http.Timeout = TimeSpan.FromSeconds(10);
+            http.MaxResponseContentBufferSize = 4 * 1024 * 1024;
+        });
         services.AddHttpClient<SteamGridDbService>(http =>
         {
             http.Timeout = TimeSpan.FromSeconds(10);

@@ -19,7 +19,8 @@ public sealed record GameCard(Game Data, string? Cache = null)
     public string Time => TextFormatters.FormatTimeSpan(TimeSpan.FromSeconds(Data.TotalPlayTimeSeconds));
     public string Played => Data.LastPlayedAt?.ToLocalTime().ToString("dd.MM.yyyy  HH:mm") ?? "Ещё не запускалась";
     public string Score => Data.Score is null ? "Без оценки" : $"★  {Data.Score} / 10";
-    public string Favorite => Data.IsFavorite ? "♥" : "♡";
+    public bool IsFavorite => Data.IsFavorite;
+    public string FavoriteHint => Data.IsFavorite ? "Убрать из избранного" : "В избранное";
     public string HideLabel => Data.Hidden ? "Вернуть в библиотеку" : "Скрыть игру";
     public bool Installed => !Data.MarkedRemoved && File.Exists(LaunchFile);
     public string Installation => Data.MarkedRemoved ? "Удалена" : Installed ? "Установлена" : "Файл не найден";
@@ -38,16 +39,25 @@ public sealed record Play(GameCard Game, Session Entry)
     public string Rating => Entry.Rating == null ? "Оценить" : $"★  {Entry.Rating} / 5";
 }
 
-public sealed record AlbumFolder(Photo Preview, int Count)
+public sealed record AlbumTarget(Guid Id, string Title, bool Hidden = false, bool Standalone = false)
 {
-    public string Label => Preview.Game.Data.Hidden ? "Архив · " + Preview.Game.Title : Preview.Game.Title;
+    public static AlbumTarget From(GameCard card) => new(card.Id, card.Title, card.Data.Hidden);
+    public override string ToString() => Title;
+}
+
+public sealed record AlbumFolder(AlbumTarget Owner, Photo? Preview, int Count)
+{
+    public override string ToString() => $"{Label} · {Summary}";
+    public string Label => Owner.Hidden ? "Архив · " + Owner.Title : Owner.Title;
     public string Summary => $"{Count} {TextFormatters.GetDeclension(Count, "снимок", "снимка", "снимков")}";
 }
 
-public sealed record Photo(GameCard Game, Screenshot Image)
+public sealed record Photo(AlbumTarget Game, Screenshot Image)
 {
     public string Date => Image.CreatedAt.ToLocalTime().ToString("dd.MM.yy  HH:mm");
-    public string Favorite => Image.IsFavorite ? "♥" : "♡";
+    public bool IsFavorite => Image.IsFavorite;
+    public string FavoriteHint => IsFavorite ? "Убрать из избранного" : "В избранное";
+    public override string ToString() => $"{Game.Title} · {Date}";
 }
 
 public sealed record Bar(string Label, long Seconds, long Max)

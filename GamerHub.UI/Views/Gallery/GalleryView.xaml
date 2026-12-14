@@ -8,8 +8,9 @@
                     <DataTrigger Binding="{Binding Album}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                 </Style.Triggers></Style></Button.Style>
             </Button>
-            <TextBlock Text="{Binding CurrentAlbum.Title, TargetNullValue=Папки игр, FallbackValue=Папки игр}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Margin="10,0"/>
+            <TextBlock Text="{Binding CurrentAlbum.Title, TargetNullValue=Папки игр, FallbackValue=Папки игр}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Margin="10,0" MaxWidth="300" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentAlbum.Title}"/>
             <CheckBox Content="Только избранное" IsChecked="{Binding StarsOnly}" Margin="20,0" VerticalAlignment="Center"/>
+            <Button Content="＋  Создать папку" Margin="0,0,8,0" Command="{Binding CreateAlbumCommand}"/>
             <Button Content="＋  Снимки" Command="{Binding ImportCommand}" CommandParameter="{Binding CurrentAlbum}" Margin="0,0,8,0"/>
             <Button Content="Импорт папки" Style="{StaticResource Primary}" Command="{Binding ImportFolderCommand}" CommandParameter="{Binding CurrentAlbum}" ToolTip="Включая вложенные папки"/>
             <Button Content="Остановить импорт" Margin="8,0" Visibility="{Binding Importing, Converter={StaticResource BooleanToVisibilityConverter}}" Command="{Binding StopImportCommand}"/>
@@ -31,7 +32,10 @@
                                 </Border>
                                 <Border BorderBrush="#F4F1FF" BorderThickness="4" CornerRadius="5" Background="#201C34" Width="190" Height="110" Margin="8,36,0,0" VerticalAlignment="Top">
                                     <Border.RenderTransform><RotateTransform Angle="3" CenterX="95" CenterY="55"/></Border.RenderTransform>
-                                    <Image Stretch="UniformToFill" Source="{Binding Preview.Image.FilePath, Converter={StaticResource Thumbnail}}"/>
+                                    <Grid ClipToBounds="True">
+                                        <TextBlock Text="&#xEB9F;" FontFamily="Segoe MDL2 Assets" FontSize="26" Foreground="#C9AFE8" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                                        <Image Stretch="UniformToFill" Source="{Binding Preview.Image.FilePath, Converter={StaticResource Thumbnail}, FallbackValue={x:Null}}"/>
+                                    </Grid>
                                 </Border>
                                 <Path Data="M1,103 Q0,93 10,93 H109 Q116,93 122,86 L132,75 Q136,71 144,71 H243 Q254,71 253,82 L245,153 Q244,164 232,164 H22 Q10,164 9,153 Z"
                                       Stroke="#CBB2FF" StrokeThickness="1">
@@ -46,7 +50,7 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <ItemsControl ItemsSource="{Binding Gallery}" ItemTemplate="{StaticResource Photo}" Tag="В этой папке пока нет избранных снимков.">
+        <ItemsControl ItemsSource="{Binding Gallery}" ItemTemplate="{StaticResource Photo}" Tag="{Binding GalleryEmpty}">
             <ItemsControl.Style><Style TargetType="ItemsControl" BasedOn="{StaticResource Tiles}"><Style.Triggers>
                 <DataTrigger Binding="{Binding Album}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
             </Style.Triggers></Style></ItemsControl.Style>

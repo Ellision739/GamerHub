@@ -5,11 +5,11 @@
         <local:SelectedPiece x:Key="SelectedPiece"/>
         <DataTemplate x:Key="Piece">
             <Button Background="#292338" Margin="3" Padding="0" ToolTip="{Binding Title}" PreviewMouseLeftButtonDown="BeginDrag"
-                    PreviewMouseMove="DragCard" Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
-                <Grid Width="76" Height="108" ClipToBounds="True">
+                    PreviewMouseMove="DragCard" PreviewMouseLeftButtonUp="EndDrag" LostMouseCapture="CancelDrag" Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                <Grid Width="76" Height="114" ClipToBounds="True">
                     <Border Background="{Binding Accent}" CornerRadius="6"/>
                     <TextBlock Text="{Binding Initials}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="UniformToFill"/>
+                    <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="Uniform"/>
                     <Border VerticalAlignment="Bottom" Background="#DC120E1B" Padding="4,3">
                         <TextBlock Text="{Binding Title}" FontSize="10" TextTrimming="CharacterEllipsis"/>
                     </Border>
@@ -25,6 +25,7 @@
             </Button>
         </DataTemplate>
     </UserControl.Resources>
+    <Grid>
     <StackPanel>
         <WrapPanel>
             <Grid Width="220" Margin="0,0,10,8">
@@ -63,7 +64,7 @@
                 <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border CornerRadius="10" Background="#191625" MinHeight="100" Margin="0,0,0,6" Tag="{Binding Band.Key}" AllowDrop="True" Drop="DropCard">
+                            <Border CornerRadius="10" Background="#191625" MinHeight="100" Margin="0,0,0,6" Tag="{Binding Band.Key}" AllowDrop="True">
                                 <DockPanel>
                                     <UniformGrid Columns="2" Width="68" Margin="6" DockPanel.Dock="Right" VerticalAlignment="Center">
                                         <Button Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="Название и цвет" Command="{Binding DataContext.EditBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
@@ -83,7 +84,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Border Grid.Column="1" Margin="14,0,0,6" Style="{StaticResource Panel}" Padding="12" Tag="-" AllowDrop="True" Drop="DropCard">
+                <Border Grid.Column="1" Margin="14,0,0,6" Style="{StaticResource Panel}" Padding="12" Tag="-" AllowDrop="True">
                     <StackPanel>
                         <TextBlock Text="Без тира" FontSize="16" FontWeight="Bold" Margin="0,0,0,12"/>
                         <Button Content="＋  Игра вне библиотеки" Command="{Binding AddExtraCommand}" Background="#473570" Margin="0,0,0,12"/>
@@ -100,4 +101,14 @@
             </Grid>
         </StackPanel>
     </StackPanel>
+    <Canvas IsHitTestVisible="False" x:Name="Overlay" Visibility="Collapsed">
+        <Border x:Name="Highlight" CornerRadius="10" Background="#1221CFBD" BorderBrush="#783BDCC0" BorderThickness="1"/>
+        <Border x:Name="Marker" Background="#50E4CA" CornerRadius="2" Width="4" Height="108"/>
+        <Border x:Name="Ghost" Width="82" Height="120" CornerRadius="5" BorderThickness="2" BorderBrush="#BFA0FE"
+                RenderTransformOrigin=".5,.5" Opacity=".95">
+            <Border.RenderTransform><RotateTransform Angle="-5"/></Border.RenderTransform>
+            <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="6" Opacity=".7"/></Border.Effect>
+        </Border>
+    </Canvas>
+    </Grid>
 </UserControl>

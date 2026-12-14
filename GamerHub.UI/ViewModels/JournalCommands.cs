@@ -44,7 +44,7 @@ public partial class MainViewModel
         Dialogs.EditGame(card, updated =>
         {
             _store.SaveGame(updated);
-            _tracker.Refresh();
+            _tracker.Refresh(Settings.Genres && string.IsNullOrWhiteSpace(updated.Genre));
             Reload();
             Open(_all.Single(g => g.Id == updated.Id));
         });
@@ -53,8 +53,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void Favorite(GameCard card) => Try(() =>
     {
-        card.Data.IsFavorite = !card.Data.IsFavorite;
-        _store.SaveGame(card.Data);
+        _store.SetFavorite(card.Id, !card.IsFavorite);
         Reload();
     });
 
@@ -91,15 +90,33 @@ public partial class MainViewModel
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private bool _importing;
     private CancellationTokenSource? _importStop;
     [RelayCommand] private void StopImport() => _importStop?.Cancel();
-    [RelayCommand] private Task Import(GameCard? card) => ImportAsyncCore(card, false);
-    [RelayCommand] private Task ImportFolder(GameCard? card) => ImportAsyncCore(card, true);
+    private AlbumTarget? PickAlbum(bool create)
+    {
+        var dialog = new TitleSearch(_targets.Where(t => !t.Hidden).ToArray(), create);
+        if (dialog.ShowDialog() != true) return null;
+        var target = dialog.Album;
+        if (target != null && (!create || target.Standalone)) return target;
+        var id = _store.CreateAlbum(target?.Title ?? dialog.NameEntered, target?.Id);
+        Reload();
+        return _targets.Single(t => t.Id == id);
+    }
 
-    private async Task ImportAsyncCore(GameCard? card, bool folder)
+    [RelayCommand] private void CreateAlbum() => Try(() =>
+    {
+        if (PickAlbum(true) is not { } target) return;
+        StarsOnly = false;
+        Album = target.Id;
+    });
+
+    [RelayCommand] private Task Import(AlbumTarget? card) => ImportAsyncCore(card, false);
+    [RelayCommand] private Task ImportFolder(AlbumTarget? card) => ImportAsyncCore(card, true);
+
+    private async Task ImportAsyncCore(AlbumTarget? card, bool folder)
     {
         if (Importing) return;
         try
         {
-            card ??= Dialogs.SelectGame(Games);
+            card ??= PickAlbum(false);
             if (card == null) return;
             IEnumerable<string> files;
             if (folder)
@@ -118,8 +135,11 @@ public partial class MainViewModel
             using var stop = new CancellationTokenSource();
             _importStop = stop;
             var report = await Task.Run(() => _store.ImportImages(card.Id, files, stop.Token));
-            Album = card.Id;
-            StarsOnly = false;
+            if (SelectedSection == AppSection.Gallery && (Album == null || Album == card.Id))
+            {
+                Album = card.Id;
+                StarsOnly = false;
+            }
             if (folder || report.Duplicates + report.Skipped > 0)
                 MessageBox.Show($"Добавлено — {report.Added}. Повторов — {report.Duplicates}. Пропущено — {report.Skipped}.", "Импорт снимков");
         }

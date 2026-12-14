@@ -17,6 +17,21 @@ namespace GamerHub.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.10");
 
+            modelBuilder.Entity("GamerHub.Domain.Entities.GalleryFolder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GalleryFolders");
+                });
+
             modelBuilder.Entity("GamerHub.Domain.Entities.Game", b =>
                 {
                     b.Property<Guid>("Id")
@@ -47,6 +62,9 @@ namespace GamerHub.Infrastructure.Migrations
 
                     b.Property<string>("Genre")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("HasAlbum")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("Hidden")
                         .HasColumnType("INTEGER");
@@ -103,7 +121,10 @@ namespace GamerHub.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid>("GameId")
+                    b.Property<Guid?>("GalleryFolderId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("GameId")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsFavorite")
@@ -111,9 +132,14 @@ namespace GamerHub.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("GalleryFolderId");
+
                     b.HasIndex("GameId");
 
-                    b.ToTable("Screenshots");
+                    b.ToTable("Screenshots", t =>
+                        {
+                            t.HasCheckConstraint("CK_Screenshots_Owner", "(GameId IS NULL) <> (GalleryFolderId IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("GamerHub.Domain.Entities.Session", b =>
@@ -149,11 +175,17 @@ namespace GamerHub.Infrastructure.Migrations
 
             modelBuilder.Entity("GamerHub.Domain.Entities.Screenshot", b =>
                 {
+                    b.HasOne("GamerHub.Domain.Entities.GalleryFolder", "GalleryFolder")
+                        .WithMany("Screenshots")
+                        .HasForeignKey("GalleryFolderId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("GamerHub.Domain.Entities.Game", "Game")
                         .WithMany("Screenshots")
                         .HasForeignKey("GameId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("GalleryFolder");
 
                     b.Navigation("Game");
                 });
@@ -167,6 +199,11 @@ namespace GamerHub.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Game");
+                });
+
+            modelBuilder.Entity("GamerHub.Domain.Entities.GalleryFolder", b =>
+                {
+                    b.Navigation("Screenshots");
                 });
 
             modelBuilder.Entity("GamerHub.Domain.Entities.Game", b =>

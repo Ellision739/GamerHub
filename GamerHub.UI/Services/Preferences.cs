@@ -13,6 +13,7 @@ public sealed class Preferences
     public bool Rate { get; set; } = true;
     public CaptureShortcut Shortcut { get; set; } = CaptureShortcut.Default;
     public bool Capture { get; set; }
+    public bool Genres { get; set; } = true;
     public bool Covers { get; set; } = true;
 
     public static Preferences Load(IConfiguration config, string root)
@@ -22,6 +23,7 @@ public sealed class Preferences
             return saved;
         return new Preferences
         {
+            Genres = !string.Equals(config["Library:LookupGenres"], "false", StringComparison.OrdinalIgnoreCase),
             Folder = config["Library:GamesFolder"] ?? "",
             Steam = !string.Equals(config["Library:ScanSteam"], "false", StringComparison.OrdinalIgnoreCase)
         };
