@@ -11,7 +11,7 @@ using System.Windows.Media.Imaging;
 
 namespace GamerHub.UI.Views;
 
-public static class Dialogs
+public static partial class Dialogs
 {
     public const string Images = "Изображения|*.png;*.jpg;*.jpeg;*.bmp";
     public static string? PickExe()
@@ -89,6 +89,7 @@ public static class Dialogs
         var launcher = form.FileField("EXE для запуска · по умолчанию тот же", game.LaunchPath);
         var cover = form.FileField("Своя обложка", game.CoverImagePath, true);
         var status = form.Field("Статус", new ComboBox { ItemsSource = GameCard.Statuses, SelectedIndex = (int)game.Status });
+        var genre = form.Field("Жанр", new TextBox { Text = game.Genre ?? "", MaxLength = 40 });
         var collection = form.Field("Коллекция", new TextBox { Text = game.Collection ?? "" });
         var score = form.Field("Оценка игры", new ComboBox { ItemsSource = Scores(10), SelectedIndex = game.Score ?? 0 });
         var review = form.Field("Рецензия и заметки", Notes(game.Review));
@@ -100,6 +101,7 @@ public static class Dialogs
                 Id = game.Id, Title = name.Text, ExecutablePath = file.Text, LaunchPath = launcher.Text,
                 CoverImagePath = cover.Text, Collection = collection.Text, Review = review.Text,
                 Status = (GameStatus)status.SelectedIndex, Score = Score(score),
+                Genre = genre.Text, MarkedRemoved = game.MarkedRemoved && game.ExecutablePath == file.Text,
                 Hidden = game.Hidden, IsFavorite = game.IsFavorite
             });
         });
@@ -125,7 +127,7 @@ public static class Dialogs
         var form = new Form("Импорт снимков");
         var picker = form.Field("Игра", new ComboBox { ItemsSource = games, DisplayMemberPath = "Title", SelectedIndex = 0 });
         GameCard? result = null;
-        form.Submit("Выбрать файлы", () => result = (GameCard)picker.SelectedItem);
+        form.Submit("Продолжить", () => result = (GameCard)picker.SelectedItem);
         return result;
     }
 

@@ -45,6 +45,9 @@ namespace GamerHub.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<string>("Genre")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("Hidden")
                         .HasColumnType("INTEGER");
 
@@ -56,6 +59,9 @@ namespace GamerHub.Infrastructure.Migrations
 
                     b.Property<string>("LaunchPath")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("MarkedRemoved")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Review")
                         .HasColumnType("TEXT");

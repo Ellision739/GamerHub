@@ -20,6 +20,7 @@ public partial class MainViewModel
     private void Launch(GameCard? card) => Try(() =>
     {
         if (card == null || Running == card.Id) return;
+        if (card.Data.MarkedRemoved) throw new InvalidOperationException("Игра помечена как удалённая. Измените отметку в меню игры.");
         var path = card.LaunchFile;
         if (!File.Exists(path) || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Файл игры не найден. Укажите EXE в карточке игры.");
@@ -87,26 +88,50 @@ public partial class MainViewModel
     [RelayCommand]
     private void ViewPhoto(Photo photo) => Try(() => Dialogs.Preview(photo));
 
-    [RelayCommand]
-    private void Import(GameCard? card) => Try(() =>
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private bool _importing;
+    private CancellationTokenSource? _importStop;
+    [RelayCommand] private void StopImport() => _importStop?.Cancel();
+    [RelayCommand] private Task Import(GameCard? card) => ImportAsyncCore(card, false);
+    [RelayCommand] private Task ImportFolder(GameCard? card) => ImportAsyncCore(card, true);
+
+    private async Task ImportAsyncCore(GameCard? card, bool folder)
     {
-        if (card == null)
+        if (Importing) return;
+        try
         {
-            card = Dialogs.SelectGame(Games);
+            card ??= Dialogs.SelectGame(Games);
             if (card == null) return;
+            IEnumerable<string> files;
+            if (folder)
+            {
+                var dialog = new OpenFolderDialog { Title = "Папка снимков вместе с подпапками" };
+                if (dialog.ShowDialog() != true) return;
+                files = Services.JournalStore.FolderImages(dialog.FolderName);
+            }
+            else
+            {
+                var picker = new OpenFileDialog { Filter = Dialogs.Images, Multiselect = true };
+                if (picker.ShowDialog() != true) return;
+                files = picker.FileNames;
+            }
+            Importing = true;
+            using var stop = new CancellationTokenSource();
+            _importStop = stop;
+            var report = await Task.Run(() => _store.ImportImages(card.Id, files, stop.Token));
+            Album = card.Id;
+            StarsOnly = false;
+            if (folder || report.Duplicates + report.Skipped > 0)
+                MessageBox.Show($"Добавлено — {report.Added}. Повторов — {report.Duplicates}. Пропущено — {report.Skipped}.", "Импорт снимков");
         }
-        var picker = new OpenFileDialog { Filter = Dialogs.Images, Multiselect = true };
-        if (picker.ShowDialog() != true) return;
-        foreach (var file in picker.FileNames)
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, "Импорт снимков"); }
+        finally
         {
-            var target = Path.Combine(_store.ImageFolder(card.Id), Guid.NewGuid().ToString("N") + Path.GetExtension(file));
-            File.Copy(file, target);
-            _store.AddPhoto(card.Id, target);
+            _importStop = null;
+            Importing = false;
+            Reload();
         }
-        Album = card.Id;
-        StarsOnly = false;
-        Reload();
-    });
+    }
 
     [RelayCommand]
     private void OpenFolder() => Try(() => Process.Start(new ProcessStartInfo(DataFolder) { UseShellExecute = true }));

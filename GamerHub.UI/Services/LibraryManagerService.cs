@@ -51,9 +51,14 @@ public sealed class LibraryManagerService(
             if (!settings.Covers || !covers.Enabled) break;
             if (game.Hidden || File.Exists(game.CoverImagePath) ||
                 File.Exists(SteamGridDbService.CachePath(store.Root, game.CoverUrl))) continue;
+            if (SteamGridDbService.IsArtworkUrl(game.CoverUrl))
+            {
+                if (await covers.RestoreAsync(game.CoverUrl, token)) onImported?.Invoke();
+                continue;
+            }
             if (await covers.FetchCoverUrlAsync(game.Title, token) is { Length: > 0 } url)
             {
-                store.SetRemoteCover(game.Id, url);
+                store.SetRemoteCover(game.Id, game.CoverUrl, url);
                 onImported?.Invoke();
             }
         }

@@ -2,8 +2,19 @@ using GamerHub.UI.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Data;
+using System.Globalization;
 
 namespace GamerHub.UI.Views.Tiers;
+
+public sealed class SelectedPiece : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
+        values[0] is Guid id && values[1] is Guid selected && id == selected ? Visibility.Visible : Visibility.Collapsed;
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
 
 public partial class TiersView : UserControl
 {

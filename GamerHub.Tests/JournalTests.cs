@@ -283,6 +283,103 @@ public sealed class JournalTests : IDisposable
         Assert.Equal("Ctrl + Alt + F10", loaded.Shortcut.ToString());
     }
 
+    [Fact]
+    public async Task RemovalIsReversibleAndDoesNotDeleteHistoryOrChangeStatus()
+    {
+        var path = Path.Combine(_root.FullName, "story.exe");
+        File.WriteAllText(path, "unchanged");
+        var game = new Game { Title = "Story", ExecutablePath = path, Genre = "RPG", Score = 9 };
+        var store = _services.GetRequiredService<JournalStore>();
+        store.SaveGame(game);
+        var end = DateTime.Today.ToUniversalTime().AddHours(2);
+        await _repository.SaveSessionAsync(Guid.NewGuid(), game.Id, end.AddHours(-1), end);
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.ChangeStatus(vm.Games.Single(), "Пройдена");
+        vm.ToggleInstallationCommand.Execute(vm.Games.Single());
+        vm.Filter = "Удалённые";
+        Assert.False(vm.Library.Single().Installed);
+        Assert.Equal("unchanged", File.ReadAllText(path));
+        Assert.Equal("Пройдена", vm.Library.Single().Status);
+        Assert.Single(vm.VisibleHistory);
+        Assert.Equal(3600, vm.WeeklyTrend.Last().Seconds);
+        Assert.Equal("RPG", vm.FavoriteGenre);
+        Assert.Equal(3600, vm.GenreShares.Single().Seconds);
+        vm.BrowseCategoryCommand.Execute(vm.Categories.First(c => c.Label == "Пройдена"));
+        Assert.Equal(1, vm.Completed);
+        vm.ToggleInstallationCommand.Execute(vm.Library.Single());
+        Assert.True(vm.Library.Single().Installed);
+        Assert.Equal(3600, vm.Leaders.Single().Seconds);
+    }
+
+    [Fact]
+    public void BackgroundDownloadCannotReplaceExplicitCoverChoice()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Adventure", ExecutablePath = "game.exe", CoverImagePath = "old.png" };
+        store.SaveGame(game);
+        const string url = "https://cdn2.steamgriddb.com/grid/selected.png";
+        store.ChooseCover(game.Id, url);
+        store.SetRemoteCover(game.Id, "", "automatic");
+        var saved = store.Read().Single();
+        Assert.Null(saved.CoverImagePath);
+        Assert.Equal(url, saved.CoverUrl);
+        Assert.True(SteamGridDbService.IsArtworkUrl(saved.CoverUrl));
+        Assert.False(SteamGridDbService.IsArtworkUrl("https://steamgriddb.com.example.org/grid.png"));
+    }
+
+    [Fact]
+    public void LegacyTierKeysSurviveEditsAndExternalGamesStayOffTheShelf()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Local", ExecutablePath = "local.exe" };
+        store.SaveGame(game);
+        File.WriteAllText(Path.Combine(store.Root, "tiers.json"), System.Text.Json.JsonSerializer.Serialize(new[]
+        {
+            new { Id = Guid.NewGuid(), Name = "Favourite", Ranks = new Dictionary<Guid, string> { [game.Id] = "S" } }
+        }));
+        var file = new TierStore(store.Root);
+        var list = file.Read().Single();
+        list.Bands[0] = list.Bands[0] with { Name = "Лучшие", Color = "#00DDAA" };
+        list.Extras.Add(new ExtraGame(Guid.NewGuid(), "Extra", null));
+        file.Save([list]);
+        var vm = _services.GetRequiredService<MainViewModel>();
+        Assert.Single(vm.Games);
+        Assert.Equal("Лучшие", vm.Rows.First().Band.Name);
+        vm.Picked = vm.Unranked.Single();
+        vm.AssignCommand.Execute("S");
+        vm.LowerBandCommand.Execute(vm.Rows.First().Band);
+        Assert.Equal(2, vm.Rows.ElementAt(1).Cards.Length);
+        var roundTrip = file.Read().Single();
+        Assert.Equal("#00DDAA", roundTrip.Bands[1].Color);
+        var removed = roundTrip.WithoutBand("S");
+        Assert.Empty(removed.Ranks);
+        Assert.Single(removed.Extras);
+        Assert.Equal(5, removed.Bands.Count);
+    }
+
+    [Fact]
+    public void FolderImportCopiesNestedImagesAndSkipsRepeatsAndBrokenFiles()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Screens", ExecutablePath = "screens.exe" };
+        store.SaveGame(game);
+        var source = _root.CreateSubdirectory("photos");
+        var child = source.CreateSubdirectory("2026");
+        var file = Path.Combine(child.FullName, "one.png");
+        File.WriteAllBytes(file, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
+        File.Copy(file, Path.Combine(source.FullName, "copy.PNG"));
+        File.WriteAllText(Path.Combine(child.FullName, "broken.jpg"), "oops");
+        File.WriteAllText(Path.Combine(child.FullName, "notes.txt"), "hello");
+        var files = JournalStore.FolderImages(source.FullName);
+        Assert.Equal(new JournalStore.ImportReport(1, 1, 1), store.ImportImages(game.Id, files, default));
+        Assert.Equal(new JournalStore.ImportReport(0, 2, 1), store.ImportImages(game.Id, files, default));
+        Assert.True(File.Exists(file));
+        var shot = store.Read().Single().Screenshots.Single();
+        Assert.Equal(store.ImageFolder(game.Id), Path.GetDirectoryName(shot.FilePath));
+        Assert.Equal(File.ReadAllBytes(file), File.ReadAllBytes(shot.FilePath));
+        Assert.Throws<OperationCanceledException>(() => store.ImportImages(game.Id, files, new CancellationToken(true)));
+    }
+
     public void Dispose()
     {
         _services.Dispose();

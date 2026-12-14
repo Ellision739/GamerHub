@@ -8,7 +8,12 @@
         </WrapPanel>
         <Border Style="{StaticResource Panel}">
             <DockPanel>
-                <ContentControl ContentTemplate="{StaticResource Poster}" Content="{Binding Selected}" VerticalAlignment="Top" Margin="0,0,24,0"/>
+                <Button Command="{Binding ChooseCoverCommand}" CommandParameter="{Binding Selected}" ToolTip="Выбрать обложку в SteamGridDB"
+                        Padding="0" Background="Transparent" VerticalAlignment="Top" Margin="0,0,28,0">
+                    <Viewbox Width="260" Height="390">
+                        <ContentControl ContentTemplate="{StaticResource Poster}" Content="{Binding Selected}"/>
+                    </Viewbox>
+                </Button>
                 <StackPanel>
                     <WrapPanel>
                         <TextBlock Text="{Binding Selected.Status}" Foreground="#CBABFF" FontWeight="Bold"/>
@@ -16,13 +21,19 @@
                         <TextBlock Text="{Binding Selected.Score}" Foreground="#FFCF74"/>
                     </WrapPanel>
                     <TextBlock Text="{Binding Selected.Title}" TextWrapping="Wrap" FontSize="28" FontWeight="Bold" Margin="0,10"/>
-                    <TextBlock Text="{Binding Selected.Summary}"/>
+                    <TextBlock Text="{Binding Selected.Summary}" FontSize="17"/>
+                    <TextBlock Text="{Binding Selected.Data.Genre}" Foreground="#C5AEFA" Margin="0,9,0,2"/>
+                    <TextBlock Text="{Binding Selected.Installation}" Foreground="{Binding Selected.InstallColor}" Margin="0,10,0,5"/>
                     <TextBlock Text="{Binding Selected.Played}" Style="{StaticResource Muted}" Margin="0,6,0,12"/>
                     <TextBlock Text="{Binding Selected.Data.ExecutablePath}" ToolTip="{Binding Selected.Data.ExecutablePath}" Style="{StaticResource Muted}"/>
                     <WrapPanel Margin="0,18,0,0">
-                        <Button Content="▶  Играть" Command="{Binding LaunchCommand}" Style="{StaticResource Primary}" CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
+                        <Button Content="▶  Играть" IsEnabled="{Binding Selected.Installed}" Command="{Binding LaunchCommand}" Style="{StaticResource Primary}" CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
                         <Button Content="Изменить" Command="{Binding EditCommand}"  CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
                         <Button Content="{Binding Selected.Favorite}" Command="{Binding FavoriteCommand}"  CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
+                    </WrapPanel>
+                    <WrapPanel Margin="0,10,0,0">
+                        <Button Content="Обложки SteamGridDB" Margin="0,0,8,6" Command="{Binding ChooseCoverCommand}" CommandParameter="{Binding Selected}"/>
+                        <Button Content="{Binding Selected.InstallAction}" Command="{Binding ToggleInstallationCommand}" CommandParameter="{Binding Selected}" Margin="0,0,0,6"/>
                     </WrapPanel>
                 </StackPanel>
             </DockPanel>
@@ -30,6 +41,7 @@
         <TextBlock Text="Рецензия и заметки" Style="{StaticResource Heading}"/>
         <TextBlock Text="{Binding Selected.Review}" Foreground="#D0C9DE" TextWrapping="Wrap"/>
         <DockPanel Margin="0,24,0,12">
+            <Button Content="Импорт папки" DockPanel.Dock="Right" Command="{Binding ImportFolderCommand}" CommandParameter="{Binding Selected}" Margin="8,0,0,0"/>
             <Button Content="＋  Снимки" DockPanel.Dock="Right" Command="{Binding ImportCommand}" CommandParameter="{Binding Selected}"/>
             <TextBlock Text="Галерея" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
         </DockPanel>
