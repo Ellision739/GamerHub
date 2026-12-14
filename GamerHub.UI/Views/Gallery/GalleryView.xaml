@@ -10,7 +10,9 @@
             </Button>
             <TextBlock Text="{Binding CurrentAlbum.Title, TargetNullValue=Папки игр, FallbackValue=Папки игр}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Margin="10,0"/>
             <CheckBox Content="Только избранное" IsChecked="{Binding StarsOnly}" Margin="20,0" VerticalAlignment="Center"/>
-            <Button Content="＋ Импорт снимков" Command="{Binding ImportCommand}" CommandParameter="{Binding CurrentAlbum}"/>
+            <Button Content="＋  Снимки" Command="{Binding ImportCommand}" CommandParameter="{Binding CurrentAlbum}" Margin="0,0,8,0"/>
+            <Button Content="Импорт папки" Style="{StaticResource Primary}" Command="{Binding ImportFolderCommand}" CommandParameter="{Binding CurrentAlbum}" ToolTip="Включая вложенные папки"/>
+            <Button Content="Остановить импорт" Margin="8,0" Visibility="{Binding Importing, Converter={StaticResource BooleanToVisibilityConverter}}" Command="{Binding StopImportCommand}"/>
         </WrapPanel>
         <ItemsControl ItemsSource="{Binding Albums}" Tag="Здесь появятся папки игр, когда вы сделаете или импортируете снимки.">
             <ItemsControl.Style><Style TargetType="ItemsControl" BasedOn="{StaticResource Tiles}">
@@ -21,11 +23,23 @@
                 <DataTemplate>
                     <Button Command="{Binding DataContext.ShowAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Margin="0,0,18,18" Padding="10" Background="#211C30">
                         <StackPanel Width="254">
-                            <Border Width="90" CornerRadius="6,6,0,0" Height="9" Background="#B78BFF" HorizontalAlignment="Left"/>
-                            <Border BorderThickness="0,3,0,0" BorderBrush="#B78BFF">
-                                <Image Height="144" Width="254" Stretch="UniformToFill" Source="{Binding Preview.Image.FilePath, Converter={StaticResource Thumbnail}}"/>
-                            </Border>
-                            <TextBlock Text="{Binding Label}" Margin="4,12,4,5" TextTrimming="CharacterEllipsis" FontSize="15"/>
+                            <Grid Width="254" Height="171">
+                                <Path Data="M8,154 V20 Q8,10 18,10 H91 Q99,10 106,18 L116,29 H235 Q246,29 246,41 V154 Z"
+                                      Fill="#9566E1"/>
+                                <Border Background="#DFCFFF" CornerRadius="7" Width="184" Height="106" Margin="0,31,9,0" VerticalAlignment="Top">
+                                    <Border.RenderTransform><RotateTransform Angle="-4" CenterX="90" CenterY="60"/></Border.RenderTransform>
+                                </Border>
+                                <Border BorderBrush="#F4F1FF" BorderThickness="4" CornerRadius="5" Background="#201C34" Width="190" Height="110" Margin="8,36,0,0" VerticalAlignment="Top">
+                                    <Border.RenderTransform><RotateTransform Angle="3" CenterX="95" CenterY="55"/></Border.RenderTransform>
+                                    <Image Stretch="UniformToFill" Source="{Binding Preview.Image.FilePath, Converter={StaticResource Thumbnail}}"/>
+                                </Border>
+                                <Path Data="M1,103 Q0,93 10,93 H109 Q116,93 122,86 L132,75 Q136,71 144,71 H243 Q254,71 253,82 L245,153 Q244,164 232,164 H22 Q10,164 9,153 Z"
+                                      Stroke="#CBB2FF" StrokeThickness="1">
+                                    <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint=".85,1"><GradientStop Color="#BBA1FC"/><GradientStop Color="#7252C8" Offset="1"/></LinearGradientBrush></Path.Fill>
+                                </Path>
+                                <TextBlock Text="&#xEB9F;" FontFamily="Segoe MDL2 Assets" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,27"/>
+                            </Grid>
+                            <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" Margin="4,12,4,5" TextTrimming="CharacterEllipsis" FontSize="15"/>
                             <TextBlock Text="{Binding Summary}" Margin="4,0,4,5" Style="{StaticResource Muted}"/>
                         </StackPanel>
                     </Button>

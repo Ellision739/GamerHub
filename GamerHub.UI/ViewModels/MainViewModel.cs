@@ -9,6 +9,7 @@ namespace GamerHub.UI.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     private readonly JournalStore _store;
+    private readonly SteamGridDbService _covers;
     private readonly IGameTrackerService _tracker;
     public Preferences Settings { get; }
     public string DataFolder => _store.Root;
@@ -29,7 +30,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _starsOnly;
     [ObservableProperty] private DateTime _week = DateTime.Today.AddDays(-6);
     public string[] Orders { get; } = ["Недавние", "По названию", "По времени", "По оценке", "Новые"];
-    public string[] Filters => ["Все игры", "♥ Избранное", .. GameCard.Statuses, "Скрытые",
+    public string[] Filters => ["Все игры", "♥ Избранное", "Установленные", "Удалённые", .. GameCard.Statuses, "Скрытые",
         .. Games.Where(g => !string.IsNullOrWhiteSpace(g.Data.Collection)).Select(g => "• " + g.Data.Collection).Distinct().Order()];
     public IEnumerable<AlbumFolder> Albums => Photos.Where(p => !StarsOnly || p.Image.IsFavorite)
         .GroupBy(p => p.Game.Id).Select(g => new AlbumFolder(g.First(), g.Count()));
@@ -55,6 +56,7 @@ public partial class MainViewModel : ObservableObject
             var list = _all.Where(g => g.Data.Hidden == (Filter == "Скрытые")
                 && g.Title.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)
                 && (Filter is "Все игры" or "Скрытые" || Filter == g.Status ||
+                    (Filter == "Установленные" && g.Installed) || (Filter == "Удалённые" && g.Data.MarkedRemoved) ||
                     (Filter == "♥ Избранное" && g.Data.IsFavorite) || Filter == "• " + g.Data.Collection));
             return Order switch
             {
@@ -94,9 +96,10 @@ public partial class MainViewModel : ObservableObject
         AppSection.Tiers => "Тир-листы", AppSection.Details => "Об игре", _ => "Главная"
     };
 
-    public MainViewModel(IGameTrackerService tracker, JournalStore store, Preferences preferences)
+    public MainViewModel(IGameTrackerService tracker, JournalStore store, Preferences preferences, SteamGridDbService covers)
     {
         _store = store;
+        _covers = covers;
         Lists = TierFile.Read();
         ActiveList = Lists.FirstOrDefault();
         _tracker = tracker;
@@ -121,7 +124,7 @@ public partial class MainViewModel : ObservableObject
     {
         _all = _store.Read().Select(g => new GameCard(g, SteamGridDbService.CachePath(_store.Root, g.CoverUrl))).ToArray();
         Games = _all.Where(g => !g.Data.Hidden).ToArray();
-        Featured = Games.FirstOrDefault(g => g.Id == Running) ?? Games.FirstOrDefault();
+        Featured = Games.FirstOrDefault(g => g.Id == Running) ?? Games.FirstOrDefault(g => !g.Data.MarkedRemoved) ?? Games.FirstOrDefault();
         Selected = _all.FirstOrDefault(g => g.Id == Selected?.Id);
         History = _all.SelectMany(g => g.Data.Sessions.Select(s => new Play(g, s))).OrderByDescending(p => p.Entry.StartTime).ToArray();
         Photos = _all.SelectMany(g => g.Data.Screenshots.Select(s => new Photo(g, s))).OrderByDescending(p => p.Image.CreatedAt).ToArray();
@@ -155,6 +158,8 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(Days));
         OnPropertyChanged(nameof(WeekTime));
         OnPropertyChanged(nameof(WeekLabel));
+        OnPropertyChanged(nameof(WeeklyTrend));
+        OnPropertyChanged(nameof(HasWeeklyTime));
     }
 
     [RelayCommand]

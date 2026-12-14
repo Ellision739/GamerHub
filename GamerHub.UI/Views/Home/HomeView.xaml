@@ -31,7 +31,7 @@
                             <TextBlock Text="{Binding Featured.Summary}" Foreground="#DDD5EF" FontSize="16"/>
                             <TextBlock Text="{Binding Featured.Played}" Foreground="#B4A6D0" Margin="0,6,0,0"/>
                             <WrapPanel Margin="0,22,0,0">
-                                <Button Content="▶   Играть" Command="{Binding LaunchCommand}" CommandParameter="{Binding Featured}" Background="#F4F0FF" Foreground="#25173B" Padding="25,11">
+                                <Button Content="▶   Играть" IsEnabled="{Binding Featured.Installed}" Command="{Binding LaunchCommand}" CommandParameter="{Binding Featured}" Background="#F4F0FF" Foreground="#25173B" Padding="25,11">
                                     <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsGameRunning}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Button.Style>
                                 </Button>
                                 <Button Content="Об игре   →" Background="#584080" Margin="10,0,0,0" Command="{Binding OpenCommand}" CommandParameter="{Binding Featured}"/>
@@ -47,6 +47,34 @@
                 </StackPanel>
             </Grid>
         </Border>
+        <TextBlock Text="По статусу" Style="{StaticResource Heading}"/>
+        <ItemsControl ItemsSource="{Binding Categories}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="5"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate>
+                <Button Command="{Binding DataContext.BrowseCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        CommandParameter="{Binding}" Margin="0,0,10,8" Padding="0" Background="#1B1728">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button"><Border x:Name="Frame" Background="{TemplateBinding Background}" CornerRadius="12" BorderBrush="#352D47" BorderThickness="1">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#B197EB"/></Trigger>
+                        </ControlTemplate.Triggers></ControlTemplate>
+                    </Button.Template>
+                    <Grid Height="106" ClipToBounds="True">
+                        <Path Data="M0,7 Q0,0 7,0 H29 L40,10 H84 Q91,10 91,17 V60 Q91,67 84,67 H7 Q0,67 0,60Z"
+                              Fill="{Binding Accent}" Opacity=".12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-12,-6"/>
+                        <StackPanel Margin="15,12">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" FontWeight="Bold" FontSize="23" Foreground="{Binding Accent}"/>
+                                <TextBlock Text="{Binding Glyph}" Foreground="{Binding Accent}" FontFamily="Segoe MDL2 Assets" FontSize="19" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <TextBlock Text="{Binding Label}" Margin="0,21,0,0" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Grid>
+                </Button>
+            </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
         <StackPanel>
             <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
                 <DataTrigger Binding="{Binding HasShelf}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>

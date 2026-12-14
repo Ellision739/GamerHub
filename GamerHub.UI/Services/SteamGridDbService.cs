@@ -37,14 +37,64 @@ public sealed class SteamGridDbService(HttpClient http, IConfiguration config, J
         return subtitle;
     }
 
-    private async Task<JsonElement> GetDataAsync(string endpoint, CancellationToken token)
+    private async Task<JsonElement> GetResponseAsync(string endpoint, CancellationToken token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://www.steamgriddb.com/api/v2/" + endpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config["SteamGridDb:ApiKey"]);
         using var response = await http.SendAsync(request, token);
         response.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
-        return doc.RootElement.GetProperty("data").Clone();
+        return doc.RootElement.Clone();
+    }
+
+    private async Task<JsonElement> GetDataAsync(string endpoint, CancellationToken token) =>
+        (await GetResponseAsync(endpoint, token)).GetProperty("data");
+
+    public sealed record Result(int Id, string Name)
+    {
+        public override string ToString() => Name;
+    }
+
+    public sealed record Artwork(string Url, string Thumbnail);
+    public sealed record Page(int Total, int PageCount, Artwork[] Items);
+
+    public async Task<Result[]> SearchAsync(string title, CancellationToken token)
+    {
+        if (!Enabled) throw new InvalidOperationException("Укажите ключ SteamGridDB в локальных настройках приложения.");
+        var data = await GetDataAsync("search/autocomplete/" + Uri.EscapeDataString(title.Trim()), token);
+        var results = data.EnumerateArray().Select(e => new Result(e.GetProperty("id").GetInt32(),
+            e.GetProperty("name").GetString() ?? "")).ToArray();
+        int? best = SelectGame(title, results.Select(r => (r.Id, r.Name)));
+        return results.OrderByDescending(r => r.Id == best).ToArray();
+    }
+
+    public static bool IsArtworkUrl(string? value) => Uri.TryCreate(value, UriKind.Absolute, out var uri)
+        && uri.Scheme == "https" && uri.Host.EndsWith(".steamgriddb.com", StringComparison.OrdinalIgnoreCase);
+
+    public async Task<Page> LoadPageAsync(int id, int page, CancellationToken token)
+    {
+        var root = await GetResponseAsync($"grids/game/{id}?dimensions=600x900&page={page}", token);
+        var items = new List<Artwork>();
+        foreach (var grid in root.GetProperty("data").EnumerateArray())
+        {
+            var url = grid.GetProperty("url").GetString();
+            if (!IsArtworkUrl(url)) continue;
+            var thumb = grid.TryGetProperty("thumb", out var image) ? image.GetString() : null;
+            items.Add(new Artwork(url!, IsArtworkUrl(thumb) ? thumb! : url!));
+        }
+        var total = root.GetProperty("total").GetInt32();
+        var limit = Math.Max(1, root.GetProperty("limit").GetInt32());
+        return new Page(total, Math.Max(1, (total + limit - 1) / limit), items.ToArray());
+    }
+
+    public async Task<bool> RestoreAsync(string url, CancellationToken token) =>
+        IsArtworkUrl(url) && await CacheAsync(new Uri(url), token);
+
+    public async Task<string> DownloadAsync(string url, CancellationToken token)
+    {
+        if (!await RestoreAsync(url, token))
+            throw new InvalidOperationException("Не удалось загрузить изображение. Попробуйте другую обложку.");
+        return CachePath(store.Root, url);
     }
 
     public static string CachePath(string root, string url) =>
@@ -77,6 +127,7 @@ public sealed class SteamGridDbService(HttpClient http, IConfiguration config, J
     private async Task<bool> CacheAsync(Uri uri, CancellationToken token)
     {
         var path = CachePath(store.Root, uri.AbsoluteUri);
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         if (File.Exists(path)) return true;
         try
         {
@@ -87,8 +138,8 @@ public sealed class SteamGridDbService(HttpClient http, IConfiguration config, J
             var png = new PngBitmapEncoder();
             png.Frames.Add(frame);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            using (var output = File.Create(path + ".tmp")) png.Save(output);
-            File.Move(path + ".tmp", path, true);
+            using (var output = File.Create(temporary)) png.Save(output);
+            File.Move(temporary, path, true);
             return true;
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or NotSupportedException or
@@ -97,5 +148,6 @@ public sealed class SteamGridDbService(HttpClient http, IConfiguration config, J
             token.ThrowIfCancellationRequested();
             return false;
         }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 }

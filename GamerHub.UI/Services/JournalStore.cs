@@ -5,7 +5,7 @@ using System.IO;
 
 namespace GamerHub.UI.Services;
 
-public sealed class JournalStore(IDbContextFactory<AppDbContext> factory, string root)
+public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory, string root)
 {
     public string Root => root;
 
@@ -16,10 +16,30 @@ public sealed class JournalStore(IDbContextFactory<AppDbContext> factory, string
             .AsSplitQuery().OrderByDescending(g => g.LastPlayedAt).ThenBy(g => g.Title).ToArray();
     }
 
-    public void SetRemoteCover(Guid id, string url)
+    public void SetRemoteCover(Guid id, string previousUrl, string url)
     {
         using var db = factory.CreateDbContext();
-        db.Games.Where(g => g.Id == id && !g.Hidden).ExecuteUpdate(s => s.SetProperty(g => g.CoverUrl, url));
+        db.Games.Where(g => g.Id == id && !g.Hidden && g.CoverUrl == previousUrl).ExecuteUpdate(s => s.SetProperty(g => g.CoverUrl, url));
+    }
+
+    public void MarkRemoved(Guid id, bool removed)
+    {
+        using var db = factory.CreateDbContext();
+        db.Games.Where(g => g.Id == id).ExecuteUpdate(s => s.SetProperty(g => g.MarkedRemoved, removed));
+    }
+
+    public void ChangeStatus(Guid id, Domain.Enums.GameStatus status)
+    {
+        using var db = factory.CreateDbContext();
+        db.Games.Where(g => g.Id == id).ExecuteUpdate(s => s.SetProperty(g => g.Status, status));
+    }
+
+    public void ChooseCover(Guid id, string url)
+    {
+        using var db = factory.CreateDbContext();
+        db.Games.Where(g => g.Id == id).ExecuteUpdate(s => s
+            .SetProperty(g => g.CoverUrl, url)
+            .SetProperty(g => g.CoverImagePath, (string?)null));
     }
 
     public void SaveGame(Game input)
@@ -35,6 +55,8 @@ public sealed class JournalStore(IDbContextFactory<AppDbContext> factory, string
         }
         // Never overwrite session totals from a stale editor.
         game.Title = input.Title.Trim();
+        game.MarkedRemoved = input.MarkedRemoved;
+        game.Genre = input.Genre?.Trim();
         game.ExecutablePath = input.ExecutablePath;
         game.ExecutableName = Path.GetFileNameWithoutExtension(input.ExecutablePath);
         game.LaunchPath = input.LaunchPath;
