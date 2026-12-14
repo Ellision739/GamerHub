@@ -7,20 +7,42 @@
         <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" FontWeight="Bold" FontSize="23"/>
         <TextBlock x:Name="Prompt" Foreground="#CDC0F2" Margin="0,20,0,6"/>
         <TextBox x:Name="Query" MaxLength="160" TextChanged="Changed"/>
-        <TextBlock x:Name="Hint" Margin="0,12,0,6" Foreground="#B7AED0" TextWrapping="Wrap"/>
-        <ItemsControl x:Name="Options" MinHeight="216">
-            <ItemsControl.ItemTemplate>
+        <TextBlock x:Name="Hint" Margin="0,12,0,0" Foreground="#B7AED0" TextWrapping="Wrap">
+            <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+            </Style.Triggers></Style></TextBlock.Style>
+        </TextBlock>
+        <ListBox x:Name="Options" MaxHeight="288" Margin="0,8,0,0" Padding="0" BorderThickness="0" Background="Transparent"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.CacheLength="0">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Focusable" Value="False"/>
+                    <Setter Property="Template"><Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate>
+                    </Setter.Value></Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
                 <DataTemplate>
                     <Button Style="{StaticResource NavButtonStyle}" Background="#241F34" Foreground="White"
-                            Padding="12,0" Height="50" Margin="0,4,0,0" AutomationProperties.Name="{Binding Title}" HorizontalContentAlignment="Stretch" Click="SelectOption">
+                            Padding="14,0,8,0" Height="66" Margin="0,3" AutomationProperties.Name="{Binding Title}" HorizontalContentAlignment="Stretch" Click="SelectOption">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Source}" FontSize="12" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#C3B3E5"/>
-                            <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <Border DockPanel.Dock="Right" Background="#3A2C50" CornerRadius="4" Width="38" Height="57" Margin="12,0,0,0">
+                                <Grid ClipToBounds="True">
+                                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xEB9F;" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#BBA3EC"/>
+                                    <Image Loaded="PreviewLoaded" Unloaded="PreviewUnloaded" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Source}" FontSize="12" Margin="0,4,0,0" Foreground="#C3B3E5"/>
+                            </StackPanel>
                         </DockPanel>
                     </Button>
                 </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+            </ListBox.ItemTemplate>
+        </ListBox>
         <DockPanel Margin="0,20,0,0">
             <Button Content="Отмена" DockPanel.Dock="Right" IsCancel="True" Margin="10,0,0,0"/>
             <Button x:Name="Custom" Click="Submit" Style="{StaticResource Primary}"/>

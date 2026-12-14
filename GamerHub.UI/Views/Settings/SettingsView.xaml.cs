@@ -46,12 +46,13 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        Unloaded += (_, _) => _connection?.Cancel();
         Loaded += (_, _) =>
         {
             var p = Model.Settings;
             Folder.Text = p.Folder;
             Steam.IsChecked = p.Steam;
-            Genres.IsChecked = p.Genres;
+            UpdateConnection();
             Covers.IsChecked = p.Covers;
             Tray.IsChecked = p.Tray;
             Startup.IsChecked = Preferences.AutoStart;
@@ -60,6 +61,52 @@ public partial class SettingsView : UserControl
             _shortcut = p.Shortcut;
             Shortcut.Text = _shortcut.ToString();
         };
+    }
+
+    private CancellationTokenSource? _connection;
+    private void UpdateConnection()
+    {
+        Connection.Text = Model.CoversConnected ? "SteamGridDB подключён" : "Подключите SteamGridDB для поиска обложек";
+        Connection.Foreground = Model.CoversConnected ? System.Windows.Media.Brushes.Aquamarine : System.Windows.Media.Brushes.Lavender;
+        AccessForm.Visibility = Model.CoversConnected ? Visibility.Collapsed : Visibility.Visible;
+        ReplaceKey.Visibility = Model.CoversConnected ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ShowAccess(object sender, RoutedEventArgs e)
+    {
+        AccessForm.Visibility = Visibility.Visible;
+        ReplaceKey.Visibility = Visibility.Collapsed;
+        Access.Focus();
+    }
+
+    private void GetKey(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                "https://www.steamgriddb.com/profile/preferences/api") { UseShellExecute = true });
+        }
+        catch (Exception) { KeyHint.Text = "Откройте steamgriddb.com/profile/preferences/api в браузере."; }
+    }
+
+    private async void Connect(object sender, RoutedEventArgs e)
+    {
+        if (_connection != null) return;
+        using var request = new CancellationTokenSource();
+        _connection = request;
+        ApplyKey.IsEnabled = false;
+        KeyHint.Text = "Проверяем подключение…";
+        try
+        {
+            await Model.ConnectCoversAsync(Access.Password, request.Token);
+            Access.Clear();
+            UpdateConnection();
+            KeyHint.Text = "";
+        }
+        catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+        { KeyHint.Text = "Сервис отклонил ключ. Скопируйте его ещё раз."; }
+        catch (Exception) { KeyHint.Text = "Не удалось подключиться. Проверьте ключ и соединение."; }
+        finally { _connection = null; ApplyKey.IsEnabled = true; }
     }
 
     private void Browse(object sender, RoutedEventArgs e)
@@ -91,7 +138,6 @@ public partial class SettingsView : UserControl
             window.UpdateCapture();
             p.Folder = path;
             p.Steam = Steam.IsChecked == true;
-            p.Genres = Genres.IsChecked == true;
             p.Covers = Covers.IsChecked == true;
             p.Save(Model.DataFolder);
             Model.ScanCommand.Execute(null);

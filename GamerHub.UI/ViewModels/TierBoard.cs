@@ -19,6 +19,12 @@ public record TierRow(TierBand Band, GameCard[] Cards)
     }
 }
 
+public record BoardPreview(TierList List, GameCard[] Posters, int Count)
+{
+    public string Summary => $"Игр в тирах · {Count}     Тиров · {List.Bands.Count}";
+    public override string ToString() => List.Name;
+}
+
 public partial class MainViewModel
 {
     private TierStore TierFile => new(DataFolder);
@@ -27,30 +33,49 @@ public partial class MainViewModel
     [ObservableProperty] private string _listName = "";
     [ObservableProperty] private string _tierSearch = "";
     [ObservableProperty] private GameCard? _picked;
+    public IEnumerable<BoardPreview> Boards => Lists.Select(list =>
+    {
+        var ranked = RowsFor(list).SelectMany(row => row.Cards).ToArray();
+        return new BoardPreview(list, ranked.Take(4).ToArray(), ranked.Length);
+    });
+
+    [RelayCommand] private void OpenBoard(TierList? list) => ActiveList = list;
+    [RelayCommand] private void ExportBoard() => Try(() =>
+    {
+        if (ActiveList is not { } list) return;
+        var safe = string.Join("_", list.Name.Split(System.IO.Path.GetInvalidFileNameChars())).TrimEnd('.', ' ');
+        var picker = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Сохранить тир-лист как картинку", FileName = safe + ".png",
+            Filter = "Изображение PNG|*.png", DefaultExt = ".png", AddExtension = true
+        };
+        if (picker.ShowDialog(System.Windows.Application.Current.MainWindow) == true)
+            TierPoster.Save(picker.FileName, Rows.ToArray());
+    });
+
+    partial void OnListsChanged(List<TierList> value) => OnPropertyChanged(nameof(Boards));
     public string PickHint => Picked == null ? "Перетащите игру в тир или выберите её и нажмите на название тира."
         : $"Выбрано — {Picked.Title}. Нажмите на название тира.";
     public bool ExtraSelected => ActiveList?.Extras.Any(e => e.Id == Picked?.Id) == true;
-    private IEnumerable<GameCard> BoardGames => Games.Concat((ActiveList?.Extras ?? []).Select(e =>
+    private IEnumerable<GameCard> BoardGames => GamesFor(ActiveList);
+    private IEnumerable<GameCard> GamesFor(TierList? list) => Games.Concat((list?.Extras ?? []).Select(e =>
         new GameCard(new Game { Id = e.Id, Title = e.Title, CoverImagePath = e.CoverPath })));
-    private IEnumerable<GameCard> OrderedGames()
+    private IEnumerable<GameCard> OrderedGames(TierList? list)
     {
-        if (ActiveList == null) return [];
-        var remaining = BoardGames.ToDictionary(g => g.Id);
+        if (list == null) return [];
+        var remaining = GamesFor(list).ToDictionary(g => g.Id);
         var ordered = new List<GameCard>();
-        foreach (var id in ActiveList.Order)
+        foreach (var id in list.Order)
             if (remaining.Remove(id, out var card)) ordered.Add(card);
         return ordered.Concat(remaining.Values);
     }
-    public IEnumerable<TierRow> Rows
+    private IEnumerable<TierRow> RowsFor(TierList list)
     {
-        get
-        {
-            if (ActiveList is not { } list) return [];
-            var groups = OrderedGames().ToLookup(g => list.Ranks.GetValueOrDefault(g.Id));
-            return list.Bands.Select(b => new TierRow(b, groups[b.Key].ToArray()));
-        }
+        var groups = OrderedGames(list).ToLookup(g => list.Ranks.GetValueOrDefault(g.Id));
+        return list.Bands.Select(b => new TierRow(b, groups[b.Key].ToArray()));
     }
-    public IEnumerable<GameCard> Unranked => OrderedGames().Where(g => ActiveList?.Ranks.ContainsKey(g.Id) == false &&
+    public IEnumerable<TierRow> Rows => ActiveList is { } list ? RowsFor(list) : [];
+    public IEnumerable<GameCard> Unranked => OrderedGames(ActiveList).Where(g => ActiveList?.Ranks.ContainsKey(g.Id) == false &&
         g.Title.Contains(TierSearch.Trim(), StringComparison.CurrentCultureIgnoreCase));
 
     partial void OnPickedChanged(GameCard? value)
@@ -67,6 +92,7 @@ public partial class MainViewModel
     }
     private void RefreshBoard()
     {
+        if (ActiveList == null) OnPropertyChanged(nameof(Boards));
         OnPropertyChanged(nameof(Rows));
         OnPropertyChanged(nameof(Unranked));
     }
@@ -75,7 +101,11 @@ public partial class MainViewModel
     private void CreateList() => Try(() =>
     {
         var name = ListName.Trim();
-        if (name.Length == 0) name = $"Тир-лист {Lists.Count + 1}";
+        if (name.Length == 0)
+        {
+            var next = Lists.Count + 1;
+            do { name = $"Тир-лист {next++}"; } while (Lists.Any(l => l.Name.Equals(name, StringComparison.OrdinalIgnoreCase)));
+        }
         if (Lists.Any(l => string.Equals(l.Name, name, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("Введите другое название списка.");
         var list = new TierList { Name = name };
@@ -94,7 +124,7 @@ public partial class MainViewModel
         var updated = Lists.Where(l => l != list).ToList();
         TierFile.Save(updated);
         Lists = updated;
-        ActiveList = updated.FirstOrDefault();
+        ActiveList = null;
     });
 
     [RelayCommand] private void Pick(GameCard card) => Picked = Picked?.Id == card.Id ? null : card;

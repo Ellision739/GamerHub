@@ -23,6 +23,9 @@ namespace GamerHub.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsFavorite")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -37,6 +40,9 @@ namespace GamerHub.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("AlbumFavorite")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Collection")
                         .HasColumnType("TEXT");

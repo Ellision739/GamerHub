@@ -19,16 +19,23 @@ public sealed class JournalTests : IDisposable
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly IGameRepository _repository;
 
+    private sealed class OfflineHandler : System.Net.Http.HttpMessageHandler
+    {
+        protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, CancellationToken token)
+            => Task.FromResult(new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
+    }
+
     public JournalTests()
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Library:GamesFolder"] = _root.FullName,
-            ["Library:LookupGenres"] = "false",
             ["Library:ScanSteam"] = "false"
         }).Build();
 
-        _services = new ServiceCollection()
+        var services = new ServiceCollection();
+        services.AddHttpClient<SteamGenres>().ConfigurePrimaryHttpMessageHandler(() => new OfflineHandler());
+        _services = services
             .AddLogging()
             .AddSingleton<IConfiguration>(config)
             .AddGamerHubUi($"Data Source={Path.Combine(_root.FullName, "test.db")};Pooling=False")
@@ -158,10 +165,60 @@ public sealed class JournalTests : IDisposable
         var vm = _services.GetRequiredService<MainViewModel>();
         vm.Album = Assert.Single(vm.Albums).Owner.Id;
         Assert.Equal(2, vm.Gallery.Count());
-        vm.FavoritePhotoCommand.Execute(vm.Gallery.First());
-        vm.StarsOnly = true;
-        Assert.True(Assert.Single(vm.Gallery).Image.IsFavorite);
+        vm.FavoritePhotoCommand.Execute(vm.Gallery.Last());
+        vm.FavoritesFirst = true;
+        Assert.True(vm.Gallery.First().Image.IsFavorite);
+        Assert.Equal(2, vm.Gallery.Count());
         Assert.Single(store.Read().Single().Screenshots, p => p.IsFavorite);
+    }
+
+    [Fact]
+    public void FolderFavoritesAreIndependentOfGamesAndPhotos()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var app = new Game { Title = "Telegram Desktop", ExecutablePath = "telegram.exe", Hidden = true };
+        store.SaveGame(app);
+        store.AddPhoto(app.Id, "first.png");
+        var folder = store.CreateAlbum("Путешествия");
+        var vm = _services.GetRequiredService<MainViewModel>();
+        Assert.Equal("Telegram Desktop", vm.Albums.First().Label);
+        vm.FavoriteAlbumCommand.Execute(vm.Albums.Single(a => a.Owner.Id == folder));
+        vm.FavoritesFirst = true;
+        Assert.Equal(folder, vm.Albums.First().Owner.Id);
+        vm.FavoriteAlbumCommand.Execute(vm.Albums.Last());
+        vm.Reload();
+        Assert.Equal(2, vm.Albums.Count(a => a.IsFavorite));
+        Assert.False(store.Read().Single().IsFavorite);
+        Assert.False(vm.Photos.Single().IsFavorite);
+        Assert.True(Preferences.Load(new ConfigurationBuilder().Build(), _root.FullName).FavoritesFirst);
+    }
+
+    [Fact]
+    public void HomeStatusExpandsAndCollapsesWithoutChangingLibrary()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        store.SaveGame(new Game { Title = "Control", ExecutablePath = "control.exe" });
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.Filter = "♥ Избранное";
+        var category = vm.Categories.Single(c => c.Label == vm.Games.Single().Status);
+        vm.BrowseCategoryCommand.Execute(category);
+        Assert.Equal("Control", Assert.Single(vm.StatusGames).Title);
+        Assert.Equal(AppSection.Home, vm.SelectedSection);
+        Assert.Equal("♥ Избранное", vm.Filter);
+        vm.BrowseCategoryCommand.Execute(category);
+        Assert.Null(vm.HomeStatus);
+    }
+
+    [Fact]
+    public void OnlyMigrateLegacyDefaultOnce()
+    {
+        var config = new ConfigurationBuilder().Build();
+        File.WriteAllText(Path.Combine(_root.FullName, "preferences.json"), """{"Shortcut":{"VirtualKey":145}}""");
+        var settings = Preferences.Load(config, _root.FullName);
+        Assert.Equal("F8", settings.Shortcut.ToString());
+        settings.Shortcut = new CaptureShortcut(0x91);
+        settings.Save(_root.FullName);
+        Assert.Equal(settings.Shortcut, Preferences.Load(config, _root.FullName).Shortcut);
     }
 
     [Fact]
@@ -277,7 +334,7 @@ public sealed class JournalTests : IDisposable
     public void CaptureShortcutSupportsSingleKeyAndCombinations()
     {
         var settings = _services.GetRequiredService<Preferences>();
-        Assert.Equal("Scroll Lock", settings.Shortcut.ToString());
+        Assert.Equal("F8", settings.Shortcut.ToString());
         settings.Shortcut = new CaptureShortcut(0x79, System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Alt);
         settings.Save(_root.FullName);
         var loaded = Preferences.Load(new ConfigurationBuilder().Build(), _root.FullName);
@@ -307,7 +364,11 @@ public sealed class JournalTests : IDisposable
         Assert.Equal(3600, vm.GenreShares.Single().Seconds);
         vm.BrowseCategoryCommand.Execute(vm.Categories.First(c => c.Label == "Пройдена"));
         Assert.Equal(1, vm.Completed);
+        Assert.Equal(AppSection.Home, vm.SelectedSection);
+        Assert.Single(vm.StatusGames);
+        Assert.Equal("Удалённые", vm.Filter);
         vm.ToggleInstallationCommand.Execute(vm.Library.Single());
+        vm.Filter = "Все игры";
         Assert.True(vm.Library.Single().Installed);
         Assert.Equal(3600, vm.Leaders.Single().Seconds);
     }
@@ -345,6 +406,8 @@ public sealed class JournalTests : IDisposable
         file.Save([list]);
         var vm = _services.GetRequiredService<MainViewModel>();
         Assert.Single(vm.Games);
+        Assert.Null(vm.ActiveList);
+        vm.OpenBoardCommand.Execute(vm.Lists.Single());
         Assert.Equal("Лучшие", vm.Rows.First().Band.Name);
         vm.Picked = vm.Unranked.Single();
         vm.AssignCommand.Execute("S");
@@ -404,7 +467,7 @@ public sealed class JournalTests : IDisposable
         var items = Enumerable.Range(1, 120).Select(i => new AlbumTarget(Guid.NewGuid(), $"Game {i}"))
             .Prepend(new AlbumTarget(Guid.NewGuid(), "The game 1")).ToArray();
         var matches = UI.Views.TitleSearch.Match(items, "GAME 1").ToArray();
-        Assert.Equal(4, matches.Length);
+        Assert.True(matches.Length > 4);
         Assert.Equal("Game 1", matches.First().Title);
         Assert.Equal("Game 10", matches[1].Title);
         Assert.Equal("Game 119", UI.Views.TitleSearch.Match(items, "119").Single().Title);
@@ -434,12 +497,42 @@ public sealed class JournalTests : IDisposable
         Assert.Empty(store.Read().Single().Screenshots);
         vm.FavoritePhotoCommand.Execute(vm.Gallery.Single());
         Assert.True(vm.Gallery.Single().Image.IsFavorite);
-        vm.StarsOnly = true;
+        vm.FavoritesFirst = true;
         vm.SelectedSection = AppSection.Library;
         vm.SelectedSection = AppSection.Gallery;
         Assert.Null(vm.Album);
-        Assert.False(vm.StarsOnly);
+        Assert.True(vm.FavoritesFirst);
         Assert.Equal(2, vm.Albums.Count());
+    }
+
+    [Fact]
+    public void TierPosterWrapsLongRowsAndSavesReadablePng()
+    {
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.CreateListCommand.Execute(null);
+        var row = vm.Rows.First();
+        var cards = Enumerable.Range(1, 25).Select(i => new GameCard(new Game { Title = $"Game {i}", ExecutablePath = $"{i}.exe" })).ToArray();
+        var path = Path.Combine(_root.FullName, "tier.png");
+        Exception? error = null;
+        var worker = new Thread(() =>
+        {
+            try
+            {
+                var single = TierPoster.Render([row with { Cards = cards[..12] }]);
+                TierPoster.Save(path, [row with { Cards = cards }]);
+                using var file = File.OpenRead(path);
+                var png = new System.Windows.Media.Imaging.PngBitmapDecoder(file,
+                    System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+                var exported = Assert.Single(png.Frames);
+                Assert.Equal(single.PixelWidth, exported.PixelWidth);
+                Assert.True(exported.PixelHeight > 2 * single.PixelHeight);
+            }
+            catch (Exception ex) { error = ex; }
+        });
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+        worker.Join();
+        Assert.Null(error);
     }
 
     [Fact]
@@ -466,6 +559,9 @@ public sealed class JournalTests : IDisposable
         Assert.Equal([bond.Id, cook.Id], saved.Order.Where(id => saved.Ranks.ContainsKey(id)));
         Assert.Equal(control.Id, vm.Unranked.Single().Id);
         Assert.Empty(vm.Rows.ElementAt(2).Cards);
+        vm.OpenBoardCommand.Execute(null);
+        Assert.Null(vm.ActiveList);
+        Assert.Equal([bond.Id, cook.Id], Assert.Single(vm.Boards).Posters.Select(g => g.Id));
     }
 
     [Fact]
@@ -479,8 +575,12 @@ public sealed class JournalTests : IDisposable
         var stale = vm.Games.Single(game => game.Title == "Story");
         Assert.True(store.FillGenre(story.Id, story.Title, "RPG"));
         vm.FavoriteCommand.Execute(stale);
-        Assert.Contains("Жанр · RPG", vm.Filters);
-        vm.Filter = "Жанр · RPG";
+        Assert.Contains("RPG", vm.AvailableGenres);
+        Assert.DoesNotContain("Жанр · RPG", vm.Filters);
+        vm.Filter = "♥ Избранное";
+        vm.GenreFilter = "Гонки";
+        Assert.Empty(vm.Library);
+        vm.GenreFilter = "RPG";
         Assert.True(vm.Library.Single().IsFavorite);
         vm.RandomGameCommand.Execute(null);
         Assert.Equal(story.Id, vm.Selected!.Id);

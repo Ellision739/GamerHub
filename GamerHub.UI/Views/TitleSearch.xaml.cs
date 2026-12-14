@@ -3,11 +3,14 @@ using GamerHub.UI.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 
 namespace GamerHub.UI.Views;
 
 public partial class TitleSearch : Window
 {
+    private readonly SemaphoreSlim _previewSlots = new(3);
+    private readonly Dictionary<int, SteamGridDbService.Artwork> _posters = [];
     private sealed record Choice(string Title, string Source, AlbumTarget? Album = null, int? RemoteId = null)
     {
         public override string ToString() => Title;
@@ -47,7 +50,7 @@ public partial class TitleSearch : Window
     public static IEnumerable<AlbumTarget> Match(IEnumerable<AlbumTarget> items, string term) =>
         items.Where(a => a.Title.Contains(term, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(a => a.Title.Equals(term, StringComparison.OrdinalIgnoreCase))
-            .ThenByDescending(a => a.Title.StartsWith(term, StringComparison.OrdinalIgnoreCase)).Take(4);
+            .ThenByDescending(a => a.Title.StartsWith(term, StringComparison.OrdinalIgnoreCase));
 
     private void Changed(object sender, TextChangedEventArgs e)
     {
@@ -63,6 +66,7 @@ public partial class TitleSearch : Window
         {
             var results = Match(_targets, term).Select(a => new Choice(a.Title, a.Standalone ? "Папка" : "Библиотека", a)).ToArray();
             Options.ItemsSource = results;
+            if (Options.HasItems) Options.ScrollIntoView(Options.Items[0]);
             Hint.Text = results.Length == 0 ? "Совпадений нет. Можно создать отдельную папку." :
                 _create ? "Выберите игру для привязки или введите своё название." : "Выберите папку или игру из списка.";
             Custom.IsEnabled = term.Length > 0;
@@ -70,7 +74,7 @@ public partial class TitleSearch : Window
         }
         if (term.Length < 3)
         {
-            Hint.Text = "Подсказки SteamGridDB появятся после трёх символов.";
+            Hint.Text = "";
             return;
         }
         using var request = new CancellationTokenSource();
@@ -81,12 +85,58 @@ public partial class TitleSearch : Window
             await Task.Delay(280, request.Token);
             var results = await _api.SearchAsync(term, request.Token);
             request.Token.ThrowIfCancellationRequested();
-            Options.ItemsSource = results.Take(4).Select(g => new Choice(g.Name, "SteamGridDB", RemoteId: g.Id)).ToArray();
-            Hint.Text = results.Length > 0 ? "Выберите игру. Обложка загрузится автоматически." : "Нет совпадений. Попробуйте другое название.";
+            Options.ItemsSource = results.Select(g => new Choice(g.Name, "SteamGridDB", RemoteId: g.Id)).ToArray();
+            Hint.Text = results.Length == 0 ? "Нет совпадений. Попробуйте другое название." : "";
+            if (Options.HasItems) Options.ScrollIntoView(Options.Items[0]);
         }
         catch (Exception) when (request.IsCancellationRequested) { }
-        catch (Exception) { Hint.Text = "Поиск недоступен. Повторите попытку или добавьте свою игру."; }
+        catch (Exception) { Hint.Text = _api.Enabled ? "Поиск недоступен. Повторите попытку или добавьте свою игру."
+            : "Подключите SteamGridDB в настройках или добавьте свою игру."; }
         finally { if (_pending == request) _pending = null; }
+    }
+
+    private void PreviewUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is Image image && image.Tag is CancellationTokenSource request) request.Cancel();
+    }
+
+    private async void PreviewLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Image { DataContext: Choice choice } image) return;
+        image.Source = null;
+        using var request = new CancellationTokenSource();
+        image.Tag = request;
+        var token = request.Token;
+        try
+        {
+            string? path = choice.Album?.Picture;
+            if (choice.RemoteId is int id && _api != null)
+            {
+                await _previewSlots.WaitAsync(token);
+                try
+                {
+                    if (!_posters.TryGetValue(id, out var cover))
+                    {
+                        cover = (await _api.LoadPageAsync(id, 0, token)).Items.FirstOrDefault();
+                        if (cover == null) return;
+                        _posters[id] = cover;
+                    }
+                    path = cover.Thumbnail;
+                }
+                finally { _previewSlots.Release(); }
+            }
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(path) || !ReferenceEquals(image.DataContext, choice)) return;
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.DecodePixelWidth = 94;
+            bitmap.UriSource = new Uri(path);
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.EndInit();
+            image.Source = bitmap;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { /* Selecting a result still works offline. */ }
+        finally { if (image.Tag == request) image.Tag = null; }
     }
 
     private void Submit(object sender, RoutedEventArgs e)
@@ -113,7 +163,10 @@ public partial class TitleSearch : Window
         string? path = null;
         try
         {
-            path = await Task.Run(() => _api.FirstCoverAsync(choice.RemoteId.Value, request.Token));
+            var id = choice.RemoteId.Value;
+            path = _posters.TryGetValue(id, out var art)
+                ? await Task.Run(() => _api.DownloadAsync(art.Url, request.Token))
+                : await Task.Run(() => _api.FirstCoverAsync(id, request.Token));
         }
         catch (Exception) when (request.IsCancellationRequested) { return; }
         catch (Exception) { /* A missing poster can be added later. */ }

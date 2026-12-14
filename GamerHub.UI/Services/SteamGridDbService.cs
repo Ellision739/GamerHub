@@ -12,7 +12,19 @@ namespace GamerHub.UI.Services;
 
 public sealed class SteamGridDbService(HttpClient http, IConfiguration config, JournalStore store)
 {
-    public bool Enabled => !string.IsNullOrWhiteSpace(config["SteamGridDb:ApiKey"]);
+    private string? Access => store.CoverAccess ?? config["SteamGridDb:ApiKey"];
+    public bool Enabled => !string.IsNullOrWhiteSpace(Access);
+
+    public async Task ConnectAsync(string key, CancellationToken token)
+    {
+        key = key.Trim();
+        if (key.Length == 0 || key.Any(char.IsWhiteSpace)) throw new InvalidOperationException("Скопируйте ключ целиком, без пробелов.");
+        var response = await GetResponseAsync("search/autocomplete/Portal", token, key);
+        token.ThrowIfCancellationRequested();
+        if (!response.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException("SteamGridDB не подтвердил ключ.");
+        store.SaveCoverAccess(key);
+    }
 
     public static string MatchKey(string title)
     {
@@ -37,10 +49,10 @@ public sealed class SteamGridDbService(HttpClient http, IConfiguration config, J
         return subtitle;
     }
 
-    private async Task<JsonElement> GetResponseAsync(string endpoint, CancellationToken token)
+    private async Task<JsonElement> GetResponseAsync(string endpoint, CancellationToken token, string? candidate = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://www.steamgriddb.com/api/v2/" + endpoint);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config["SteamGridDb:ApiKey"]);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", candidate ?? Access);
         using var response = await http.SendAsync(request, token);
         response.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
@@ -60,7 +72,7 @@ public sealed class SteamGridDbService(HttpClient http, IConfiguration config, J
 
     public async Task<Result[]> SearchAsync(string title, CancellationToken token)
     {
-        if (!Enabled) throw new InvalidOperationException("Укажите ключ SteamGridDB в локальных настройках приложения.");
+        if (!Enabled) throw new InvalidOperationException("Откройте «Настройки» → «Обложки» и подключите SteamGridDB.");
         var data = await GetDataAsync("search/autocomplete/" + Uri.EscapeDataString(title.Trim()), token);
         var results = data.EnumerateArray().Select(e => new Result(e.GetProperty("id").GetInt32(),
             e.GetProperty("name").GetString() ?? "")).ToArray();

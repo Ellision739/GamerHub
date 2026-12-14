@@ -39,16 +39,18 @@ public sealed record Play(GameCard Game, Session Entry)
     public string Rating => Entry.Rating == null ? "Оценить" : $"★  {Entry.Rating} / 5";
 }
 
-public sealed record AlbumTarget(Guid Id, string Title, bool Hidden = false, bool Standalone = false)
+public sealed record AlbumTarget(Guid Id, string Title, bool Hidden = false, bool Standalone = false, bool IsFavorite = false, string? Picture = null)
 {
-    public static AlbumTarget From(GameCard card) => new(card.Id, card.Title, card.Data.Hidden);
+    public static AlbumTarget From(GameCard card) => new(card.Id, card.Title, card.Data.Hidden, IsFavorite: card.Data.AlbumFavorite, Picture: card.Cover);
     public override string ToString() => Title;
 }
 
 public sealed record AlbumFolder(AlbumTarget Owner, Photo? Preview, int Count)
 {
     public override string ToString() => $"{Label} · {Summary}";
-    public string Label => Owner.Hidden ? "Архив · " + Owner.Title : Owner.Title;
+    public string Label => Owner.Title;
+    public bool IsFavorite => Owner.IsFavorite;
+    public string FavoriteHint => IsFavorite ? "Убрать папку из избранного" : "Добавить папку в избранное";
     public string Summary => $"{Count} {TextFormatters.GetDeclension(Count, "снимок", "снимка", "снимков")}";
 }
 

@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GamerHub.Domain.Enums;
 using GamerHub.UI.Views;
@@ -26,13 +27,16 @@ public partial class MainViewModel
         }
     }
 
-    [RelayCommand]
-    private void BrowseCategory(StatusFolder category)
+    [ObservableProperty] private string? _homeStatus;
+    public IEnumerable<GameCard> StatusGames => Games.Where(game => game.Status == HomeStatus);
+    partial void OnHomeStatusChanged(string? value)
     {
-        Query = "";
-        Filter = category.Label;
-        Navigate(AppSection.Library);
+        OnPropertyChanged(nameof(StatusGames));
+        OnPropertyChanged(nameof(HasShelf));
     }
+
+    [RelayCommand]
+    private void BrowseCategory(StatusFolder? category) => HomeStatus = category?.Label == HomeStatus ? null : category?.Label;
 
     public void ChangeStatus(GameCard card, string label) => Try(() =>
     {

@@ -19,7 +19,7 @@ public partial class MainViewModel : ObservableObject
     public string ActiveGameTitle => Featured?.Title ?? "";
     public string HeroLabel => IsGameRunning ? "●   СЕЙЧАС В ИГРЕ" : Featured?.Data.LastPlayedAt != null ? "ПОСЛЕДНЯЯ ИГРА" : "ИЗ БИБЛИОТЕКИ";
     public string ShelfTitle => "Вернуться к игре";
-    public bool HasShelf => Shelf.Any();
+    public bool HasShelf => HomeStatus == null && Shelf.Any();
     [ObservableProperty] private string _activeGameTimerText = "00:00:00";
     [ObservableProperty] private AppSection _selectedSection;
     [ObservableProperty] private string _scanMessage = "";
@@ -27,27 +27,29 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _filter = "Все игры";
     [ObservableProperty] private string _order = "Недавние";
     [ObservableProperty] private Guid? _album;
-    [ObservableProperty] private bool _starsOnly;
+    [ObservableProperty] private bool _favoritesFirst;
+    [ObservableProperty] private string _genreFilter = "Все жанры";
     [ObservableProperty] private DateTime _week = DateTime.Today.AddDays(-6);
     public string[] Orders { get; } = ["Недавние", "По названию", "По времени", "По оценке", "Новые"];
     public string[] Filters => ["Все игры", "♥ Избранное", "Установленные", "Удалённые", .. GameCard.Statuses, "Скрытые",
-        .. Games.Where(g => !string.IsNullOrWhiteSpace(g.Data.Genre)).Select(g => "Жанр · " + g.Data.Genre).Distinct(StringComparer.OrdinalIgnoreCase).Order(),
         .. Games.Where(g => !string.IsNullOrWhiteSpace(g.Data.Collection)).Select(g => "• " + g.Data.Collection).Distinct().Order()];
+    public string[] AvailableGenres => ["Все жанры", "Без жанра", .. Games.Where(g => !string.IsNullOrWhiteSpace(g.Data.Genre))
+        .Select(g => g.Data.Genre!).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)];
     private AlbumTarget[] _targets = [];
     private HashSet<Guid> _created = [];
     public IEnumerable<AlbumFolder> Albums
     {
         get
         {
-            var shots = Photos.Where(p => !StarsOnly || p.Image.IsFavorite).ToLookup(p => p.Game.Id);
-            return _targets.Where(t => shots.Contains(t.Id) || !StarsOnly && _created.Contains(t.Id))
+            var shots = Photos.ToLookup(p => p.Game.Id);
+            return _targets.Where(t => shots.Contains(t.Id) || _created.Contains(t.Id))
                 .Select(t => new AlbumFolder(t, shots[t.Id].FirstOrDefault(), shots[t.Id].Count()))
-                .OrderByDescending(a => a.Preview?.Image.CreatedAt).ThenBy(a => a.Label);
+                .OrderByDescending(a => FavoritesFirst && a.IsFavorite).ThenByDescending(a => a.Preview?.Image.CreatedAt).ThenBy(a => a.Label);
         }
     }
     public AlbumTarget? CurrentAlbum => _targets.FirstOrDefault(g => g.Id == Album);
     public AlbumTarget? SelectedAlbum => Selected == null ? null : AlbumTarget.From(Selected);
-    public string GalleryEmpty => StarsOnly ? "В этой папке пока нет избранных снимков." : "Папка пуста. Добавьте снимки или импортируйте папку.";
+    public string GalleryEmpty => "Папка пуста. Добавьте снимки или импортируйте папку.";
     [RelayCommand] private void ShowAlbum(AlbumFolder? folder) => Album = folder?.Owner.Id;
     private GameCard[] _all = [];
     public GameCard[] Games { get; private set; } = [];
@@ -60,17 +62,18 @@ public partial class MainViewModel : ObservableObject
     public IEnumerable<Play> Recent => VisibleHistory.Take(6);
     public IEnumerable<Play> DetailHistory => History.Where(p => p.Game.Id == Selected?.Id);
     public IEnumerable<Photo> DetailPhotos => Photos.Where(p => p.Game.Id == Selected?.Id);
-    public IEnumerable<Photo> Gallery => Photos.Where(p => p.Game.Id == Album
-        && (!StarsOnly || p.Image.IsFavorite));
+    public IEnumerable<Photo> Gallery => Photos.Where(p => p.Game.Id == Album)
+        .OrderByDescending(p => FavoritesFirst && p.IsFavorite);
     public IEnumerable<GameCard> Library
     {
         get
         {
             var list = _all.Where(g => g.Data.Hidden == (Filter == "Скрытые")
+                && (GenreFilter == "Все жанры" || (GenreFilter == "Без жанра" && string.IsNullOrWhiteSpace(g.Data.Genre))
+                    || string.Equals(GenreFilter, g.Data.Genre, StringComparison.OrdinalIgnoreCase))
                 && g.Title.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)
                 && (Filter is "Все игры" or "Скрытые" || Filter == g.Status ||
                     (Filter == "Установленные" && g.Installed) || (Filter == "Удалённые" && g.Data.MarkedRemoved) ||
-                    string.Equals(Filter, "Жанр · " + g.Data.Genre, StringComparison.OrdinalIgnoreCase) ||
                     (Filter == "♥ Избранное" && g.Data.IsFavorite) || Filter == "• " + g.Data.Collection));
             return Order switch
             {
@@ -115,7 +118,7 @@ public partial class MainViewModel : ObservableObject
         _store = store;
         _covers = covers;
         Lists = TierFile.Read();
-        ActiveList = Lists.FirstOrDefault();
+        _favoritesFirst = preferences.FavoritesFirst;
         _tracker = tracker;
         Settings = preferences;
         tracker.GameChanged += (game, start) =>
@@ -142,17 +145,19 @@ public partial class MainViewModel : ObservableObject
         Selected = _all.FirstOrDefault(g => g.Id == Selected?.Id);
         History = _all.SelectMany(g => g.Data.Sessions.Select(s => new Play(g, s))).OrderByDescending(p => p.Entry.StartTime).ToArray();
         var folders = _store.ReadFolders();
-        _targets = [.. _all.Select(AlbumTarget.From), .. folders.Select(f => new AlbumTarget(f.Id, f.Name, Standalone: true))];
+        _targets = [.. _all.Select(AlbumTarget.From), .. folders.Select(f => new AlbumTarget(f.Id, f.Name, Standalone: true, IsFavorite: f.IsFavorite, Picture: f.Screenshots.MaxBy(p => p.CreatedAt)?.FilePath))];
         _created = [.. _all.Where(g => g.Data.HasAlbum).Select(g => g.Id), .. folders.Select(f => f.Id)];
         var owners = _targets.ToDictionary(t => t.Id);
         Photos = _all.SelectMany(g => g.Data.Screenshots.Select(s => new Photo(owners[g.Id], s)))
             .Concat(folders.SelectMany(f => f.Screenshots.Select(s => new Photo(owners[f.Id], s))))
             .OrderByDescending(p => p.Image.CreatedAt).ToArray();
+        if (!AvailableGenres.Contains(GenreFilter)) GenreFilter = "Все жанры";
         if (!Filters.Contains(Filter)) Filter = "Все игры";
         if (CurrentAlbum == null) Album = null;
         OnPropertyChanged(string.Empty);
     }
 
+    partial void OnGenreFilterChanged(string value) => OnPropertyChanged(nameof(Library));
     partial void OnFilterChanged(string value) => OnPropertyChanged(nameof(Library));
     partial void OnOrderChanged(string value) => OnPropertyChanged(nameof(Library));
     partial void OnQueryChanged(string value) => OnPropertyChanged(nameof(Library));
@@ -161,15 +166,19 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(Gallery));
         OnPropertyChanged(nameof(CurrentAlbum));
     }
-    partial void OnStarsOnlyChanged(bool value)
+    partial void OnFavoritesFirstChanged(bool value)
     {
+        Settings.FavoritesFirst = value;
+        Try(() => Settings.Save(DataFolder));
         OnPropertyChanged(nameof(Gallery));
         OnPropertyChanged(nameof(Albums));
         OnPropertyChanged(nameof(GalleryEmpty));
     }
     partial void OnSelectedSectionChanged(AppSection value)
     {
-        if (value != AppSection.Gallery) { Album = null; StarsOnly = false; }
+        if (value != AppSection.Gallery) Album = null;
+        if (value != AppSection.Tiers) ActiveList = null;
+        if (value != AppSection.Home) HomeStatus = null;
         OnPropertyChanged(nameof(Title));
     }
 
