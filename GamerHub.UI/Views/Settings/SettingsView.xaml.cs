@@ -51,6 +51,7 @@ public partial class SettingsView : UserControl
             var p = Model.Settings;
             Folder.Text = p.Folder;
             Steam.IsChecked = p.Steam;
+            Genres.IsChecked = p.Genres;
             Covers.IsChecked = p.Covers;
             Tray.IsChecked = p.Tray;
             Startup.IsChecked = Preferences.AutoStart;
@@ -90,6 +91,7 @@ public partial class SettingsView : UserControl
             window.UpdateCapture();
             p.Folder = path;
             p.Steam = Steam.IsChecked == true;
+            p.Genres = Genres.IsChecked == true;
             p.Covers = Covers.IsChecked == true;
             p.Save(Model.DataFolder);
             Model.ScanCommand.Execute(null);

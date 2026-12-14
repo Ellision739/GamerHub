@@ -11,6 +11,7 @@ public class Game
     public string ExecutableName { get; set; } = string.Empty;
     public string? CoverImagePath { get; set; }
     public bool IsFavorite { get; set; }
+    public bool HasAlbum { get; set; }
     public bool MarkedRemoved { get; set; }
     public string? Genre { get; set; }
     public bool Hidden { get; set; }

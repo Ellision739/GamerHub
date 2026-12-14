@@ -90,6 +90,14 @@ public sealed class SteamGridDbService(HttpClient http, IConfiguration config, J
     public async Task<bool> RestoreAsync(string url, CancellationToken token) =>
         IsArtworkUrl(url) && await CacheAsync(new Uri(url), token);
 
+    public async Task<string?> FirstCoverAsync(int id, CancellationToken token)
+    {
+        var page = await LoadPageAsync(id, 0, token);
+        foreach (var item in page.Items.Take(3))
+            if (await RestoreAsync(item.Url, token)) return CachePath(store.Root, item.Url);
+        return null;
+    }
+
     public async Task<string> DownloadAsync(string url, CancellationToken token)
     {
         if (!await RestoreAsync(url, token))

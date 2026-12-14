@@ -19,6 +19,26 @@ public sealed record TierList
         new("C", "C", "#84DAB4"), new("D", "D", "#85BDF9"), new("F", "F", "#BD9AF8")
     ];
     public List<ExtraGame> Extras { get; set; } = [];
+    public List<Guid> Order { get; set; } = [];
+
+    public TierList Place(Guid id, string key, IReadOnlyList<Guid> row, int slot)
+    {
+        if (key != "-" && !Bands.Any(b => b.Key == key)) return this;
+        var ranks = new Dictionary<Guid, string>(Ranks);
+        if (key == "-") ranks.Remove(id);
+        else ranks[id] = key;
+
+        var target = row.ToList();
+        var index = target.IndexOf(id);
+        if (index >= 0)
+        {
+            target.RemoveAt(index);
+            if (index < slot) slot--;
+        }
+        target.Insert(Math.Clamp(slot, 0, target.Count), id);
+        var moved = target.ToHashSet();
+        return this with { Ranks = ranks, Order = [.. Order.Where(g => !moved.Contains(g)), .. target] };
+    }
 
     public TierList WithoutBand(string key) => this with
     {

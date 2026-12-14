@@ -89,7 +89,7 @@ public static partial class Dialogs
         var launcher = form.FileField("EXE для запуска · по умолчанию тот же", game.LaunchPath);
         var cover = form.FileField("Своя обложка", game.CoverImagePath, true);
         var status = form.Field("Статус", new ComboBox { ItemsSource = GameCard.Statuses, SelectedIndex = (int)game.Status });
-        var genre = form.Field("Жанр", new TextBox { Text = game.Genre ?? "", MaxLength = 40 });
+        var genre = form.Field("Жанр · оставьте пустым для автоподбора", new TextBox { Text = game.Genre ?? "", MaxLength = 40 });
         var collection = form.Field("Коллекция", new TextBox { Text = game.Collection ?? "" });
         var score = form.Field("Оценка игры", new ComboBox { ItemsSource = Scores(10), SelectedIndex = game.Score ?? 0 });
         var review = form.Field("Рецензия и заметки", Notes(game.Review));
@@ -119,16 +119,6 @@ public static partial class Dialogs
             new ComboBox { ItemsSource = Scores(5), SelectedIndex = play.Entry.Rating ?? 0 });
         var notes = form.Field("Заметка о сеансе", Notes(play.Entry.Comment));
         form.Submit("Сохранить", () => save(Score(rating), notes.Text));
-    }
-
-    public static GameCard? SelectGame(GameCard[] games)
-    {
-        if (games.Length == 0) throw new InvalidOperationException("Сначала добавьте игру в библиотеку.");
-        var form = new Form("Импорт снимков");
-        var picker = form.Field("Игра", new ComboBox { ItemsSource = games, DisplayMemberPath = "Title", SelectedIndex = 0 });
-        GameCard? result = null;
-        form.Submit("Продолжить", () => result = (GameCard)picker.SelectedItem);
-        return result;
     }
 
     public static void Preview(Photo photo)

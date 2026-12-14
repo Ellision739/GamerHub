@@ -7,7 +7,7 @@ using System.IO;
 namespace GamerHub.UI.Services;
 
 public sealed class LibraryManagerService(
-    SteamScannerService steam, LocalFolderScannerService local, SteamGridDbService covers,
+    SteamScannerService steam, LocalFolderScannerService local, SteamGridDbService covers, SteamGenres genres,
     IGameRepository repository, JournalStore store, Preferences settings, ILogger<LibraryManagerService> logger)
 {
     public async Task ScanAndSyncLibraryAsync(CancellationToken token, Action? onImported = null)
@@ -40,26 +40,45 @@ public sealed class LibraryManagerService(
                 await repository.AddAsync(game);
                 known.Add(dto.ExecutablePath, game);
             }
-
         }
 
         // Tracking can begin even when the artwork provider is offline or slow.
         onImported?.Invoke();
-        foreach (var game in known.Values)
+        await Task.WhenAll(FillGenresAsync(), FillCoversAsync());
+
+        async Task FillGenresAsync()
         {
-            token.ThrowIfCancellationRequested();
-            if (!settings.Covers || !covers.Enabled) break;
-            if (game.Hidden || File.Exists(game.CoverImagePath) ||
-                File.Exists(SteamGridDbService.CachePath(store.Root, game.CoverUrl))) continue;
-            if (SteamGridDbService.IsArtworkUrl(game.CoverUrl))
+            if (!settings.Genres) return;
+            var pending = known.Values.Where(g => !g.Hidden && string.IsNullOrWhiteSpace(g.Genre)
+                && !GameDiscovery.IsUtility(g.Title, g.ExecutablePath));
+            await Parallel.ForEachAsync(pending, new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = 2 },
+                async (game, ct) =>
+                {
+                    if (!settings.Genres) return;
+                    var genre = await genres.FindAsync(game.Title, ct);
+                    if (settings.Genres && genre != null && store.FillGenre(game.Id, game.Title, genre))
+                        onImported?.Invoke();
+                });
+        }
+
+        async Task FillCoversAsync()
+        {
+            foreach (var game in known.Values)
             {
-                if (await covers.RestoreAsync(game.CoverUrl, token)) onImported?.Invoke();
-                continue;
-            }
-            if (await covers.FetchCoverUrlAsync(game.Title, token) is { Length: > 0 } url)
-            {
-                store.SetRemoteCover(game.Id, game.CoverUrl, url);
-                onImported?.Invoke();
+                token.ThrowIfCancellationRequested();
+                if (!settings.Covers || !covers.Enabled) break;
+                if (game.Hidden || File.Exists(game.CoverImagePath) ||
+                    File.Exists(SteamGridDbService.CachePath(store.Root, game.CoverUrl))) continue;
+                if (SteamGridDbService.IsArtworkUrl(game.CoverUrl))
+                {
+                    if (await covers.RestoreAsync(game.CoverUrl, token)) onImported?.Invoke();
+                    continue;
+                }
+                if (await covers.FetchCoverUrlAsync(game.Title, token) is { Length: > 0 } url)
+                {
+                    store.SetRemoteCover(game.Id, game.CoverUrl, url);
+                    onImported?.Invoke();
+                }
             }
         }
 

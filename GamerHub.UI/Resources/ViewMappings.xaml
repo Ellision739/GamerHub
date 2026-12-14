@@ -184,33 +184,42 @@
             </Border>
         </Grid>
     </DataTemplate>
+    <DataTemplate x:Key="GameHeart">
+        <Path Data="M 8,14 L 1.8,7.8 C -2,3 4,-2 8,3 C 12,-2 18,3 14.2,7.8 Z" Width="16" Height="15"
+              Stretch="Uniform" Stroke="#FF94BB" StrokeThickness="1.5" StrokeLineJoin="Round">
+            <Path.Style>
+                <Style TargetType="Path"><Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFavorite}" Value="True"><Setter Property="Fill" Value="#FF94BB"/></DataTrigger>
+                </Style.Triggers></Style>
+            </Path.Style>
+        </Path>
+    </DataTemplate>
     <DataTemplate x:Key="Card">
-        <StackPanel Width="168" Margin="0,0,16,19">
+        <StackPanel x:Name="Tile" Width="168" Margin="0,0,16,19" Background="Transparent">
             <Grid>
                 <Button Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="0" Content="{Binding}" ContentTemplate="{StaticResource Poster}" ToolTip="{Binding Title}"/>
                 <views:GameMenu HorizontalAlignment="Left" VerticalAlignment="Top" Margin="9"/>
-                <Border Background="#ED141021" CornerRadius="7" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                        Margin="8,0,9,44" Padding="8,5" IsHitTestVisible="False">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Grid}}" Value="True">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding InstallIcon}" FontFamily="Segoe MDL2 Assets" Foreground="{Binding InstallColor}" Margin="0,1,6,0"/>
-                        <TextBlock Text="{Binding Installation}" Foreground="{Binding InstallColor}" FontSize="11"/>
-                    </StackPanel>
-                </Border>
-                <Button Command="{Binding DataContext.FavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Content="{Binding Favorite}" Foreground="#FF94BB" Background="#DF161125" FontSize="18"
-                        Padding="7,2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="9" ToolTip="Избранное"/>
+                <Button Command="{Binding DataContext.FavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        CommandParameter="{Binding}" Content="{Binding}" ContentTemplate="{StaticResource GameHeart}"
+                        Width="32" Height="28" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Background="#E51A122D" Margin="9" ToolTip="{Binding FavoriteHint}" AutomationProperties.Name="{Binding FavoriteHint}"/>
             </Grid>
             <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Margin="2,10,0,4" ToolTip="{Binding Title}"/>
-            <TextBlock Text="{Binding Time}" Style="{StaticResource Muted}" Margin="2,0,0,0"/>
+            <DockPanel Margin="2,0">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" ToolTip="{Binding Installation}">
+                    <StackPanel.Style><Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Hidden"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=Tile}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsKeyboardFocusWithin, ElementName=Tile}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                            <DataTrigger Binding="{Binding Installed}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style></StackPanel.Style>
+                    <TextBlock Text="{Binding InstallIcon}" FontFamily="Segoe MDL2 Assets" Foreground="{Binding InstallColor}" FontSize="11" VerticalAlignment="Center" Margin="4,0"/>
+                    <TextBlock Text="{Binding Installation}" Foreground="{Binding InstallColor}" FontSize="11"/>
+                </StackPanel>
+                <TextBlock Text="{Binding Time}" Style="{StaticResource Muted}" ToolTip="{Binding Time}"/>
+            </DockPanel>
         </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key="Session">
@@ -237,7 +246,7 @@
                 <Image Width="276" Height="155" Stretch="UniformToFill" Source="{Binding Image.FilePath, Converter={StaticResource Thumbnail}}"/>
             </Button>
             <DockPanel Margin="0,8,0,0">
-                <Button DockPanel.Dock="Right" Content="{Binding Favorite}" Command="{Binding DataContext.FavoritePhotoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="10,4" FontSize="18" Foreground="#FF94BB"/>
+                <Button DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource GameHeart}" ToolTip="{Binding FavoriteHint}" Width="38" Height="32" Command="{Binding DataContext.FavoritePhotoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="10,4" FontSize="18" Foreground="#FF94BB"/>
                 <StackPanel>
                     <TextBlock Text="{Binding Game.Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
                     <TextBlock Style="{StaticResource Muted}" Text="{Binding Date}"/>

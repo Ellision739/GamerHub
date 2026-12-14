@@ -14,6 +14,7 @@ public sealed partial class JournalStore
     {
         using var db = factory.CreateDbContext();
         var destination = ImageFolder(gameId);
+        var standalone = db.GalleryFolders.Any(f => f.Id == gameId);
         var hashes = new HashSet<string>();
         // Finish enumeration before copying in case the source contains our destination.
         var candidates = new List<string>();
@@ -24,7 +25,7 @@ public sealed partial class JournalStore
             candidates.Add(file);
         }
         int duplicates = 0, skipped = 0, added = 0;
-        foreach (var path in db.Screenshots.Where(s => s.GameId == gameId).Select(s => s.FilePath))
+        foreach (var path in db.Screenshots.Where(s => s.GameId == gameId || s.GalleryFolderId == gameId).Select(s => s.FilePath))
         {
             token.ThrowIfCancellationRequested();
             try
@@ -66,7 +67,11 @@ public sealed partial class JournalStore
                 skipped++;
                 continue;
             }
-            db.Screenshots.Add(new Screenshot { GameId = gameId, FilePath = target, CreatedAt = created });
+            db.Screenshots.Add(new Screenshot
+            {
+                GameId = standalone ? null : gameId, GalleryFolderId = standalone ? gameId : null,
+                FilePath = target, CreatedAt = created
+            });
             try { db.SaveChanges(); }
             catch
             {

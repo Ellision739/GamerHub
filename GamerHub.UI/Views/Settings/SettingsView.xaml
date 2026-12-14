@@ -11,6 +11,7 @@
                     <TextBox x:Name="Folder" MinWidth="350"/>
                 </DockPanel>
                 <CheckBox x:Name="Steam" Content="Искать игры Steam"/>
+                <CheckBox x:Name="Genres" Content="Подбирать жанры по названию игры в магазине Steam"/>
                 <CheckBox x:Name="Covers" Content="Искать обложки по названиям папок в SteamGridDB"/>
                 <TextBlock Text="Для поиска обложек нужен локальный API-ключ." Style="{StaticResource Muted}"/>
                 <TextBlock Text="Поведение" Style="{StaticResource Heading}"/>

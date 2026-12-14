@@ -22,6 +22,19 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
         db.Games.Where(g => g.Id == id && !g.Hidden && g.CoverUrl == previousUrl).ExecuteUpdate(s => s.SetProperty(g => g.CoverUrl, url));
     }
 
+    public bool FillGenre(Guid id, string title, string genre)
+    {
+        using var db = factory.CreateDbContext();
+        return db.Games.Where(g => g.Id == id && g.Title == title && !g.Hidden && (g.Genre == null || g.Genre.Trim() == ""))
+            .ExecuteUpdate(s => s.SetProperty(g => g.Genre, genre)) == 1;
+    }
+
+    public void SetFavorite(Guid id, bool favorite)
+    {
+        using var db = factory.CreateDbContext();
+        db.Games.Where(g => g.Id == id).ExecuteUpdate(s => s.SetProperty(g => g.IsFavorite, favorite));
+    }
+
     public void MarkRemoved(Guid id, bool removed)
     {
         using var db = factory.CreateDbContext();
@@ -87,15 +100,44 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
         db.SaveChanges();
     }
 
+    public GalleryFolder[] ReadFolders()
+    {
+        using var db = factory.CreateDbContext();
+        return db.GalleryFolders.AsNoTracking().Include(f => f.Screenshots).ToArray();
+    }
+
+    public Guid CreateAlbum(string name, Guid? gameId = null)
+    {
+        using var db = factory.CreateDbContext();
+        if (gameId.HasValue)
+        {
+            var game = db.Games.Single(g => g.Id == gameId);
+            game.HasAlbum = true;
+            db.SaveChanges();
+            ImageFolder(game.Id);
+            return game.Id;
+        }
+        name = name.Trim();
+        if (name.Length == 0) throw new InvalidOperationException("Введите название папки.");
+        var existing = db.GalleryFolders.AsEnumerable().FirstOrDefault(f => f.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (existing != null) return existing.Id;
+        var folder = new GalleryFolder { Name = name };
+        db.GalleryFolders.Add(folder);
+        db.SaveChanges();
+        ImageFolder(folder.Id);
+        return folder.Id;
+    }
+
     public string ImageFolder(Guid game)
     {
         var parent = Path.Combine(root, "Screenshots");
         using var db = factory.CreateDbContext();
-        var existing = db.Screenshots.Where(s => s.GameId == game).Select(s => s.FilePath).FirstOrDefault();
+        var existing = db.Screenshots.Where(s => s.GameId == game || s.GalleryFolderId == game).Select(s => s.FilePath).FirstOrDefault();
         var path = Path.GetDirectoryName(existing);
         if (path == null || !string.Equals(Path.GetDirectoryName(path), parent, StringComparison.OrdinalIgnoreCase))
         {
-            var title = db.Games.Single(g => g.Id == game).Title;
+            var title = db.Games.Where(g => g.Id == game).Select(g => g.Title).SingleOrDefault()
+                ?? db.GalleryFolders.Single(f => f.Id == game).Name;
             var safe = string.Join("_", title.Split(Path.GetInvalidFileNameChars())).Trim();
             path = Path.Combine(parent, $"{safe[..Math.Min(safe.Length, 72)]} [{game.ToString("N")[..8]}]");
         }
