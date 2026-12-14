@@ -2,9 +2,9 @@ using System.Windows.Input;
 
 namespace GamerHub.UI.Services;
 
-public readonly record struct CaptureShortcut(int VirtualKey = 0x91, ModifierKeys Modifiers = ModifierKeys.None)
+public readonly record struct CaptureShortcut(int VirtualKey = 0x77, ModifierKeys Modifiers = ModifierKeys.None)
 {
-    public static CaptureShortcut Default => new(0x91);
+    public static CaptureShortcut Default => new(0x77);
 
     public static CaptureShortcut? FromKey(Key key, ModifierKeys modifiers)
     {

@@ -13,17 +13,21 @@ public sealed class Preferences
     public bool Rate { get; set; } = true;
     public CaptureShortcut Shortcut { get; set; } = CaptureShortcut.Default;
     public bool Capture { get; set; }
-    public bool Genres { get; set; } = true;
+    public bool FavoritesFirst { get; set; }
+    public int ShortcutVersion { get; set; }
     public bool Covers { get; set; } = true;
 
     public static Preferences Load(IConfiguration config, string root)
     {
         var path = Path.Combine(root, "preferences.json");
         if (File.Exists(path) && JsonSerializer.Deserialize<Preferences>(File.ReadAllText(path)) is { } saved)
+        {
+            if (saved.ShortcutVersion == 0 && saved.Shortcut == new CaptureShortcut(0x91))
+                saved.Shortcut = CaptureShortcut.Default;
             return saved;
+        }
         return new Preferences
         {
-            Genres = !string.Equals(config["Library:LookupGenres"], "false", StringComparison.OrdinalIgnoreCase),
             Folder = config["Library:GamesFolder"] ?? "",
             Steam = !string.Equals(config["Library:ScanSteam"], "false", StringComparison.OrdinalIgnoreCase)
         };
@@ -32,6 +36,7 @@ public sealed class Preferences
     public void Save(string root)
     {
         var path = Path.Combine(root, "preferences.json");
+        ShortcutVersion = 1;
         File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(this));
         File.Move(path + ".tmp", path, true);
     }

@@ -9,7 +9,28 @@
                 </Style.Triggers></Style></Button.Style>
             </Button>
             <TextBlock Text="{Binding CurrentAlbum.Title, TargetNullValue=Папки игр, FallbackValue=Папки игр}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Margin="10,0" MaxWidth="300" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentAlbum.Title}"/>
-            <CheckBox Content="Только избранное" IsChecked="{Binding StarsOnly}" Margin="20,0" VerticalAlignment="Center"/>
+            <ToggleButton IsChecked="{Binding FavoritesFirst}" Margin="8,0,16,0" Cursor="Hand"
+                          ToolTip="Показывать любимые папки и снимки первыми" AutomationProperties.Name="Сначала избранные">
+                <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Chip" CornerRadius="18" BorderThickness="1" BorderBrush="#463B59" Background="#211B2E" Padding="14,8">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path x:Name="Heart" Data="M 8,14 L 1.8,7.8 C -2,3 4,-2 8,3 C 12,-2 18,3 14.2,7.8 Z" Width="16" Height="15"
+                                      Stretch="Uniform" Stroke="#FF94BB" StrokeThickness="1.5" StrokeLineJoin="Round" Margin="0,0,8,0"/>
+                                <TextBlock Text="Сначала избранные" Foreground="#F6EBFF" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="#53243D"/>
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="#F277A7"/>
+                                <Setter TargetName="Heart" Property="Fill" Value="#FF94BB"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chip" Property="BorderBrush" Value="#FF94BB"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </ToggleButton.Template>
+            </ToggleButton>
             <Button Content="＋  Создать папку" Margin="0,0,8,0" Command="{Binding CreateAlbumCommand}"/>
             <Button Content="＋  Снимки" Command="{Binding ImportCommand}" CommandParameter="{Binding CurrentAlbum}" Margin="0,0,8,0"/>
             <Button Content="Импорт папки" Style="{StaticResource Primary}" Command="{Binding ImportFolderCommand}" CommandParameter="{Binding CurrentAlbum}" ToolTip="Включая вложенные папки"/>
@@ -22,7 +43,8 @@
             </Style></ItemsControl.Style>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Button Command="{Binding DataContext.ShowAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Margin="0,0,18,18" Padding="10" Background="#211C30">
+                    <Grid Margin="0,0,18,18">
+                    <Button Command="{Binding DataContext.ShowAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="10" Background="#211C30">
                         <StackPanel Width="254">
                             <Grid Width="254" Height="171">
                                 <Path Data="M8,154 V20 Q8,10 18,10 H91 Q99,10 106,18 L116,29 H235 Q246,29 246,41 V154 Z"
@@ -47,6 +69,11 @@
                             <TextBlock Text="{Binding Summary}" Margin="4,0,4,5" Style="{StaticResource Muted}"/>
                         </StackPanel>
                     </Button>
+                    <Button Content="{Binding}" ContentTemplate="{StaticResource GameHeart}" Width="34" Height="30" Padding="0"
+                            VerticalAlignment="Top" HorizontalAlignment="Right" Margin="10" Background="#ED141021"
+                            ToolTip="{Binding FavoriteHint}" AutomationProperties.Name="{Binding FavoriteHint}"
+                            Command="{Binding DataContext.FavoriteAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                    </Grid>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>

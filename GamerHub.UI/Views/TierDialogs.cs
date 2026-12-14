@@ -7,25 +7,44 @@ namespace GamerHub.UI.Views;
 
 public static partial class Dialogs
 {
+    private sealed record DialogOwner(IntPtr Handle) : System.Windows.Forms.IWin32Window;
+
     public static void EditBand(TierBand? band, Action<TierBand> save)
     {
         var form = new Form(band == null ? "Новый тир" : "Изменить тир");
         var name = form.Field("Название", new TextBox { Text = band?.Name ?? "", MaxLength = 32 });
         var palette = form.Field("Цвет", new WrapPanel());
-        var hex = form.Field("Свой цвет · #RRGGBB", new TextBox { Text = band?.Color ?? "#AC8AFF", MaxLength = 7 });
+        var selected = band?.Color ?? "#AC8AFF";
+        var custom = form.Field("Предпросмотр", new Button { Content = "Открыть палитру…" });
+        void Select(string hex)
+        {
+            selected = hex;
+            var c = (Color)ColorConverter.ConvertFromString(hex);
+            custom.Background = new SolidColorBrush(c);
+            custom.Foreground = .2126 * c.ScR + .7152 * c.ScG + .0722 * c.ScB > .2 ? Brushes.Black : Brushes.White;
+        }
         foreach (var color in new[] { "#FF868E", "#FFB576", "#F8D56A", "#84DAB4", "#53D4DC", "#85BDF9", "#BD9AF8", "#F989C8", "#ADB6D0", "#46415E" })
         {
             var tile = new Button { Width = 42, Height = 38, Background = (Brush)new BrushConverter().ConvertFromString(color)!,
-                ToolTip = color, Margin = new Thickness(0, 0, 6, 0) };
-            tile.Click += (_, _) => hex.Text = color;
+                Margin = new Thickness(0, 0, 6, 0) };
+            tile.Click += (_, _) => Select(color);
             palette.Children.Add(tile);
         }
+        Select(selected);
+        custom.Click += (_, _) =>
+        {
+            using var picker = new System.Windows.Forms.ColorDialog
+            {
+                FullOpen = true, AnyColor = true, Color = System.Drawing.ColorTranslator.FromHtml(selected)
+            };
+            var owner = new DialogOwner(new System.Windows.Interop.WindowInteropHelper(form).Handle);
+            if (picker.ShowDialog(owner) == System.Windows.Forms.DialogResult.OK)
+                Select($"#{picker.Color.R:X2}{picker.Color.G:X2}{picker.Color.B:X2}");
+        };
         form.Submit("Сохранить", () =>
         {
             if (string.IsNullOrWhiteSpace(name.Text)) throw new InvalidOperationException("Введите название тира.");
-            if (hex.Text.Length != 7 || hex.Text[0] != '#' || !hex.Text.Skip(1).All(Uri.IsHexDigit))
-                throw new InvalidOperationException("Выберите цвет или введите код в формате #RRGGBB.");
-            save(new TierBand(band?.Key ?? Guid.NewGuid().ToString("N"), name.Text.Trim(), hex.Text));
+            save(new TierBand(band?.Key ?? Guid.NewGuid().ToString("N"), name.Text.Trim(), selected));
         });
     }
 

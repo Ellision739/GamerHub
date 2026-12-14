@@ -44,7 +44,7 @@ public partial class MainViewModel
         Dialogs.EditGame(card, updated =>
         {
             _store.SaveGame(updated);
-            _tracker.Refresh(Settings.Genres && string.IsNullOrWhiteSpace(updated.Genre));
+            _tracker.Refresh(string.IsNullOrWhiteSpace(updated.Genre));
             Reload();
             Open(_all.Single(g => g.Id == updated.Id));
         });
@@ -78,6 +78,13 @@ public partial class MainViewModel
     }));
 
     [RelayCommand]
+    private void FavoriteAlbum(AlbumFolder folder) => Try(() =>
+    {
+        _store.SetAlbumFavorite(folder.Owner.Id, folder.Owner.Standalone, !folder.IsFavorite);
+        Reload();
+    });
+
+    [RelayCommand]
     private void FavoritePhoto(Photo photo) => Try(() =>
     {
         _store.TogglePhoto(photo.Image.Id);
@@ -104,7 +111,6 @@ public partial class MainViewModel
     [RelayCommand] private void CreateAlbum() => Try(() =>
     {
         if (PickAlbum(true) is not { } target) return;
-        StarsOnly = false;
         Album = target.Id;
     });
 
@@ -138,7 +144,6 @@ public partial class MainViewModel
             if (SelectedSection == AppSection.Gallery && (Album == null || Album == card.Id))
             {
                 Album = card.Id;
-                StarsOnly = false;
             }
             if (folder || report.Duplicates + report.Skipped > 0)
                 MessageBox.Show($"Добавлено — {report.Added}. Повторов — {report.Duplicates}. Пропущено — {report.Skipped}.", "Импорт снимков");
@@ -152,6 +157,23 @@ public partial class MainViewModel
             Reload();
         }
     }
+
+    public bool CoversConnected => _covers.Enabled;
+    public string ScreenshotsFolder => Path.Combine(DataFolder, "Screenshots");
+
+    public async Task ConnectCoversAsync(string key, CancellationToken token)
+    {
+        await _covers.ConnectAsync(key, token);
+        OnPropertyChanged(nameof(CoversConnected));
+        if (Settings.Covers) _tracker.Refresh(true);
+    }
+
+    [RelayCommand]
+    private void OpenScreenshots() => Try(() =>
+    {
+        Directory.CreateDirectory(ScreenshotsFolder);
+        Process.Start(new ProcessStartInfo(ScreenshotsFolder) { UseShellExecute = true });
+    });
 
     [RelayCommand]
     private void OpenFolder() => Try(() => Process.Start(new ProcessStartInfo(DataFolder) { UseShellExecute = true }));

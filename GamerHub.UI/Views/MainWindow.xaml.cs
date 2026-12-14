@@ -33,7 +33,7 @@ public partial class MainWindow : Window
         DataContext = model;
         model.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(model.SelectedSection)) PageScroll.ScrollToTop();
+            if (e.PropertyName is nameof(model.SelectedSection) or nameof(model.ActiveList) or nameof(model.Album)) PageScroll.ScrollToTop();
         };
         _timer.Tick += (_, _) =>
         {

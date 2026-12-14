@@ -27,6 +27,10 @@
     </UserControl.Resources>
     <Grid>
     <StackPanel>
+        <StackPanel.Style><Style TargetType="StackPanel">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers><DataTrigger Binding="{Binding ActiveList}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+        </Style></StackPanel.Style>
         <WrapPanel>
             <Grid Width="220" Margin="0,0,10,8">
                 <TextBox x:Name="ListTitle" MaxLength="60" Text="{Binding ListName, UpdateSourceTrigger=PropertyChanged}"/>
@@ -38,26 +42,58 @@
                 </TextBlock>
             </Grid>
             <Button Style="{StaticResource Primary}" Content="＋  Создать тир-лист" Command="{Binding CreateListCommand}" Margin="0,0,18,8"/>
-            <WrapPanel>
-                <WrapPanel.Style><Style TargetType="WrapPanel"><Style.Triggers>
-                    <DataTrigger Binding="{Binding Lists.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                </Style.Triggers></Style></WrapPanel.Style>
-                <ComboBox Width="195" ItemsSource="{Binding Lists}" DisplayMemberPath="Name" SelectedItem="{Binding ActiveList}" Margin="0,0,10,8"/>
-                <Button Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Margin="0,0,10,8" Command="{Binding RenameListCommand}" ToolTip="Переименовать тир-лист"/>
-                <Button Content="＋  Добавить тир" Margin="0,0,10,8" Command="{Binding EditBandCommand}"/>
-                <Button Content="Удалить список" Command="{Binding RemoveListCommand}" Margin="0,0,0,8"/>
-            </WrapPanel>
         </WrapPanel>
-        <TextBlock Text="Дайте списку название и нажмите «Создать тир-лист». У каждого списка своя расстановка игр." Margin="0,20" TextWrapping="Wrap">
-            <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-                <Setter Property="Visibility" Value="Collapsed"/>
-                <Style.Triggers><DataTrigger Binding="{Binding ActiveList}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-            </Style></TextBlock.Style>
-        </TextBlock>
+        <ItemsControl ItemsSource="{Binding Boards}" Style="{StaticResource Tiles}" Margin="0,14,0,0" Tag="Создайте первый тир-лист. У каждого списка свои игры, цвета и порядок.">
+            <ItemsControl.ItemTemplate><DataTemplate>
+                <Button Command="{Binding DataContext.OpenBoardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        CommandParameter="{Binding List}" Padding="15" Background="#211C30" Margin="0,0,16,16" ToolTip="{Binding List.Name}">
+                    <StackPanel Width="284">
+                        <Grid Height="126">
+                            <Border CornerRadius="7" Background="#151320"/>
+                            <ItemsControl ItemsSource="{Binding List.Bands}" Width="38" Margin="6" HorizontalAlignment="Left">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate><DataTemplate><Border CornerRadius="3" Margin="1" Background="{Binding Color}"/></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Margin="60,0,0,0" VerticalAlignment="Center" Text="Игры ещё не распределены" Foreground="#A79EBB">
+                                <TextBlock.Style><Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                </Style></TextBlock.Style>
+                            </TextBlock>
+                            <ItemsControl ItemsSource="{Binding Posters}" Margin="50,0,0,0" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate><DataTemplate>
+                                    <Border Width="54" Height="81" CornerRadius="4" Margin="0,0,4,0" Background="{Binding Accent}">
+                                        <Grid ClipToBounds="True">
+                                            <TextBlock Text="{Binding Initials}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="UniformToFill"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                        <TextBlock Text="{Binding List.Name}" FontSize="17" TextTrimming="CharacterEllipsis" Margin="0,14,0,5"/>
+                        <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}"/>
+                    </StackPanel>
+                </Button>
+            </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+    <StackPanel>
+        <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
+            <DataTrigger Binding="{Binding ActiveList}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+        </Style.Triggers></Style></StackPanel.Style>
+        <DockPanel Margin="0,0,0,16">
+            <Button Content="←  Все тир-листы" Command="{Binding OpenBoardCommand}" Margin="0,0,18,0"/>
+            <Button DockPanel.Dock="Right" Content="Сохранить в PNG" Style="{StaticResource Primary}" Command="{Binding ExportBoardCommand}"/>
+            <TextBlock Text="{Binding ActiveList.Name}" ToolTip="{Binding ActiveList.Name}" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        </DockPanel>
+        <WrapPanel Margin="0,0,0,6">
+            <Button Content="＋  Добавить тир" Margin="0,0,10,0" Command="{Binding EditBandCommand}"/>
+            <Button Content="Переименовать" Margin="0,0,10,0" Command="{Binding RenameListCommand}"/>
+            <Button Content="Удалить тир-лист" Foreground="#FFA1B6" Command="{Binding RemoveListCommand}"/>
+        </WrapPanel>
         <StackPanel>
-            <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
-                <DataTrigger Binding="{Binding ActiveList}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-            </Style.Triggers></Style></StackPanel.Style>
             <TextBlock Text="{Binding PickHint}" Foreground="#D1B6FE" Margin="0,10,0,16" TextWrapping="Wrap"/>
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="2.2*"/><ColumnDefinition Width="*" MinWidth="256"/></Grid.ColumnDefinitions>
