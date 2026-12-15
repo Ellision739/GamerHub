@@ -59,19 +59,6 @@ public partial class MainViewModel
     });
 
     [RelayCommand]
-    private async Task MoreGenres(GameCard card)
-    {
-        try
-        {
-            var tags = await _genres.FindAsync(card.Title, default);
-            if (tags == null) throw new InvalidOperationException(T("Жанры не найдены. Проверьте название игры и подключение.", "No genres found. Check the game title and your connection."));
-            _store.AppendGenres(card.Id, card.Title, tags);
-            Reload();
-        }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "GameJournal"); }
-    }
-
-    [RelayCommand]
     private async Task SteamPage(GameCard card)
     {
         var url = "https://store.steampowered.com/search/?term=" + Uri.EscapeDataString(card.Title);
@@ -139,10 +126,34 @@ public partial class MainViewModel
         Album = target.Id;
     });
 
+    [RelayCommand]
+    private void RenameAlbum(AlbumTarget target)
+    {
+        if (Importing) return;
+        Dialogs.NameItem(T("Переименовать папку", "Rename folder"), target.Title, name =>
+        {
+            _store.RenameAlbum(target.Id, name);
+            Reload();
+        });
+    }
+
+    [RelayCommand]
+    private void RenamePhoto(Photo photo)
+    {
+        if (Importing) return;
+        Dialogs.NameItem(T("Переименовать снимок", "Rename screenshot"), photo.Name, name =>
+        {
+            _store.RenamePhoto(photo.Image.Id, name);
+            Reload();
+        });
+    }
+
+    public Task DropPhotos(string[] files) => CurrentAlbum == null ? Task.CompletedTask : ImportAsyncCore(CurrentAlbum, false, files);
+
     [RelayCommand] private Task Import(AlbumTarget? card) => ImportAsyncCore(card, false);
     [RelayCommand] private Task ImportFolder(AlbumTarget? card) => ImportAsyncCore(card, true);
 
-    private async Task ImportAsyncCore(AlbumTarget? card, bool folder)
+    private async Task ImportAsyncCore(AlbumTarget? card, bool folder, string[]? dropped = null)
     {
         if (Importing) return;
         try
@@ -150,7 +161,8 @@ public partial class MainViewModel
             card ??= PickAlbum(false);
             if (card == null) return;
             IEnumerable<string> files;
-            if (folder)
+            if (dropped != null) files = dropped;
+            else if (folder)
             {
                 var dialog = new OpenFolderDialog { Title = T("Папка снимков вместе с подпапками", "Screenshot folder including subfolders") };
                 if (dialog.ShowDialog() != true) return;
@@ -200,6 +212,4 @@ public partial class MainViewModel
         Process.Start(new ProcessStartInfo(ScreenshotsFolder) { UseShellExecute = true });
     });
 
-    [RelayCommand]
-    private void OpenFolder() => Try(() => Process.Start(new ProcessStartInfo(DataFolder) { UseShellExecute = true }));
 }

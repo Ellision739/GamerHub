@@ -48,13 +48,13 @@ public sealed class LibraryManagerService(
 
         async Task FillGenresAsync()
         {
-            var pending = known.Values.Where(g => !g.Hidden && string.IsNullOrWhiteSpace(g.Genre)
+            var pending = known.Values.Where(g => !g.Hidden && !g.GenresResolved && SteamGenres.Split(g.Genre).Length < 2
                 && !GameDiscovery.IsUtility(g.Title, g.ExecutablePath));
             await Parallel.ForEachAsync(pending, new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = 2 },
                 async (game, ct) =>
                 {
                     var genre = await genres.FindAsync(game.Title, ct);
-                    if (genre != null && store.FillGenre(game.Id, game.Title, genre))
+                    if (genre != null && store.ResolveGenres(game.Id, game.Title, game.Genre, genre))
                         onImported?.Invoke();
                 });
         }

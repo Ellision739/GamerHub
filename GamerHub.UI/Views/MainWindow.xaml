@@ -35,8 +35,9 @@
                 </Grid.RowDefinitions>
 
                 <!-- Логотип -->
-                <Button Grid.Row="0" Margin="0,0,0,28" Padding="0" Background="Transparent" ToolTip="{DynamicResource UiHome}"
+                <Button Grid.Row="0" Margin="0,0,0,28" Padding="0" Background="Transparent" AutomationProperties.Name="{DynamicResource UiHome}" FocusVisualStyle="{x:Null}" Cursor="Hand"
                         Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Home}">
+                    <Button.Template><ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter/></Border></ControlTemplate></Button.Template>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -44,8 +45,8 @@
                     </Grid.ColumnDefinitions>
 
                     <Image Grid.Column="0"
-                           Source="/Resources/Images/logo.png"
-                           Width="52" Height="52"
+                           x:Name="Brand"
+                           Width="38" Height="38"
                            Margin="0,0,12,0"
                            VerticalAlignment="Center"
                            RenderOptions.BitmapScalingMode="HighQuality"/>

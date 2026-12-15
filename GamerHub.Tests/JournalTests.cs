@@ -650,6 +650,7 @@ public sealed class JournalTests : IDisposable
         {
             vm.Period = i;
             Assert.Equal(1800, vm.WeeklyTrend.Sum(item => item.Seconds));
+            Assert.Equal(1800, vm.PeriodBars.Sum(item => item.Seconds));
         }
     }
 
@@ -675,6 +676,78 @@ public sealed class JournalTests : IDisposable
         finally { GamerHub.UI.Locale.Apply("ru"); }
     }
 
+    [Fact]
+    public void AlbumAndPhotoRenameKeepFilesFavoritesAndGameIdentity()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Outer Wilds", ExecutablePath = "game.exe" };
+        store.SaveGame(game);
+        var original = Path.Combine(store.ImageFolder(game.Id), "Old.png");
+        File.WriteAllText(original, "picture");
+        var id = store.AddPhoto(game.Id, original);
+        store.TogglePhoto(id);
+        Assert.Throws<ArgumentException>(() => store.RenamePhoto(id, "../bad"));
+        var second = Path.Combine(store.ImageFolder(game.Id), "Taken.png");
+        File.WriteAllText(second, "other");
+        store.AddPhoto(game.Id, second);
+        Assert.Throws<IOException>(() => store.RenamePhoto(id, "Taken"));
+        store.RenamePhoto(id, "First flight");
+        store.RenameAlbum(game.Id, "Space");
+        var saved = Assert.Single(store.Read());
+        Assert.Equal("Outer Wilds", saved.Title);
+        Assert.Equal("Space", saved.AlbumName);
+        var shot = saved.Screenshots.Single(s => s.Id == id);
+        Assert.True(shot.IsFavorite);
+        Assert.Equal(Path.Combine(store.ScreenshotsRoot, "Space", "First flight.png"), shot.FilePath);
+        Assert.Equal("picture", File.ReadAllText(shot.FilePath));
+        Assert.Equal("other", File.ReadAllText(saved.Screenshots.Single(s => s.Id != id).FilePath));
+        var album = store.CreateAlbum("Screenshots");
+        store.RenameAlbum(album, "Highlights");
+        Assert.Equal("Highlights", Assert.Single(store.ReadFolders()).Name);
+    }
+
+    [Fact]
+    public void GenreLookupRespectsManualChangesAndAddsMultipleTags()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Story", ExecutablePath = "story.exe" };
+        store.SaveGame(game);
+        var tags = SteamGenres.PickMany(["Horror", "Action", "FPS", "Shooter"]);
+        Assert.True(store.ResolveGenres(game.Id, game.Title, null, tags!));
+        Assert.Equal(3, SteamGenres.Split(store.Read().Single().Genre).Length);
+        game.Genre = "Мой жанр";
+        store.SaveGame(game);
+        Assert.False(store.ResolveGenres(game.Id, game.Title, game.Genre, tags!));
+        Assert.Equal("Мой жанр", store.Read().Single().Genre);
+    }
+
+    [Fact]
+    public void RichNotesRoundTripUnicodeAndBold()
+    {
+        Exception? failure = null;
+        var worker = new Thread(() =>
+        {
+            try
+            {
+                var document = new System.Windows.Documents.FlowDocument();
+                const string text = "Заметка 😄";
+                UI.Views.Details.DetailsView.LoadNote(document, text);
+                var range = new System.Windows.Documents.TextRange(document.ContentStart, document.ContentEnd);
+                range.ApplyPropertyValue(System.Windows.Documents.TextElement.FontWeightProperty, System.Windows.FontWeights.Bold);
+                var encoded = UI.Views.Details.DetailsView.SerializeNote(document);
+                var restored = new System.Windows.Documents.FlowDocument();
+                UI.Views.Details.DetailsView.LoadNote(restored, encoded);
+                var copy = new System.Windows.Documents.TextRange(restored.ContentStart, restored.ContentEnd);
+                Assert.Equal(text, copy.Text.Trim());
+                Assert.Equal(System.Windows.FontWeights.Bold, copy.GetPropertyValue(System.Windows.Documents.TextElement.FontWeightProperty));
+            }
+            catch (Exception ex) { failure = ex; }
+        });
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+        worker.Join();
+        Assert.Null(failure);
+    }
     public void Dispose()
     {
         _services.Dispose();

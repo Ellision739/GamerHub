@@ -44,6 +44,9 @@ namespace GamerHub.Infrastructure.Migrations
                     b.Property<bool>("AlbumFavorite")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AlbumName")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Collection")
                         .HasColumnType("TEXT");
 
@@ -68,6 +71,9 @@ namespace GamerHub.Infrastructure.Migrations
 
                     b.Property<string>("Genre")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("GenresResolved")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("HasAlbum")
                         .HasColumnType("INTEGER");

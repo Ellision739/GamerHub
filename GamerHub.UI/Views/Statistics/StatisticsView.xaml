@@ -185,13 +185,13 @@
                 <TextBlock Text="{DynamicResource UiSessionHistory}" Style="{StaticResource Heading}" Margin="0,10,0,14"/>
                 <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding PeriodHistory}" ItemTemplate="{StaticResource Session}" Tag="{DynamicResource UiNoEntriesYet}"/>
             </StackPanel>
-            <Border Grid.Column="1" Style="{StaticResource Block}" VerticalAlignment="Top" Visibility="{Binding AllTime, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Border Grid.Column="1" Style="{StaticResource Block}" VerticalAlignment="Top">
                 <StackPanel>
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding WeekTime}" Foreground="#4EE8CF" FontWeight="Bold"/>
-                        <TextBlock Text="{Binding WeekLabel}" Style="{StaticResource Subtitle}"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding BreakdownTime}" Foreground="#4EE8CF" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding BreakdownTitle}" Style="{StaticResource Subtitle}"/>
                     </DockPanel>
-                    <ItemsControl ItemsSource="{Binding Days}" ItemTemplate="{StaticResource Bar}"/>
+                    <ItemsControl ItemsSource="{Binding PeriodBars}" ItemTemplate="{StaticResource Bar}"/>
                 </StackPanel>
             </Border>
         </Grid>

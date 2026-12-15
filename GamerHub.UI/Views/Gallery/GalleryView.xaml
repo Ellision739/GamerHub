@@ -1,7 +1,8 @@
 <UserControl x:Class="GamerHub.UI.Views.Gallery.GalleryView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels" Foreground="#F5F3FC">
-    <StackPanel>
+    <StackPanel Background="Transparent" AllowDrop="{Binding InsideAlbum}" PreviewDragOver="HoverFiles" Drop="DropFiles"
+                MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
         <WrapPanel Margin="0,0,0,18">
             <Button Content="{DynamicResource UiAllFolders}" Command="{Binding ShowAlbumCommand}">
                 <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers>
@@ -9,6 +10,8 @@
                 </Style.Triggers></Style></Button.Style>
             </Button>
             <TextBlock Text="{Binding AlbumTitle}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Margin="10,0" MaxWidth="300" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentAlbum.Title}"/>
+            <Button Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Command="{Binding RenameAlbumCommand}" CommandParameter="{Binding CurrentAlbum}"
+                    Visibility="{Binding InsideAlbum, Converter={StaticResource BooleanToVisibilityConverter}}" ToolTip="{DynamicResource UiRename}"/>
             <ToggleButton IsChecked="{Binding FavoritesFirst}" Margin="8,0,16,0" Cursor="Hand"
                           ToolTip="{DynamicResource UiShowFavoriteFoldersAndScreenshotsFirst}" AutomationProperties.Name="{DynamicResource UiFavoritesFirst}">
                 <ToggleButton.Template>
@@ -65,10 +68,13 @@
                                 </Path>
                                 <TextBlock Text="&#xEB9F;" FontFamily="Segoe MDL2 Assets" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,27"/>
                             </Grid>
-                            <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" Margin="4,12,42,5" TextTrimming="CharacterEllipsis" FontSize="15"/>
+                            <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" Margin="4,12,80,5" TextTrimming="CharacterEllipsis" FontSize="15"/>
                             <TextBlock Text="{Binding Summary}" Margin="4,0,4,5" Style="{StaticResource Muted}"/>
                         </StackPanel>
                     </Button>
+                    <Button Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Width="32" Height="30" Padding="0" ToolTip="{DynamicResource UiRename}"
+                            VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,50,30"
+                            Command="{Binding DataContext.RenameAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Owner}"/>
                     <Button Content="{Binding}" ContentTemplate="{StaticResource GameHeart}" Width="34" Height="30" Padding="0"
                             VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,10,30" Background="#ED141021"
                             ToolTip="{Binding FavoriteHint}" AutomationProperties.Name="{Binding FavoriteHint}"
@@ -77,6 +83,7 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <TextBlock Text="{DynamicResource UiDropPictures}" Style="{StaticResource Muted}" Margin="0,0,0,14" Visibility="{Binding InsideAlbum, Converter={StaticResource BooleanToVisibilityConverter}}"/>
         <ItemsControl ItemsSource="{Binding Gallery}" ItemTemplate="{StaticResource Photo}" Tag="{Binding GalleryEmpty}">
             <ItemsControl.Style><Style TargetType="ItemsControl" BasedOn="{StaticResource Tiles}"><Style.Triggers>
                 <DataTrigger Binding="{Binding Album}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>

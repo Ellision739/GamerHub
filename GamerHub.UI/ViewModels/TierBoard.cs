@@ -21,7 +21,7 @@ public record TierRow(TierBand Band, GameCard[] Cards)
 
 public record BoardPreview(TierList List, GameCard[] Posters, int Count)
 {
-    public string Summary => (Locale.English ? $"Ranked games · {Count}" : $"Игр в тирах · {Count}");
+    public string Summary => (Locale.English ? $"Games ranked · {Count}" : $"Оценено игр · {Count}");
     public override string ToString() => List.Name;
 }
 
@@ -90,8 +90,12 @@ public partial class MainViewModel
         TierSearch = "";
         RefreshBoard();
     }
+    public string? BoardImage => System.IO.File.Exists(ActiveList?.CoverPath) ? ActiveList.CoverPath : null;
+    public string BoardImageAction => BoardImage == null ? T("Загрузить обложку", "Upload cover") : T("Сменить обложку", "Change cover");
     private void RefreshBoard()
     {
+        OnPropertyChanged(nameof(BoardImage));
+        OnPropertyChanged(nameof(BoardImageAction));
         if (ActiveList == null) OnPropertyChanged(nameof(Boards));
         OnPropertyChanged(nameof(Rows));
         OnPropertyChanged(nameof(Unranked));
@@ -119,8 +123,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void RemoveList() => Try(() =>
     {
-        if (ActiveList is not { } list || MessageBox.Show((Locale.English ? $"Delete tier list “{list.Name}”?" : $"Удалить тир-лист «{list.Name}»?"), "GameJournal",
-            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (ActiveList is not { } list || !Dialogs.ConfirmRemoval((Locale.English ? $"Delete tier list “{list.Name}”?" : $"Удалить тир-лист «{list.Name}»?"))) return;
         var updated = Lists.Where(l => l != list).ToList();
         TierFile.Save(updated);
         Lists = updated;
@@ -183,8 +186,7 @@ public partial class MainViewModel
 
     [RelayCommand] private void RemoveBand(TierBand band) => Try(() =>
     {
-        if (ActiveList is not { } list || MessageBox.Show((Locale.English ? $"Delete tier “{band.Name}”? Its games will return to Unranked." : $"Удалить тир «{band.Name}»? Игры вернутся в раздел «Без тира»."),
-            "GameJournal", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (ActiveList is not { } list || !Dialogs.ConfirmRemoval((Locale.English ? $"Delete tier “{band.Name}”? Its games will return to Unranked." : $"Удалить тир «{band.Name}»? Игры вернутся в раздел «Без тира»."))) return;
         CommitBoard(list.WithoutBand(band.Key));
     });
 
@@ -239,8 +241,7 @@ public partial class MainViewModel
     [RelayCommand] private void RemoveExtra() => Try(() =>
     {
         if (!ExtraSelected || ActiveList is not { } list || Picked is not { } game ||
-            MessageBox.Show((Locale.English ? $"Remove “{game.Title}” from this list?" : $"Убрать «{game.Title}» из этого списка?"), "GameJournal", MessageBoxButton.YesNo,
-                MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            !Dialogs.ConfirmRemoval((Locale.English ? $"Remove “{game.Title}” from this list?" : $"Убрать «{game.Title}» из этого списка?"))) return;
         var ranks = new Dictionary<Guid, string>(list.Ranks);
         ranks.Remove(game.Id);
         CommitBoard(list with { Extras = list.Extras.Where(e => e.Id != game.Id).ToList(), Ranks = ranks, Order = list.Order.Where(id => id != game.Id).ToList() });

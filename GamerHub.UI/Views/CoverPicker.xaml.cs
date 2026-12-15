@@ -121,9 +121,9 @@ public partial class CoverPicker : Window
         if (Choices.SelectedItem is not SteamGridDbService.Artwork item) return;
         await Run(T("Сохраняем обложку…", "Saving cover…"), async token =>
         {
-            Choices.IsEnabled = false;
+            Choices.IsHitTestVisible = false;
             try { LocalPath = await Task.Run(() => _api.DownloadAsync(item.Url, token), token); }
-            finally { Choices.IsEnabled = true; }
+            finally { Choices.IsHitTestVisible = true; }
             token.ThrowIfCancellationRequested();
             SelectedUrl = item.Url;
             DialogResult = true;

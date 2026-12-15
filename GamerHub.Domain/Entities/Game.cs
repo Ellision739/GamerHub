@@ -12,6 +12,8 @@ public class Game
     public string? CoverImagePath { get; set; }
     public bool IsFavorite { get; set; }
     public bool AlbumFavorite { get; set; }
+    public string? AlbumName { get; set; }
+    public bool GenresResolved { get; set; }
     public bool HasAlbum { get; set; }
     public bool MarkedRemoved { get; set; }
     public string? Genre { get; set; }
