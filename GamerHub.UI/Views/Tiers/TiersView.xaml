@@ -34,16 +34,16 @@
         <WrapPanel>
             <Grid Width="220" Margin="0,0,10,8">
                 <TextBox x:Name="ListTitle" MaxLength="60" Text="{Binding ListName, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBlock Text="Название нового списка" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock Text="{DynamicResource UiNewTierListName}" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False">
                     <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
                         <Setter Property="Visibility" Value="Collapsed"/>
                         <Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=ListTitle}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                     </Style></TextBlock.Style>
                 </TextBlock>
             </Grid>
-            <Button Style="{StaticResource Primary}" Content="＋  Создать тир-лист" Command="{Binding CreateListCommand}" Margin="0,0,18,8"/>
+            <Button Style="{StaticResource Primary}" Content="{DynamicResource UiCreateTierList}" Command="{Binding CreateListCommand}" Margin="0,0,18,8"/>
         </WrapPanel>
-        <ItemsControl ItemsSource="{Binding Boards}" Style="{StaticResource Tiles}" Margin="0,14,0,0" Tag="Создайте первый тир-лист. У каждого списка свои игры, цвета и порядок.">
+        <ItemsControl ItemsSource="{Binding Boards}" Style="{StaticResource Tiles}" Margin="0,14,0,0" Tag="{DynamicResource UiCreateYourFirstTierListEach}">
             <ItemsControl.ItemTemplate><DataTemplate>
                 <Button Command="{Binding DataContext.OpenBoardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                         CommandParameter="{Binding List}" Padding="15" Background="#211C30" Margin="0,0,16,16" ToolTip="{Binding List.Name}">
@@ -54,7 +54,7 @@
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate><DataTemplate><Border CornerRadius="3" Margin="1" Background="{Binding Color}"/></DataTemplate></ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <TextBlock Margin="60,0,0,0" VerticalAlignment="Center" Text="Игры ещё не распределены" Foreground="#A79EBB">
+                            <TextBlock Margin="60,0,0,0" VerticalAlignment="Center" Text="{DynamicResource UiNoGamesRankedYet}" Foreground="#A79EBB">
                                 <TextBlock.Style><Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed"/>
                                     <Style.Triggers><DataTrigger Binding="{Binding Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
@@ -71,6 +71,7 @@
                                     </Border>
                                 </DataTemplate></ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <Image Stretch="UniformToFill" Source="{Binding List.CoverPath, Converter={StaticResource Thumbnail}}" ClipToBounds="True"/>
                         </Grid>
                         <TextBlock Text="{Binding List.Name}" FontSize="17" TextTrimming="CharacterEllipsis" Margin="0,14,0,5"/>
                         <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}"/>
@@ -84,14 +85,15 @@
             <DataTrigger Binding="{Binding ActiveList}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
         </Style.Triggers></Style></StackPanel.Style>
         <DockPanel Margin="0,0,0,16">
-            <Button Content="←  Все тир-листы" Command="{Binding OpenBoardCommand}" Margin="0,0,18,0"/>
-            <Button DockPanel.Dock="Right" Content="Сохранить в PNG" Style="{StaticResource Primary}" Command="{Binding ExportBoardCommand}"/>
+            <Button Content="{DynamicResource UiAllTierLists}" Command="{Binding OpenBoardCommand}" Margin="0,0,18,0"/>
+            <Button DockPanel.Dock="Right" Content="{DynamicResource UiSaveAsPNG}" Style="{StaticResource Primary}" Command="{Binding ExportBoardCommand}"/>
             <TextBlock Text="{Binding ActiveList.Name}" ToolTip="{Binding ActiveList.Name}" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
         </DockPanel>
         <WrapPanel Margin="0,0,0,6">
-            <Button Content="＋  Добавить тир" Margin="0,0,10,0" Command="{Binding EditBandCommand}"/>
-            <Button Content="Переименовать" Margin="0,0,10,0" Command="{Binding RenameListCommand}"/>
-            <Button Content="Удалить тир-лист" Foreground="#FFA1B6" Command="{Binding RemoveListCommand}"/>
+            <Button Content="{DynamicResource UiAddTier}" Margin="0,0,10,0" Command="{Binding EditBandCommand}"/>
+            <Button Content="{DynamicResource UiUploadCover}" Command="{Binding BoardCoverCommand}" Margin="0,0,10,0"/>
+            <Button Content="{DynamicResource UiRename}" Margin="0,0,10,0" Command="{Binding RenameListCommand}"/>
+            <Button Content="{DynamicResource UiDeleteTierList}" Foreground="#FFA1B6" Command="{Binding RemoveListCommand}"/>
         </WrapPanel>
         <StackPanel>
             <TextBlock Text="{Binding PickHint}" Foreground="#D1B6FE" Margin="0,10,0,16" TextWrapping="Wrap"/>
@@ -103,10 +105,10 @@
                             <Border CornerRadius="10" Background="#191625" MinHeight="100" Margin="0,0,0,6" Tag="{Binding Band.Key}" AllowDrop="True">
                                 <DockPanel>
                                     <UniformGrid Columns="2" Width="68" Margin="6" DockPanel.Dock="Right" VerticalAlignment="Center">
-                                        <Button Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="Название и цвет" Command="{Binding DataContext.EditBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
-                                        <Button Content="&#xE74D;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="Удалить тир" Command="{Binding DataContext.RemoveBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
-                                        <Button Content="&#xE70E;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="Выше" Command="{Binding DataContext.RaiseBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
-                                        <Button Content="&#xE70D;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="Ниже" Command="{Binding DataContext.LowerBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
+                                        <Button Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="{DynamicResource UiNameAndColor}" Command="{Binding DataContext.EditBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
+                                        <Button Content="&#xE74D;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="{DynamicResource UiDeleteTier}" Command="{Binding DataContext.RemoveBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
+                                        <Button Content="&#xE70E;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="{DynamicResource UiMoveUp}" Command="{Binding DataContext.RaiseBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
+                                        <Button Content="&#xE70D;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="{DynamicResource UiMoveDown}" Command="{Binding DataContext.LowerBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
                                     </UniformGrid>
                                     <Button Width="112" Padding="6" Background="{Binding Band.Color}" Foreground="{Binding Ink}" FontWeight="Bold"
                                             Command="{Binding DataContext.AssignCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band.Key}">
@@ -120,18 +122,20 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Border Grid.Column="1" Margin="14,0,0,6" Style="{StaticResource Panel}" Padding="12" Tag="-" AllowDrop="True">
+                <Border Grid.Column="1" VerticalAlignment="Top" Margin="14,0,0,6" Style="{StaticResource Panel}" Padding="12" Tag="-" AllowDrop="True">
                     <StackPanel>
-                        <TextBlock Text="Без тира" FontSize="16" FontWeight="Bold" Margin="0,0,0,12"/>
-                        <Button Content="＋  Игра вне библиотеки" Command="{Binding AddExtraCommand}" Background="#473570" Margin="0,0,0,12"/>
-                        <Button Content="Изменить игру" Command="{Binding EditExtraCommand}" Margin="0,0,0,8"
+                        <TextBlock Text="{DynamicResource UiUnranked}" FontSize="16" FontWeight="Bold" Margin="0,0,0,12"/>
+                        <Button Content="{DynamicResource UiGameOutsideLibrary}" Command="{Binding AddExtraCommand}" Background="#473570" Margin="0,0,0,12"/>
+                        <Button Content="{DynamicResource UiEditGameAlt}" Command="{Binding EditExtraCommand}" Margin="0,0,0,8"
                                 Visibility="{Binding ExtraSelected, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                        <Button Content="Убрать игру из списка" Command="{Binding RemoveExtraCommand}" Margin="0,0,0,8"
+                        <Button Content="{DynamicResource UiRemoveFromList}" Command="{Binding RemoveExtraCommand}" Margin="0,0,0,8"
                                 Visibility="{Binding ExtraSelected, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                        <TextBlock Style="{StaticResource Muted}" Text="Поиск по названию" Margin="0,0,0,5"/>
+                        <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource UiSearchByTitle}" Margin="0,0,0,5"/>
                         <TextBox Text="{Binding TierSearch, UpdateSourceTrigger=PropertyChanged}"/>
-                        <Button Content="Снять тир с выбранной игры" Margin="0,8" Command="{Binding AssignCommand}" CommandParameter="-"/>
-                        <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding Unranked}" ItemTemplate="{StaticResource Piece}" Tag="Больше игр нет"/>
+                        <Button Content="{DynamicResource UiUnrankSelectedGame}" Margin="0,8" Command="{Binding AssignCommand}" CommandParameter="-"/>
+                        <ScrollViewer x:Name="Pool" VerticalScrollBarVisibility="Auto" MaxHeight="410">
+                            <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding Unranked}" ItemTemplate="{StaticResource Piece}" Tag="{DynamicResource UiNoMoreGames}"/>
+                        </ScrollViewer>
                     </StackPanel>
                 </Border>
             </Grid>

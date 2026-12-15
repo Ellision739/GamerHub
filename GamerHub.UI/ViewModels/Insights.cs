@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Globalization;
+using GamerHub.UI.Services;
 
 namespace GamerHub.UI.ViewModels;
 
@@ -19,11 +20,39 @@ public record Column(string Label, int Value, int Peak)
 public partial class MainViewModel
 {
     private static readonly string[] ChartColors = ["#BB8BFF", "#FF5786", "#E77AF7", "#FF8D42", "#ADE052", "#59C4FF"];
-    public string MeanScore => Games.Select(g => (double?)g.Data.Score).Average() is { } mean ? $"{mean:0.0} / 10" : "—";
-    public string FavoriteGenre => Genres().FirstOrDefault(g => g.Label != "Без жанра")?.Label ?? "—";
-    private IEnumerable<ChartItem> Genres() => Games.Where(g => g.Data.TotalPlayTimeSeconds > 0)
-        .GroupBy(g => string.IsNullOrWhiteSpace(g.Data.Genre) ? "Без жанра" : g.Data.Genre.Trim(), StringComparer.OrdinalIgnoreCase)
-        .Select(group => new ChartItem(group.Key, group.Sum(g => g.Data.TotalPlayTimeSeconds), ""))
+    public string[] Periods => [T("Всё время", "All time"), T("Сегодня", "Today"), T("3 дня", "3 days"), T("Неделя", "Week"), T("Месяц", "Month"), T("3 месяца", "3 months"), T("6 месяцев", "6 months"), T("Год", "Year")];
+    [ObservableProperty] private int _period;
+    partial void OnPeriodChanged(int value)
+    {
+        if (value >= 0) OnPropertyChanged(string.Empty);
+    }
+    private DateTime Until => DateTime.Today.AddDays(1);
+    public DateTime Since => Period switch
+    {
+        1 => DateTime.Today, 2 => Until.AddDays(-3), 3 => Until.AddDays(-7),
+        4 => Until.AddMonths(-1), 5 => Until.AddMonths(-3), 6 => Until.AddMonths(-6),
+        7 => Until.AddYears(-1), _ => DateTime.MinValue
+    };
+    public bool AllTime => Period <= 0;
+    public string RangeTitle => AllTime ? Periods[0] : $"{Since:dd.MM.yyyy} — {DateTime.Today:dd.MM.yyyy}";
+    public IEnumerable<Play> PeriodHistory => AllTime ? VisibleHistory :
+        VisibleHistory.Where(p => p.Entry.EndTime > Since.ToUniversalTime() && p.Entry.StartTime < Until.ToUniversalTime());
+    private IEnumerable<(GameCard Game, long Seconds)> PlayedGames()
+    {
+        if (AllTime) return Games.Select(g => (g, g.Data.TotalPlayTimeSeconds));
+        return PeriodHistory.GroupBy(p => p.Game.Id).Select(g => (g.First().Game, Activity.Between(g, Since, Until)));
+    }
+    public string MeanScore => PlayedGames().Select(g => (double?)g.Game.Data.Score).Average() is { } mean ? $"{mean.ToString("0.0", Locale.Culture)} / 10" : "—";
+    public string FavoriteGenre => Genres().FirstOrDefault(g => g.Label != T("Без жанра", "No genre"))?.Label ?? "—";
+    private IEnumerable<ChartItem> Genres() => PlayedGames().Where(g => g.Seconds > 0)
+        .SelectMany(g =>
+        {
+            var names = SteamGenres.Split(g.Game.Data.Genre);
+            if (names.Length == 0) names = [T("Без жанра", "No genre")];
+            return names.Select((n, i) => (Name: SteamGenres.Display(n), Seconds: g.Seconds / names.Length + (i < g.Seconds % names.Length ? 1 : 0)));
+        })
+        .GroupBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+        .Select(group => new ChartItem(group.Key, group.Sum(g => g.Seconds), ""))
         .OrderByDescending(item => item.Seconds);
     public ChartItem[] GenreShares
     {
@@ -31,21 +60,34 @@ public partial class MainViewModel
         {
             var groups = Genres().ToList();
             if (groups.Count > ChartColors.Length)
-                groups = [.. groups.Take(5), new("Другие", groups.Skip(5).Sum(g => g.Seconds), "")];
-            return groups.Select((item, i) => item with { Color = item.Label == "Без жанра" ? "#8996AC" : ChartColors[i] }).ToArray();
+                groups = [.. groups.Take(5), new(T("Другие", "Other"), groups.Skip(5).Sum(g => g.Seconds), "")];
+            return groups.Select((item, i) => item with { Color = item.Label == T("Без жанра", "No genre") ? "#8996AC" : ChartColors[i] }).ToArray();
         }
     }
 
     public ChartItem[] Leaders => Top.Take(5).Select((b, i) =>
         new ChartItem(b.Label, b.Seconds, ChartColors[i], Math.Max(2, 1.24 * b.Percent))).ToArray();
-    public bool HasWeeklyTime => VisibleHistory.Any(p => p.Entry.EndTime > Week.AddDays(-49).ToUniversalTime()
-        && p.Entry.StartTime < Week.AddDays(7).ToUniversalTime() && p.Entry.EndTime > p.Entry.StartTime);
+    public bool HasWeeklyTime => WeeklyTrend.Any(p => p.Seconds > 0);
 
     public ChartItem[] WeeklyTrend
     {
         get
         {
-            var plays = VisibleHistory.ToArray();
+            var plays = PeriodHistory.ToArray();
+            if (!AllTime)
+            {
+                var count = Period switch { 2 => 3, 3 => 7, _ => 8 };
+                var start = Since;
+                var days = (Until - start).Days;
+                DateTime Edge(int index) => Period == 1 ? start.AddHours(index * 3) : start.AddDays(index * days / count);
+                return Enumerable.Range(0, count).Select(i =>
+                {
+                    var a = Edge(i);
+                    var b = Edge(i + 1);
+                    var label = Period == 1 ? $"{a:HH:mm}" : Period <= 3 ? $"{a:dd.MM}" : $"{a:dd.MM} – {b.AddDays(-1):dd.MM}";
+                    return new ChartItem(label, Activity.Between(plays, a, b), "#24E0C3");
+                }).ToArray();
+            }
             return Enumerable.Range(-7, 8).Select(offset =>
             {
                 var first = Week.AddDays(7 * offset);
@@ -56,8 +98,8 @@ public partial class MainViewModel
     }
 
     [ObservableProperty] private DateTime _month = new(DateTime.Today.Year, DateTime.Today.Month, 1);
-    public string MonthTitle => Month.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("ru-RU"));
-    public string[] Weekdays => ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+    public string MonthTitle => Month.ToString("MMMM yyyy", Locale.Culture);
+    public string[] Weekdays => [T("Пн", "Mon"), T("Вт", "Tue"), T("Ср", "Wed"), T("Чт", "Thu"), T("Пт", "Fri"), T("Сб", "Sat"), T("Вс", "Sun")];
     public IEnumerable<MoodDay> Calendar
     {
         get
@@ -78,7 +120,7 @@ public partial class MainViewModel
                 int rating = scores.Length == 0 ? 0 : (int)Math.Round(scores.Average(), MidpointRounding.AwayFromZero);
                 string face = rating switch { 1 => "😞", 2 => "🙁", 3 => "😐", 4 => "🙂", 5 => "😄", _ => seconds > 0 ? "•" : "" };
                 string color = rating switch { 1 => "#743C54", 2 => "#694342", 3 => "#61522F", 4 => "#24535B", 5 => "#088D7B", _ => seconds > 0 ? "#165158" : "#242939" };
-                string mood = scores.Length == 0 ? "Без оценки" : $"{scores.Average():0.#} / 5";
+                string mood = scores.Length == 0 ? T("Без оценки", "Unrated") : $"{scores.Average():0.#} / 5";
                 yield return new MoodDay(day.Day.ToString(), face, color, $"{day:dd.MM} · {Time(seconds)} · {mood}", day == DateTime.Today);
             }
         }
@@ -95,10 +137,10 @@ public partial class MainViewModel
     }
 
     public IEnumerable<Column> StartHours => Histogram(Enumerable.Range(0, 8).Select(i => $"{3*i:00}–{3*i+3:00}").ToArray(),
-        VisibleHistory.Select(p => p.Entry.StartTime.ToLocalTime().Hour / 3));
+        PeriodHistory.Select(p => p.Entry.StartTime.ToLocalTime().Hour / 3));
 
     public IEnumerable<Column> ScoreCounts => Histogram(["1 ★","2 ★","3 ★","4 ★","5 ★"],
-        VisibleHistory.Where(p => p.Entry.Rating.HasValue).Select(p => p.Entry.Rating!.Value - 1));
+        PeriodHistory.Where(p => p.Entry.Rating.HasValue).Select(p => p.Entry.Rating!.Value - 1));
 
     private static IEnumerable<Column> Histogram(string[] labels, IEnumerable<int> indices)
     {

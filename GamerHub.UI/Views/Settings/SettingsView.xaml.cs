@@ -14,7 +14,7 @@ public partial class SettingsView : UserControl
     private void BeginRecording(object sender, KeyboardFocusChangedEventArgs e)
     {
         ((MainWindow)Window.GetWindow(this)).BeginShortcutEdit();
-        Shortcut.Text = "Нажмите клавиши…";
+        Shortcut.Text = T("Нажмите клавиши…", "Press a shortcut…");
     }
 
     private void EndRecording(object sender, KeyboardFocusChangedEventArgs e)
@@ -36,10 +36,10 @@ public partial class SettingsView : UserControl
         Capture.Focus();
     }
 
-    private void ResetShortcut(object sender, RoutedEventArgs e)
+    private void BrowseShots(object sender, RoutedEventArgs e)
     {
-        _shortcut = CaptureShortcut.Default;
-        Shortcut.Text = _shortcut.ToString();
+        var dialog = new OpenFolderDialog { Title = T("Куда сохранять снимки", "Choose a screenshot folder"), InitialDirectory = ShotPath.Text };
+        if (dialog.ShowDialog() == true) ShotPath.Text = dialog.FolderName;
     }
 
     private MainViewModel Model => (MainViewModel)DataContext;
@@ -51,6 +51,8 @@ public partial class SettingsView : UserControl
         {
             var p = Model.Settings;
             Folder.Text = p.Folder;
+            ShotPath.Text = Model.ScreenshotsFolder;
+            UiLanguage.SelectedIndex = p.Language == "en" ? 1 : 0;
             Steam.IsChecked = p.Steam;
             UpdateConnection();
             Covers.IsChecked = p.Covers;
@@ -66,7 +68,7 @@ public partial class SettingsView : UserControl
     private CancellationTokenSource? _connection;
     private void UpdateConnection()
     {
-        Connection.Text = Model.CoversConnected ? "SteamGridDB подключён" : "Подключите SteamGridDB для поиска обложек";
+        Connection.Text = Model.CoversConnected ? T("SteamGridDB подключён", "SteamGridDB connected") : T("Подключите SteamGridDB для поиска обложек", "Connect SteamGridDB to find covers");
         Connection.Foreground = Model.CoversConnected ? System.Windows.Media.Brushes.Aquamarine : System.Windows.Media.Brushes.Lavender;
         AccessForm.Visibility = Model.CoversConnected ? Visibility.Collapsed : Visibility.Visible;
         ReplaceKey.Visibility = Model.CoversConnected ? Visibility.Visible : Visibility.Collapsed;
@@ -86,7 +88,7 @@ public partial class SettingsView : UserControl
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
                 "https://www.steamgriddb.com/profile/preferences/api") { UseShellExecute = true });
         }
-        catch (Exception) { KeyHint.Text = "Откройте steamgriddb.com/profile/preferences/api в браузере."; }
+        catch (Exception) { KeyHint.Text = T("Откройте steamgriddb.com/profile/preferences/api в браузере.", "Open steamgriddb.com/profile/preferences/api in a browser."); }
     }
 
     private async void Connect(object sender, RoutedEventArgs e)
@@ -95,7 +97,7 @@ public partial class SettingsView : UserControl
         using var request = new CancellationTokenSource();
         _connection = request;
         ApplyKey.IsEnabled = false;
-        KeyHint.Text = "Проверяем подключение…";
+        KeyHint.Text = T("Проверяем подключение…", "Checking connection…");
         try
         {
             await Model.ConnectCoversAsync(Access.Password, request.Token);
@@ -104,8 +106,8 @@ public partial class SettingsView : UserControl
             KeyHint.Text = "";
         }
         catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
-        { KeyHint.Text = "Сервис отклонил ключ. Скопируйте его ещё раз."; }
-        catch (Exception) { KeyHint.Text = "Не удалось подключиться. Проверьте ключ и соединение."; }
+        { KeyHint.Text = T("Сервис отклонил ключ. Скопируйте его ещё раз.", "Key rejected. Copy the full key and try again."); }
+        catch (Exception) { KeyHint.Text = T("Не удалось подключиться. Проверьте ключ и соединение.", "Connection failed. Check your key and network."); }
         finally { _connection = null; ApplyKey.IsEnabled = true; }
     }
 
@@ -121,12 +123,12 @@ public partial class SettingsView : UserControl
         {
             var path = Folder.Text.Trim();
             if (path != Model.Settings.Folder && path.Length > 0 && (!Path.IsPathFullyQualified(path) || !Directory.Exists(path)))
-                throw new DirectoryNotFoundException("Укажите существующую папку или очистите поле.");
+                throw new DirectoryNotFoundException(T("Укажите существующую папку или очистите поле.", "Select an existing folder or clear the path."));
             var window = (MainWindow)Window.GetWindow(this);
             if (!window.EnableCapture(Capture.IsChecked == true, _shortcut))
             {
                 window.UpdateCapture();
-                throw new InvalidOperationException($"Клавиша {_shortcut} уже занята. Выберите другую.");
+                throw new InvalidOperationException((Locale.English ? $"{_shortcut} is in use. Choose another shortcut." : $"Клавиша {_shortcut} уже занята. Выберите другую."));
             }
             window.EnableCapture(false);
             if (Preferences.AutoStart != Startup.IsChecked) Preferences.AutoStart = Startup.IsChecked == true;
@@ -139,9 +141,14 @@ public partial class SettingsView : UserControl
             p.Folder = path;
             p.Steam = Steam.IsChecked == true;
             p.Covers = Covers.IsChecked == true;
+            p.ScreenshotPath = ShotPath.Text;
+            var before = p.Language;
+            p.Language = UiLanguage.SelectedIndex == 1 ? "en" : "ru";
             p.Save(Model.DataFolder);
+            if (before != p.Language) Model.ApplyLanguage();
+            UpdateConnection();
             Model.ScanCommand.Execute(null);
-            Feedback.Text = "Настройки сохранены";
+            Feedback.Text = T("Настройки сохранены", "Settings saved");
         }
         catch (Exception ex) { Feedback.Text = ex.Message; }
     }

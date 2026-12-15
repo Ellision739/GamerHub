@@ -31,23 +31,23 @@
                             <TextBlock Text="{Binding Featured.Summary}" Foreground="#DDD5EF" FontSize="16"/>
                             <TextBlock Text="{Binding Featured.Played}" Foreground="#B4A6D0" Margin="0,6,0,0"/>
                             <WrapPanel Margin="0,22,0,0">
-                                <Button Content="▶   Играть" IsEnabled="{Binding Featured.Installed}" Command="{Binding LaunchCommand}" CommandParameter="{Binding Featured}" Background="#F4F0FF" Foreground="#25173B" Padding="25,11">
+                                <Button Content="{DynamicResource UiPlayAlt}" IsEnabled="{Binding Featured.Installed}" Command="{Binding LaunchCommand}" CommandParameter="{Binding Featured}" Background="#F4F0FF" Foreground="#25173B" Padding="25,11">
                                     <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsGameRunning}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Button.Style>
                                 </Button>
-                                <Button Content="Об игре   →" Background="#584080" Margin="10,0,0,0" Command="{Binding OpenCommand}" CommandParameter="{Binding Featured}"/>
+                                <Button Content="{DynamicResource UiGameDetails}" Background="#584080" Margin="10,0,0,0" Command="{Binding OpenCommand}" CommandParameter="{Binding Featured}"/>
                             </WrapPanel>
                         </StackPanel>
                     </DockPanel>
                 </Grid>
                 <StackPanel Margin="34" VerticalAlignment="Center">
                     <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Featured}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                    <TextBlock Text="Во что сыграем?" FontSize="32" FontWeight="Bold"/>
-                    <TextBlock Text="Добавьте EXE игры или выберите общую папку в настройках." Margin="0,12,0,22" TextWrapping="Wrap"/>
-                    <Button Content="Выбрать папку игр   →" HorizontalAlignment="Left" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Settings}"/>
+                    <TextBlock Text="{DynamicResource UiWhatShallWePlay}" FontSize="32" FontWeight="Bold"/>
+                    <TextBlock Text="{DynamicResource UiAddAGameExecutableOrSelect}" Margin="0,12,0,22" TextWrapping="Wrap"/>
+                    <Button Content="{DynamicResource UiChooseGamesFolder}" HorizontalAlignment="Left" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Settings}"/>
                 </StackPanel>
             </Grid>
         </Border>
-        <TextBlock Text="По статусу" Style="{StaticResource Heading}"/>
+        <TextBlock Text="{DynamicResource UiByStatus}" Style="{StaticResource Heading}"/>
         <ItemsControl ItemsSource="{Binding Categories}">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="5"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate><DataTemplate>
@@ -80,12 +80,11 @@
                 <DataTrigger Binding="{Binding HomeStatus}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
             </Style.Triggers></Style></StackPanel.Style>
             <DockPanel Margin="0,0,8,12">
-                <Button Content="Свернуть  ↑" Command="{Binding BrowseCategoryCommand}" DockPanel.Dock="Right" Padding="12,6"/>
                 <TextBlock Text="{Binding HomeStatus}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </DockPanel>
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding StatusGames}" Style="{StaticResource List}" ItemTemplate="{StaticResource Card}"
-                              Tag="Здесь пока нет игр. Задать статус можно через «•••» на карточке.">
+                              Tag="{DynamicResource UiNoGamesHereYetUseThe}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 </ItemsControl>
             </ScrollViewer>
@@ -95,7 +94,7 @@
                 <DataTrigger Binding="{Binding HasShelf}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
             </Style.Triggers></Style></StackPanel.Style>
         <DockPanel Margin="0,22,0,14">
-            <Button DockPanel.Dock="Right" Content="Вся библиотека  →" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Library}"/>
+            <Button DockPanel.Dock="Right" Content="{DynamicResource UiFullLibrary}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Library}"/>
             <TextBlock Text="{Binding ShelfTitle}" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
         </DockPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -107,16 +106,16 @@
         <Grid Margin="0,18,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <StackPanel Margin="0,0,16,0">
-                <TextBlock Text="Игровой дневник" Style="{StaticResource Heading}" Margin="0,0,0,14"/>
-                <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding Recent}" ItemTemplate="{StaticResource Session}" Tag="Здесь появятся ваши сеансы и заметки."/>
+                <TextBlock Text="{DynamicResource UiGamingJournal}" Style="{StaticResource Heading}" Margin="0,0,0,14"/>
+                <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding Recent}" ItemTemplate="{StaticResource Session}" Tag="{DynamicResource UiYourSessionsAndNotesWillAppear}"/>
             </StackPanel>
             <StackPanel Grid.Column="1">
-                <TextBlock Text="За последние 7 дней" Style="{StaticResource Heading}" Margin="0,0,0,14"/>
+                <TextBlock Text="{DynamicResource UiLast7Days}" Style="{StaticResource Heading}" Margin="0,0,0,14"/>
                 <Border Style="{StaticResource Panel}" Padding="14">
                     <StackPanel>
                         <TextBlock Text="{Binding LastWeekTime}" FontSize="20" FontWeight="Bold" Foreground="#CBB2FF"/>
                         <ItemsControl ItemsSource="{Binding LastWeek}" ItemTemplate="{StaticResource Bar}"/>
-                        <Button Content="Вся статистика  →" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Statistics}"/>
+                        <Button Content="{DynamicResource UiAllStatistics}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Statistics}"/>
                     </StackPanel>
                 </Border>
             </StackPanel>

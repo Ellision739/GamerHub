@@ -45,8 +45,16 @@ public partial class MainWindow : Window
         };
         _timer.Start();
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Открыть GameJournal", null, (_, _) => Restore());
-        menu.Items.Add("Выход", null, (_, _) => ExitApp());
+        menu.Items.Add(T("Открыть GameJournal", "Open GameJournal"), null, (_, _) => Restore());
+        menu.Items.Add(T("Выход", "Quit"), null, (_, _) => ExitApp());
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == "" && !_exit)
+            {
+                menu.Items[0].Text = T("Открыть GameJournal", "Open GameJournal");
+                menu.Items[1].Text = T("Выход", "Quit");
+            }
+        };
         _tray = new Forms.NotifyIcon
         {
             Text = "GameJournal", Icon = Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),
@@ -62,10 +70,11 @@ public partial class MainWindow : Window
         {
             if (_exit || play.Entry.DurationSeconds < 5) return;
             _pending = play;
-            _tray.ShowBalloonTip(5000, play.Game.Title, $"{play.Time} · Нажмите, чтобы оценить сеанс", Forms.ToolTipIcon.Info);
+            _tray.ShowBalloonTip(5000, play.Game.Title, (Locale.English ? $"{play.Time} · Click to rate this session" : $"{play.Time} · Нажмите, чтобы оценить сеанс"), Forms.ToolTipIcon.Info);
         };
         Closing += (_, args) =>
         {
+            if (!model.FlushNote()) { args.Cancel = true; _exit = false; return; }
             if (!_exit && model.Settings.Tray)
             {
                 args.Cancel = true;
@@ -134,7 +143,7 @@ public partial class MainWindow : Window
         _lastGame = _model.Running;
         _foreground = GetForegroundWindow();
         if (!EnableCapture(_model.Settings.Capture && IsGameWindow(_foreground), _model.Settings.Shortcut))
-            _tray.ShowBalloonTip(3000, "GameJournal", $"Клавиша {_model.Settings.Shortcut} занята", Forms.ToolTipIcon.Warning);
+            _tray.ShowBalloonTip(3000, "GameJournal", (Locale.English ? $"{_model.Settings.Shortcut} is in use" : $"Клавиша {_model.Settings.Shortcut} занята"), Forms.ToolTipIcon.Warning);
     }
 
     public bool EnableCapture(bool enable, CaptureShortcut shortcut = default)
@@ -165,7 +174,7 @@ public partial class MainWindow : Window
                 image.Save(path, Drawing.Imaging.ImageFormat.Png);
                 _store.AddPhoto(game, path);
                 _model.Reload();
-                _tray.ShowBalloonTip(1500, "GameJournal", "Снимок сохранён", Forms.ToolTipIcon.Info);
+                _tray.ShowBalloonTip(1500, "GameJournal", T("Снимок сохранён", "Screenshot saved"), Forms.ToolTipIcon.Info);
             }
             catch (Exception ex) { _tray.ShowBalloonTip(3000, "GameJournal", ex.Message, Forms.ToolTipIcon.Error); }
         }

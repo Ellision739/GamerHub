@@ -38,7 +38,7 @@ public partial class CoverPicker : Window
         catch (Exception) when (request.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            Message.Text = ex is OperationCanceledException ? "Сервис не ответил вовремя. Повторите поиск." : ex.Message;
+            Message.Text = ex is OperationCanceledException ? T("Сервис не ответил вовремя. Повторите поиск.", "The service timed out. Try again.") : ex.Message;
         }
         finally
         {
@@ -65,12 +65,12 @@ public partial class CoverPicker : Window
         _count = _page = 0;
         Choices.ItemsSource = Matches.ItemsSource = null;
         Pages.Text = "";
-        await Run("Ищем игру…", async token =>
+        await Run(T("Ищем игру…", "Finding game…"), async token =>
         {
             var results = await _api.SearchAsync(Query.Text, token);
             token.ThrowIfCancellationRequested();
             Matches.ItemsSource = results;
-            if (results.Length == 0) Message.Text = "Нет совпадений. Попробуйте другое название.";
+            if (results.Length == 0) Message.Text = T("Нет совпадений. Попробуйте другое название.", "No matches. Try another title.");
         });
         if (Matches.Items.Count > 0 && Matches.SelectedIndex < 0) Matches.SelectedIndex = 0;
     }
@@ -91,14 +91,14 @@ public partial class CoverPicker : Window
     private async Task LoadPage(int page)
     {
         if (Matches.SelectedItem is not SteamGridDbService.Result game) return;
-        await Run("Загружаем варианты…", async token =>
+        await Run(T("Загружаем варианты…", "Loading covers…"), async token =>
         {
             var result = await _api.LoadPageAsync(game.Id, page, token);
             token.ThrowIfCancellationRequested();
             _page = page;
             _count = result.PageCount;
             Choices.ItemsSource = result.Items;
-            Message.Text = result.Total > 0 ? $"Доступно обложек — {result.Total}" : "У этой игры нет вертикальных обложек.";
+            Message.Text = result.Total > 0 ? (Locale.English ? $"Available covers — {result.Total}" : $"Доступно обложек — {result.Total}") : T("У этой игры нет вертикальных обложек.", "No vertical covers for this game.");
             Pages.Text = $"{page + 1} / {_count}";
             if (result.Items.Length > 0) Choices.ScrollIntoView(result.Items[0]);
         });
@@ -119,7 +119,7 @@ public partial class CoverPicker : Window
     private async void Save(object sender, RoutedEventArgs e)
     {
         if (Choices.SelectedItem is not SteamGridDbService.Artwork item) return;
-        await Run("Сохраняем обложку…", async token =>
+        await Run(T("Сохраняем обложку…", "Saving cover…"), async token =>
         {
             Choices.IsEnabled = false;
             try { LocalPath = await Task.Run(() => _api.DownloadAsync(item.Url, token), token); }

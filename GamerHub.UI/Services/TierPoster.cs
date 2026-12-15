@@ -14,7 +14,7 @@ public static class TierPoster
     // Draw the complete board independently of the visible window, its scroll position and DPI.
     public static BitmapSource Render(IReadOnlyList<TierRow> rows)
     {
-        if (rows.Count == 0) throw new InvalidOperationException("Сначала добавьте хотя бы один тир.");
+        if (rows.Count == 0) throw new InvalidOperationException(T("Сначала добавьте хотя бы один тир.", "Add a tier first."));
         const int pad = 12, label = 184, pitch = 144, height = 240;
         int columns = Math.Clamp(rows.Max(r => r.Cards.Length), 3, 12);
         int width = label + columns * pitch + 3 * pad;

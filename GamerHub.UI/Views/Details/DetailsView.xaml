@@ -3,12 +3,12 @@
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels" Foreground="#F5F3FC">
     <StackPanel>
         <WrapPanel Margin="0,0,0,16">
-            <Button Content="←  Библиотека" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Library}"/>
-            <Button Margin="10,0" Content="{Binding Selected.HideLabel}" Command="{Binding HideCommand}" CommandParameter="{Binding Selected}"/>
+            <Button Content="{DynamicResource UiLibrary}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Library}"/>
+            <Button Margin="10,0" Content="{DynamicResource UiRestoreToLibrary}" Visibility="{Binding Selected.Data.Hidden, Converter={StaticResource BooleanToVisibilityConverter}}" Command="{Binding HideCommand}" CommandParameter="{Binding Selected}"/>
         </WrapPanel>
         <Border Style="{StaticResource Panel}">
             <DockPanel>
-                <Button Command="{Binding ChooseCoverCommand}" CommandParameter="{Binding Selected}" ToolTip="Выбрать обложку в SteamGridDB"
+                <Button Command="{Binding ChooseCoverCommand}" CommandParameter="{Binding Selected}" ToolTip="{DynamicResource UiChooseCover}"
                         Padding="0" Background="Transparent" VerticalAlignment="Top" Margin="0,0,28,0">
                     <Viewbox Width="260" Height="390">
                         <ContentControl ContentTemplate="{StaticResource Poster}" Content="{Binding Selected}"/>
@@ -17,36 +17,41 @@
                 <StackPanel>
                     <WrapPanel>
                         <TextBlock Text="{Binding Selected.Status}" Foreground="#CBABFF" FontWeight="Bold"/>
-                        <TextBlock Text="{Binding Selected.Data.Collection}" Margin="16,0" Foreground="#90E0D0"/>
-                        <TextBlock Text="{Binding Selected.Score}" Foreground="#FFCF74"/>
+
+                        <TextBlock Margin="16,0,0,0" Text="{Binding Selected.Score}" Foreground="#FFCF74"/>
                     </WrapPanel>
                     <TextBlock Text="{Binding Selected.Title}" TextWrapping="Wrap" FontSize="28" FontWeight="Bold" Margin="0,10"/>
                     <TextBlock Text="{Binding Selected.Summary}" FontSize="17"/>
-                    <TextBlock Text="{Binding Selected.Data.Genre}" Foreground="#C5AEFA" Margin="0,9,0,2"/>
+                    <TextBlock TextWrapping="Wrap" Text="{Binding Selected.Genres}" Foreground="#C5AEFA" Margin="0,9,0,2"/>
                     <TextBlock Text="{Binding Selected.Installation}" Foreground="{Binding Selected.InstallColor}" Margin="0,10,0,5"/>
                     <TextBlock Text="{Binding Selected.Played}" Style="{StaticResource Muted}" Margin="0,6,0,12"/>
-                    <TextBlock Text="{Binding Selected.Data.ExecutablePath}" ToolTip="{Binding Selected.Data.ExecutablePath}" Style="{StaticResource Muted}"/>
+
                     <WrapPanel Margin="0,18,0,0">
-                        <Button Content="▶  Играть" IsEnabled="{Binding Selected.Installed}" Command="{Binding LaunchCommand}" Style="{StaticResource Primary}" CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
-                        <Button Content="Изменить" Command="{Binding EditCommand}"  CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
+                        <Button Content="{DynamicResource UiPlay}" IsEnabled="{Binding Selected.Installed}" Command="{Binding LaunchCommand}" Style="{StaticResource Primary}" CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
+                        <Button Content="{DynamicResource UiEdit}" Command="{Binding EditCommand}"  CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
                         <Button Content="{Binding Selected}" ContentTemplate="{StaticResource GameHeart}" ToolTip="{Binding Selected.FavoriteHint}" Command="{Binding FavoriteCommand}"  CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
                     </WrapPanel>
                     <WrapPanel Margin="0,10,0,0">
-                        <Button Content="Обложки SteamGridDB" Margin="0,0,8,6" Command="{Binding ChooseCoverCommand}" CommandParameter="{Binding Selected}"/>
+                        <Button Content="{DynamicResource UiChooseCover}" Margin="0,0,8,6" Command="{Binding ChooseCoverCommand}" CommandParameter="{Binding Selected}"/>
+                        <Button Content="{DynamicResource UiFindMoreGenres}" Command="{Binding MoreGenresCommand}" CommandParameter="{Binding Selected}" Margin="0,0,8,6"/>
+                        <Button Content="{DynamicResource UiViewOnSteam}" Command="{Binding SteamPageCommand}" CommandParameter="{Binding Selected}" Margin="0,0,8,6"/>
                         <Button Content="{Binding Selected.InstallAction}" Command="{Binding ToggleInstallationCommand}" CommandParameter="{Binding Selected}" Margin="0,0,0,6"/>
                     </WrapPanel>
                 </StackPanel>
             </DockPanel>
         </Border>
-        <TextBlock Text="Рецензия и заметки" Style="{StaticResource Heading}"/>
-        <TextBlock Text="{Binding Selected.Review}" Foreground="#D0C9DE" TextWrapping="Wrap"/>
-        <DockPanel Margin="0,24,0,12">
-            <Button Content="Импорт папки" DockPanel.Dock="Right" Command="{Binding ImportFolderCommand}" CommandParameter="{Binding SelectedAlbum}" Margin="8,0,0,0"/>
-            <Button Content="＋  Снимки" DockPanel.Dock="Right" Command="{Binding ImportCommand}" CommandParameter="{Binding SelectedAlbum}"/>
-            <TextBlock Text="Галерея" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
+        <DockPanel Margin="0,22,0,12">
+            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Muted}" Text="{Binding NoteState}" VerticalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource UiReviewAndNotes}" Style="{StaticResource Heading}" Margin="0"/>
         </DockPanel>
-        <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding DetailPhotos}" ItemTemplate="{StaticResource Photo}" Tag="Снимков пока нет."/>
-        <TextBlock Text="История сеансов" Style="{StaticResource Heading}"/>
-        <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding DetailHistory}" ItemTemplate="{StaticResource Session}" Tag="Эта игра ещё не запускалась."/>
+        <TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+                 MinHeight="110" MaxHeight="320" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Padding="14"/>
+        <DockPanel Margin="0,24,0,12">
+            <Button Content="{DynamicResource UiScreenshotsAlt}" DockPanel.Dock="Right" Command="{Binding ImportCommand}" CommandParameter="{Binding SelectedAlbum}"/>
+            <TextBlock Text="{DynamicResource UiGallery}" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
+        </DockPanel>
+        <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding DetailPhotos}" ItemTemplate="{StaticResource Photo}" Tag="{DynamicResource UiNoScreenshotsYet}"/>
+        <TextBlock Text="{DynamicResource UiSessionHistory}" Style="{StaticResource Heading}"/>
+        <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding DetailHistory}" ItemTemplate="{StaticResource Session}" Tag="{DynamicResource UiYouHavenTPlayedThisGame}"/>
     </StackPanel>
 </UserControl>

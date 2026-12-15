@@ -3,20 +3,20 @@
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels" Foreground="#F5F3FC">
     <StackPanel>
         <WrapPanel Margin="0,0,0,18">
-            <Button Content="＋  Добавить игру" Style="{StaticResource Primary}" Command="{Binding AddGameCommand}" Margin="0,0,10,8"/>
+            <Button Content="{DynamicResource UiAddGame}" Style="{StaticResource Primary}" Command="{Binding AddGameCommand}" Margin="0,0,10,8"/>
             <Grid Width="225" Margin="0,0,10,8">
                 <TextBox x:Name="Search" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBlock Text="Поиск по названию" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0" Foreground="#A79EBB">
+                <TextBlock Text="{DynamicResource UiSearchByTitle}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0" Foreground="#A79EBB">
                     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=Search}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                 </TextBlock>
             </Grid>
             <ComboBox ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" Margin="0,0,10,8" MaxWidth="225"/>
-            <ComboBox ItemsSource="{Binding AvailableGenres}" SelectedItem="{Binding GenreFilter}" Margin="0,0,10,8" MaxWidth="225" ToolTip="Жанр"/>
+            <ComboBox ItemsSource="{Binding AvailableGenres}" SelectedItem="{Binding GenreFilter}" Margin="0,0,10,8" MaxWidth="225" ToolTip="{DynamicResource UiGenre}"/>
             <ComboBox ItemsSource="{Binding Orders}" SelectedItem="{Binding Order}" Margin="0,0,10,8"/>
-            <Button Content="Случайная игра" ToolTip="Среди игр, подходящих под текущий фильтр и поиск" Command="{Binding RandomGameCommand}" Margin="0,0,10,8"/>
-            <Button Content="↻  Обновить" Command="{Binding ScanCommand}" Margin="0,0,0,8"/>
+            <Button Content="{DynamicResource UiRandomGame}" ToolTip="{DynamicResource UiChooseFromMatchingGames}" Command="{Binding RandomGameCommand}" Margin="0,0,10,8"/>
+            <Button Content="{DynamicResource UiRefresh}" Command="{Binding ScanCommand}" Margin="0,0,0,8"/>
             <TextBlock Text="{Binding ScanMessage}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,8"/>
         </WrapPanel>
-        <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding Library}" ItemTemplate="{StaticResource Card}" Tag="Игр не найдено. Проверьте фильтр или добавьте игру."/>
+        <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding Library}" ItemTemplate="{StaticResource Card}" Tag="{DynamicResource UiNoGamesFoundCheckTheFilters}"/>
     </StackPanel>
 </UserControl>

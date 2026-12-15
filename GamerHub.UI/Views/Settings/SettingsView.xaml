@@ -16,75 +16,79 @@
     <StackPanel>
         <Border Style="{StaticResource Section}">
             <StackPanel>
-                <TextBlock Text="Где искать игры" Style="{StaticResource Title}"/>
+                <TextBlock Text="{DynamicResource UiWhereToFindGames}" Style="{StaticResource Title}"/>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Выбрать папку" Click="Browse" Margin="8,0,0,0"/>
-                    <TextBox x:Name="Folder" ToolTip="Папка с играми"/>
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource UiBrowse}" Click="Browse" Margin="8,0,0,0"/>
+                    <TextBox x:Name="Folder" ToolTip="{DynamicResource UiGamesFolder}"/>
                 </DockPanel>
-                <CheckBox x:Name="Steam" Content="Также искать игры, установленные через Steam"/>
-                <TextBlock Text="У каждой игры должна быть своя подпапка. Жанры подбираются автоматически по названию в Steam." Style="{StaticResource Help}"/>
+                <CheckBox x:Name="Steam" Content="{DynamicResource UiAlsoLookForGamesInstalledThrough}"/>
+                <TextBlock Text="{DynamicResource UiForGamesInDGamesHades}" Style="{StaticResource Help}"/>
             </StackPanel>
         </Border>
         <Border Style="{StaticResource Section}">
             <StackPanel>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" x:Name="ReplaceKey" Content="Сменить ключ" Click="ShowAccess" Padding="12,6"/>
-                    <TextBlock Text="Обложки" Style="{StaticResource Title}"/>
+                    <Button DockPanel.Dock="Right" x:Name="ReplaceKey" Content="{DynamicResource UiChangeKey}" Click="ShowAccess" Padding="12,6"/>
+                    <TextBlock Text="{DynamicResource UiCovers}" Style="{StaticResource Title}"/>
                 </DockPanel>
                 <TextBlock x:Name="Connection" TextWrapping="Wrap"/>
                 <StackPanel x:Name="AccessForm">
-                    <TextBlock Text="Войдите на сайт SteamGridDB, создайте ключ доступа и вставьте его сюда. Он нужен для загрузки обложек и подсказок. Можно пользоваться своими картинками без подключения."
+                    <TextBlock Text="{DynamicResource UiSignInToSteamGridDBCreateAn}"
                                Style="{StaticResource Help}" Margin="0,8,0,12"/>
                     <DockPanel>
-                        <Button Content="Получить ключ ↗" Click="GetKey" Margin="0,0,8,0"/>
-                        <Button DockPanel.Dock="Right" Content="Подключить" x:Name="ApplyKey" Click="Connect" Margin="8,0,0,0"/>
+                        <Button Content="{DynamicResource UiGetAKey}" Click="GetKey" Margin="0,0,8,0"/>
+                        <Button DockPanel.Dock="Right" Content="{DynamicResource UiConnect}" x:Name="ApplyKey" Click="Connect" Margin="8,0,0,0"/>
                         <PasswordBox x:Name="Access" MaxLength="200" VerticalContentAlignment="Center" Background="#211D30" Foreground="White"
-                                     CaretBrush="White" BorderBrush="#413951" Padding="10,6" ToolTip="Вставьте ключ SteamGridDB"/>
+                                     CaretBrush="White" BorderBrush="#413951" Padding="10,6" ToolTip="{DynamicResource UiPasteYourSteamGridDBKey}"/>
                     </DockPanel>
                     <TextBlock x:Name="KeyHint" Foreground="#FFCB89" TextWrapping="Wrap"/>
                 </StackPanel>
-                <CheckBox x:Name="Covers" Content="Автоматически загружать обложки по названию игры" Margin="0,12,0,0"/>
+                <CheckBox x:Name="Covers" Content="{DynamicResource UiAutomaticallyDownloadCoversByGameTitle}" Margin="0,12,0,0"/>
             </StackPanel>
         </Border>
         <Border Style="{StaticResource Section}">
             <StackPanel>
-                <TextBlock Text="Снимки экрана" Style="{StaticResource Title}"/>
-                <CheckBox x:Name="Capture" Content="Делать снимки по клавише во время игры" Margin="0,0,0,10"/>
+                <TextBlock Text="{DynamicResource UiScreenshots}" Style="{StaticResource Title}"/>
+                <CheckBox x:Name="Capture" Content="{DynamicResource UiEnableTheScreenshotShortcutWhilePlaying}" Margin="0,0,0,10"/>
                 <WrapPanel Margin="0,2,0,10">
-                    <TextBox x:Name="Shortcut" Width="175" IsReadOnly="True" TextAlignment="Center"
+                    <TextBox x:Name="Shortcut" Margin="0,0,12,0" Width="175" IsReadOnly="True" TextAlignment="Center"
                              PreviewKeyDown="RecordKey" GotKeyboardFocus="BeginRecording" LostKeyboardFocus="EndRecording"/>
-                    <Button Content="Вернуть F8" Click="ResetShortcut" Margin="8,0"/>
-                    <TextBlock Text="Нажмите на поле, затем на нужную клавишу или сочетание." Style="{StaticResource Help}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{DynamicResource UiClickTheFieldThenPressA}" Style="{StaticResource Help}" VerticalAlignment="Center"/>
                 </WrapPanel>
-                <TextBlock Text="В снимок попадут игра и другие окна на том же мониторе. В полноэкранном режиме захват может быть недоступен." Style="{StaticResource Help}"/>
+                <TextBlock Text="{DynamicResource UiCapturesTheGameAndOtherWindows}" Style="{StaticResource Help}"/>
                 <DockPanel Margin="0,12,0,0">
-                    <Button DockPanel.Dock="Right" Content="Открыть снимки" Command="{Binding OpenScreenshotsCommand}" Margin="12,0,0,0"/>
-                    <TextBlock Text="{Binding ScreenshotsFolder}" ToolTip="{Binding ScreenshotsFolder}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource UiOpenFolder}" Command="{Binding OpenScreenshotsCommand}" Margin="12,0,0,0"/>
+                    <Button Content="{DynamicResource UiBrowse}" Click="BrowseShots" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+                    <TextBox x:Name="ShotPath" IsReadOnly="True" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+
                 </DockPanel>
             </StackPanel>
         </Border>
         <Border Style="{StaticResource Section}">
             <StackPanel>
-                <TextBlock Text="Работа в фоне" Style="{StaticResource Title}"/>
-                <CheckBox x:Name="Tray" Content="Продолжать учитывать игровое время после закрытия окна" Margin="0,2,0,4"/>
-                <TextBlock Style="{StaticResource Help}" Margin="20,0,0,3" Text="Чтобы снова открыть GameJournal, дважды нажмите на значок рядом с часами Windows."/>
-                <CheckBox x:Name="Startup" Content="Запускать GameJournal в фоне при входе в Windows"/>
-                <CheckBox x:Name="Rate" Content="Предлагать оценить сеанс после игры" Margin="0,0,0,2"/>
+                <TextBlock Text="{DynamicResource UiLanguage}" Style="{StaticResource Title}"/>
+                <ComboBox x:Name="UiLanguage" HorizontalAlignment="Left" Width="200" Margin="0,0,0,16">
+                    <ComboBoxItem Content="Русский"/><ComboBoxItem Content="English"/>
+                </ComboBox>
+                <TextBlock Text="{DynamicResource UiBackgroundActivity}" Style="{StaticResource Title}"/>
+                <CheckBox x:Name="Tray" Content="{DynamicResource UiKeepRunningInTheBackgroundWhen}" Margin="0,2,0,4"/>
+                <CheckBox x:Name="Startup" Content="{DynamicResource UiStartGameJournalInTheBackgroundWhen}"/>
+                <CheckBox x:Name="Rate" Content="{DynamicResource UiAskMeToRateEachSession}" Margin="0,0,0,2"/>
             </StackPanel>
         </Border>
         <Border Style="{StaticResource Section}">
             <StackPanel>
-                <TextBlock Text="Данные приложения" Style="{StaticResource Title}"/>
-                <TextBlock Text="Здесь хранятся библиотека, история сеансов, тир-листы, обложки и настройки." Style="{StaticResource Help}"/>
+                <TextBlock Text="{DynamicResource UiApplicationData}" Style="{StaticResource Title}"/>
+                <TextBlock Text="{DynamicResource UiYourLibrarySessionHistoryTierLists}" Style="{StaticResource Help}"/>
                 <DockPanel Margin="0,10,0,0">
-                    <Button DockPanel.Dock="Right" Content="Открыть папку данных" Command="{Binding OpenFolderCommand}" Margin="12,0,0,0"/>
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource UiOpenDataFolder}" Command="{Binding OpenFolderCommand}" Margin="12,0,0,0"/>
                     <TextBlock Text="{Binding DataFolder}" ToolTip="{Binding DataFolder}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
                 </DockPanel>
             </StackPanel>
         </Border>
         <DockPanel Margin="0,4,0,6">
-            <Button Content="Выйти из приложения" DockPanel.Dock="Right" Click="ExitApp"/>
-            <Button Style="{StaticResource Primary}" Content="Сохранить настройки" Click="Save" Margin="0,0,12,0"/>
+            <Button Content="{DynamicResource UiQuitGameJournal}" DockPanel.Dock="Right" Click="ExitApp"/>
+            <Button Style="{StaticResource Primary}" Content="{DynamicResource UiSaveSettings}" Click="Save" Margin="0,0,12,0"/>
             <TextBlock x:Name="Feedback" VerticalAlignment="Center" Foreground="#98E9C0" TextWrapping="Wrap"/>
         </DockPanel>
     </StackPanel>

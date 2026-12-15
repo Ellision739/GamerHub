@@ -75,6 +75,16 @@ public partial class TiersView : UserControl
     private void AutoScroll()
     {
         if (_viewer == null || _source == null) return;
+        var point = Mouse.GetPosition(Pool);
+        if (point.X >= 0 && point.X < Pool.ActualWidth && point.Y >= 0 && point.Y < Pool.ActualHeight)
+        {
+            if (point.Y < 28 || point.Y > Pool.ActualHeight - 28)
+            {
+                Pool.ScrollToVerticalOffset(Pool.VerticalOffset + (point.Y < 28 ? -12 : 12));
+                Position(Mouse.GetPosition(this));
+            }
+            return;
+        }
         var y = Mouse.GetPosition(_viewer).Y;
         var delta = y < 46 ? -14 : y > _viewer.ActualHeight - 46 ? 14 : 0;
         if (delta == 0) return;

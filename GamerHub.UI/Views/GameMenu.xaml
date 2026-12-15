@@ -2,7 +2,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels">
     <Grid>
-        <Button x:Name="More" Content="•••" Width="32" Height="28" Click="Toggle" Background="#E51A122D" Padding="7,5" ToolTip="Действия с игрой" AutomationProperties.Name="Действия с игрой"/>
+        <Button x:Name="More" Content="•••" Width="32" Height="28" Click="Toggle" Background="#E51A122D" Padding="7,5" ToolTip="{DynamicResource UiGameActions}" AutomationProperties.Name="{DynamicResource UiGameActions}"/>
         <Popup x:Name="Actions" PlacementTarget="{Binding ElementName=More}" StaysOpen="False" AllowsTransparency="True" Placement="Bottom" VerticalOffset="5">
             <Border Background="#1E192D" CornerRadius="12" BorderBrush="#59476F" BorderThickness="1" Padding="6" Width="260">
                 <Border.Resources>
@@ -13,14 +13,14 @@
                 </Border.Resources>
                 <StackPanel>
                     <StackPanel x:Name="MenuPanel">
-                        <Button Content="Выбрать обложку SteamGridDB" Click="Cover"/>
-                        <Button Content="Изменить статус     ›" Click="Statuses"/>
+                        <Button Content="{DynamicResource UiChooseCover}" Click="Cover"/>
+                        <Button Content="{DynamicResource UiChangeStatus}" Click="Statuses"/>
                         <Button Content="{Binding InstallAction}" Click="Install"/>
-                        <Button Content="Изменить карточку" Click="Edit"/>
-                        <Button Content="{Binding HideLabel}" Click="HideGame"/>
+                        <Button Content="{DynamicResource UiEditGame}" Click="Edit"/>
+                        <Button Content="{DynamicResource UiRestoreToLibrary}" Visibility="{Binding Data.Hidden, Converter={StaticResource BooleanToVisibilityConverter}}" Click="HideGame"/>
                     </StackPanel>
                     <StackPanel x:Name="StatusPanel" Visibility="Collapsed">
-                        <Button Content="‹  Назад" Click="Back"/>
+                        <Button Content="{DynamicResource UiBack}" Click="Back"/>
                         <ItemsControl ItemsSource="{x:Static vm:GameCard.Statuses}">
                             <ItemsControl.ItemTemplate><DataTemplate>
                                 <Button Click="ChangeStatus" Content="{Binding}"/>

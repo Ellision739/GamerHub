@@ -39,7 +39,7 @@ public static class DependencyInjection
 
         var root = System.IO.Path.GetDirectoryName(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString).DataSource)!;
         services.AddSingleton(sp => Preferences.Load(sp.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>(), root));
-        services.AddSingleton(sp => new JournalStore(sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), root));
+        services.AddSingleton(sp => new JournalStore(sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), root, sp.GetRequiredService<Preferences>()));
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
 

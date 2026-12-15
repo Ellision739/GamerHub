@@ -11,6 +11,7 @@ public sealed record TierList
     public override string ToString() => Name;
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+    public string? CoverPath { get; set; }
     public Dictionary<Guid, string> Ranks { get; set; } = [];
     // The original letters are also the stable IDs in pre-editor lists.
     public List<TierBand> Bands { get; set; } =

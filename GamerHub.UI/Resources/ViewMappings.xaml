@@ -180,6 +180,11 @@
             <TextBlock Text="{Binding Initials}" FontSize="54" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#DDFFFFFF"/>
             <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
             <Border CornerRadius="6" Background="#E6161125" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="9" Padding="9,5">
+                <Border.Style><Style TargetType="Border"><Style.Triggers>
+                    <DataTrigger Binding="{Binding DataContext.SelectedSection, RelativeSource={RelativeSource AncestorType=Window}}" Value="Details">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                    </DataTrigger>
+                </Style.Triggers></Style></Border.Style>
                 <TextBlock Text="{Binding Status}" FontSize="11" Foreground="#E1CDFF"/>
             </Border>
         </Grid>

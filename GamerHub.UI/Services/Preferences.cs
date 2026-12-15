@@ -7,6 +7,8 @@ namespace GamerHub.UI.Services;
 
 public sealed class Preferences
 {
+    public string Language { get; set; } = "ru";
+    public string ScreenshotPath { get; set; } = "";
     public string Folder { get; set; } = "";
     public bool Steam { get; set; } = true;
     public bool Tray { get; set; } = true;

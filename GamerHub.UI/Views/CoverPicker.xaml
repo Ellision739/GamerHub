@@ -1,17 +1,17 @@
 <Window x:Class="GamerHub.UI.Views.CoverPicker" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels"
-    Title="Обложки SteamGridDB" Background="#110F1A" Foreground="#F6F4FE" Width="948" Height="774"
+    Title="{DynamicResource UiChooseCoverAlt}" Background="#110F1A" Foreground="#F6F4FE" Width="948" Height="774"
     MinWidth="610" MinHeight="460" FontSize="14" WindowStartupLocation="CenterOwner">
     <DockPanel Background="#110F1A" LastChildFill="True">
         <Border DockPanel.Dock="Top" Height="22"/>
         <StackPanel DockPanel.Dock="Top" Margin="24,0">
-            <TextBlock Text="Выбрать обложку" FontSize="25" FontWeight="Bold"/>
+            <TextBlock Text="{DynamicResource UiChooseCover}" FontSize="25" FontWeight="Bold"/>
             <TextBlock Text="SteamGridDB   /   600 × 900" Margin="0,6,0,18" Foreground="#BDA0FC"/>
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <TextBox x:Name="Query" MaxLength="120" KeyDown="SearchOnEnter"/>
-                <Button Grid.Column="1" Content="Найти" Click="Search" Margin="10,0,18,0"/>
+                <Button Grid.Column="1" Content="{DynamicResource UiFind}" Click="Search" Margin="10,0,18,0"/>
                 <ComboBox Grid.Column="2" x:Name="Matches" SelectionChanged="ChooseGame"/>
             </Grid>
             <DockPanel Margin="0,14">
@@ -24,9 +24,9 @@
             </DockPanel>
         </StackPanel>
         <DockPanel DockPanel.Dock="Bottom" Margin="24,14,24,24">
-            <Button DockPanel.Dock="Right" x:Name="Apply" Content="Применить" Style="{StaticResource Primary}" IsEnabled="False" Click="Save"/>
-            <Button DockPanel.Dock="Right" Content="Отмена" Margin="0,0,10,0" IsCancel="True"/>
-            <TextBlock Text="Выберите вариант для сохранения." VerticalAlignment="Center" Style="{StaticResource Muted}"/>
+            <Button DockPanel.Dock="Right" x:Name="Apply" Content="{DynamicResource UiApply}" Style="{StaticResource Primary}" IsEnabled="False" Click="Save"/>
+            <Button DockPanel.Dock="Right" Content="{DynamicResource UiCancel}" Margin="0,0,10,0" IsCancel="True"/>
+            <TextBlock Text="{DynamicResource UiSelectACoverToSave}" VerticalAlignment="Center" Style="{StaticResource Muted}"/>
         </DockPanel>
         <ListBox Margin="24,0,12,0" x:Name="Choices" SelectionChanged="ChooseImage" Background="Transparent" BorderThickness="0"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
