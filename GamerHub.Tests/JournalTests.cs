@@ -146,7 +146,9 @@ public sealed class JournalTests : IDisposable
         Assert.Equal("Great", Assert.Single(vm.History).Entry.Comment);
         vm.Filter = "♥ Избранное";
         Assert.Single(vm.Library);
-        vm.HideCommand.Execute(saved);
+        game.Hidden = true;
+        store.SaveGame(game);
+        vm.Reload();
         Assert.Empty(vm.Library);
         Assert.Empty(vm.VisibleHistory);
         vm.Filter = "Скрытые";
@@ -194,11 +196,12 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
-    public void HomeStatusExpandsAndCollapsesWithoutChangingLibrary()
+    public void HomeStartsInProgressAndKeepsSelectedStatus()
     {
         var store = _services.GetRequiredService<JournalStore>();
         store.SaveGame(new Game { Title = "Control", ExecutablePath = "control.exe" });
         var vm = _services.GetRequiredService<MainViewModel>();
+        Assert.Equal("Прохожу", vm.HomeStatus);
         vm.Filter = "♥ Избранное";
         var category = vm.Categories.Single(c => c.Label == vm.Games.Single().Status);
         vm.BrowseCategoryCommand.Execute(category);
@@ -206,7 +209,7 @@ public sealed class JournalTests : IDisposable
         Assert.Equal(AppSection.Home, vm.SelectedSection);
         Assert.Equal("♥ Избранное", vm.Filter);
         vm.BrowseCategoryCommand.Execute(category);
-        Assert.Null(vm.HomeStatus);
+        Assert.Equal(category.Label, vm.HomeStatus);
     }
 
     [Fact]
@@ -584,6 +587,92 @@ public sealed class JournalTests : IDisposable
         Assert.True(vm.Library.Single().IsFavorite);
         vm.RandomGameCommand.Execute(null);
         Assert.Equal(story.Id, vm.Selected!.Id);
+    }
+
+    [Fact]
+    public void AlbumUpgradeKeepsFilesAndCustomDestinationIsRespected()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var app = new Game { Title = "Telegram Desktop", ExecutablePath = "app.exe" };
+        store.SaveGame(app);
+        var legacy = Directory.CreateDirectory(Path.Combine(store.ScreenshotsRoot, app.Id.ToString("N")));
+        var original = Path.Combine(legacy.FullName, "old.png");
+        File.WriteAllText(original, "photo");
+        store.AddPhoto(app.Id, original);
+        store.UpgradeAlbumNames();
+        store.UpgradeAlbumNames();
+        var shot = Assert.Single(Assert.Single(store.Read()).Screenshots);
+        Assert.Equal("photo", File.ReadAllText(shot.FilePath));
+        Assert.Equal("Telegram Desktop", Path.GetFileName(store.ImageFolder(app.Id)));
+        var prefs = _services.GetRequiredService<Preferences>();
+        prefs.ScreenshotPath = Path.Combine(_root.FullName, "Shots");
+        prefs.Save(store.Root);
+        Assert.Equal(Path.Combine(prefs.ScreenshotPath, app.Title), store.ImageFolder(app.Id));
+        Assert.Equal(prefs.ScreenshotPath, Preferences.Load(new ConfigurationBuilder().Build(), store.Root).ScreenshotPath);
+        Assert.True(File.Exists(shot.FilePath));
+        var folder = store.CreateAlbum("Telegram Desktop");
+        Assert.NotEqual(store.ImageFolder(app.Id), store.ImageFolder(folder));
+    }
+
+    [Fact]
+    public void ReviewSurvivesNavigationAndDoesNotOverwriteFavorite()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Story", ExecutablePath = "story.exe" };
+        store.SaveGame(game);
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.OpenCommand.Execute(vm.Games.Single());
+        vm.Note = "Next stop";
+        vm.FavoriteCommand.Execute(vm.Selected);
+        vm.SelectedSection = AppSection.Library;
+        var saved = Assert.Single(store.Read());
+        Assert.True(saved.IsFavorite);
+        Assert.Equal("Next stop", saved.Review);
+    }
+
+    [Fact]
+    public async Task PeriodClipsOvernightSessionAndSharesTimeAcrossGenres()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Story", ExecutablePath = "story.exe", Genre = "RPG" };
+        store.SaveGame(game);
+        store.AppendGenres(game.Id, game.Title, "RPG, Приключения");
+        var midnight = DateTime.Today.ToUniversalTime();
+        await _repository.SaveSessionAsync(Guid.NewGuid(), game.Id, midnight.AddMinutes(-20), midnight.AddMinutes(10));
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.Period = 1;
+        Assert.Equal(600, vm.WeeklyTrend.Sum(item => item.Seconds));
+        Assert.Equal(2, vm.GenreShares.Length);
+        Assert.Equal(600, vm.GenreShares.Sum(item => item.Seconds));
+        vm.GenreFilter = "Приключения";
+        Assert.Single(vm.Library);
+        for (int i = 2; i < vm.Periods.Length; i++)
+        {
+            vm.Period = i;
+            Assert.Equal(1800, vm.WeeklyTrend.Sum(item => item.Seconds));
+        }
+    }
+
+    [Fact]
+    public void EnglishFiltersAndTierCoverSurviveRefresh()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        store.SaveGame(new Game { Title = "Story", ExecutablePath = "story.exe", Genre = "Приключения" });
+        var vm = _services.GetRequiredService<MainViewModel>();
+        try
+        {
+            vm.Settings.Language = "en";
+            vm.ApplyLanguage();
+            vm.Reload();
+            vm.GenreFilter = "Adventure";
+            vm.Filter = "Not started";
+            Assert.Single(vm.Library);
+            Assert.Equal("Home", vm.Title);
+            var file = new TierStore(store.Root);
+            file.Save([new TierList { CoverPath = "poster.png" }]);
+            Assert.Equal("poster.png", file.Read().Single().CoverPath);
+        }
+        finally { GamerHub.UI.Locale.Apply("ru"); }
     }
 
     public void Dispose()

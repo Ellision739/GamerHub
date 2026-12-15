@@ -27,7 +27,7 @@ public partial class MainViewModel
         }
     }
 
-    [ObservableProperty] private string? _homeStatus;
+    [ObservableProperty] private string? _homeStatus = GameCard.Statuses[1];
     public IEnumerable<GameCard> StatusGames => Games.Where(game => game.Status == HomeStatus);
     partial void OnHomeStatusChanged(string? value)
     {
@@ -36,7 +36,7 @@ public partial class MainViewModel
     }
 
     [RelayCommand]
-    private void BrowseCategory(StatusFolder? category) => HomeStatus = category?.Label == HomeStatus ? null : category?.Label;
+    private void BrowseCategory(StatusFolder? category) => HomeStatus = category?.Label ?? GameCard.Statuses[1];
 
     public void ChangeStatus(GameCard card, string label) => Try(() =>
     {
@@ -49,7 +49,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void ToggleInstallation(GameCard card) => Try(() =>
     {
-        if (Running == card.Id) throw new InvalidOperationException("Сначала выйдите из игры.");
+        if (Running == card.Id) throw new InvalidOperationException(T("Сначала выйдите из игры.", "Exit the game first."));
         _store.MarkRemoved(card.Id, !card.Data.MarkedRemoved);
         _tracker.Refresh();
         Reload();

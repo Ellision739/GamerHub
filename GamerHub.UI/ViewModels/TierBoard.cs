@@ -21,7 +21,7 @@ public record TierRow(TierBand Band, GameCard[] Cards)
 
 public record BoardPreview(TierList List, GameCard[] Posters, int Count)
 {
-    public string Summary => $"Игр в тирах · {Count}     Тиров · {List.Bands.Count}";
+    public string Summary => (Locale.English ? $"Ranked games · {Count}" : $"Игр в тирах · {Count}");
     public override string ToString() => List.Name;
 }
 
@@ -46,16 +46,16 @@ public partial class MainViewModel
         var safe = string.Join("_", list.Name.Split(System.IO.Path.GetInvalidFileNameChars())).TrimEnd('.', ' ');
         var picker = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Сохранить тир-лист как картинку", FileName = safe + ".png",
-            Filter = "Изображение PNG|*.png", DefaultExt = ".png", AddExtension = true
+            Title = T("Сохранить тир-лист как картинку", "Save tier list as an image"), FileName = safe + ".png",
+            Filter = T("Изображение PNG|*.png", "PNG image|*.png"), DefaultExt = ".png", AddExtension = true
         };
         if (picker.ShowDialog(System.Windows.Application.Current.MainWindow) == true)
             TierPoster.Save(picker.FileName, Rows.ToArray());
     });
 
     partial void OnListsChanged(List<TierList> value) => OnPropertyChanged(nameof(Boards));
-    public string PickHint => Picked == null ? "Перетащите игру в тир или выберите её и нажмите на название тира."
-        : $"Выбрано — {Picked.Title}. Нажмите на название тира.";
+    public string PickHint => Picked == null ? T("Перетащите игру в тир или выберите её и нажмите на название тира.", "Drag a game to a tier or select a game and click the tier name.")
+        : (Locale.English ? $"Selected — {Picked.Title}. Click a tier name." : $"Выбрано — {Picked.Title}. Нажмите на название тира.");
     public bool ExtraSelected => ActiveList?.Extras.Any(e => e.Id == Picked?.Id) == true;
     private IEnumerable<GameCard> BoardGames => GamesFor(ActiveList);
     private IEnumerable<GameCard> GamesFor(TierList? list) => Games.Concat((list?.Extras ?? []).Select(e =>
@@ -104,10 +104,10 @@ public partial class MainViewModel
         if (name.Length == 0)
         {
             var next = Lists.Count + 1;
-            do { name = $"Тир-лист {next++}"; } while (Lists.Any(l => l.Name.Equals(name, StringComparison.OrdinalIgnoreCase)));
+            do { name = (Locale.English ? $"Tier list {next++}" : $"Тир-лист {next++}"); } while (Lists.Any(l => l.Name.Equals(name, StringComparison.OrdinalIgnoreCase)));
         }
         if (Lists.Any(l => string.Equals(l.Name, name, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidOperationException("Введите другое название списка.");
+            throw new InvalidOperationException(T("Введите другое название списка.", "Choose another list name."));
         var list = new TierList { Name = name };
         List<TierList> updated = [.. Lists, list];
         TierFile.Save(updated);
@@ -119,7 +119,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void RemoveList() => Try(() =>
     {
-        if (ActiveList is not { } list || MessageBox.Show($"Удалить тир-лист «{list.Name}»?", "GameJournal",
+        if (ActiveList is not { } list || MessageBox.Show((Locale.English ? $"Delete tier list “{list.Name}”?" : $"Удалить тир-лист «{list.Name}»?"), "GameJournal",
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         var updated = Lists.Where(l => l != list).ToList();
         TierFile.Save(updated);
@@ -151,8 +151,23 @@ public partial class MainViewModel
         list.Order = updated.Order;
         list.Bands = updated.Bands;
         list.Extras = updated.Extras;
+        list.CoverPath = updated.CoverPath;
         RefreshBoard();
     }
+
+    [RelayCommand] private void BoardCover() => Try(() =>
+    {
+        if (ActiveList is not { } list) return;
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = Dialogs.Images };
+        if (dialog.ShowDialog() != true) return;
+        var image = new System.Windows.Media.Imaging.BitmapImage();
+        image.BeginInit();
+        image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+        image.DecodePixelWidth = 1000;
+        image.UriSource = new Uri(dialog.FileName);
+        image.EndInit();
+        CommitBoard(list with { CoverPath = PosterImage.Save(image, DataFolder) });
+    });
 
     [RelayCommand] private void EditBand(TierBand? band)
     {
@@ -168,7 +183,7 @@ public partial class MainViewModel
 
     [RelayCommand] private void RemoveBand(TierBand band) => Try(() =>
     {
-        if (ActiveList is not { } list || MessageBox.Show($"Удалить тир «{band.Name}»? Игры вернутся в раздел «Без тира».",
+        if (ActiveList is not { } list || MessageBox.Show((Locale.English ? $"Delete tier “{band.Name}”? Its games will return to Unranked." : $"Удалить тир «{band.Name}»? Игры вернутся в раздел «Без тира»."),
             "GameJournal", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         CommitBoard(list.WithoutBand(band.Key));
     });
@@ -191,7 +206,7 @@ public partial class MainViewModel
         Dialogs.RenameList(list.Name, name =>
         {
             if (name.Length == 0 || Lists.Any(l => l.Id != list.Id && l.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException("Введите другое название списка.");
+                throw new InvalidOperationException(T("Введите другое название списка.", "Choose another list name."));
             var renamed = list with { Name = name };
             var updated = Lists.Select(l => l.Id == list.Id ? renamed : l).ToList();
             TierFile.Save(updated);
@@ -224,7 +239,7 @@ public partial class MainViewModel
     [RelayCommand] private void RemoveExtra() => Try(() =>
     {
         if (!ExtraSelected || ActiveList is not { } list || Picked is not { } game ||
-            MessageBox.Show($"Убрать «{game.Title}» из этого списка?", "GameJournal", MessageBoxButton.YesNo,
+            MessageBox.Show((Locale.English ? $"Remove “{game.Title}” from this list?" : $"Убрать «{game.Title}» из этого списка?"), "GameJournal", MessageBoxButton.YesNo,
                 MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         var ranks = new Dictionary<Guid, string>(list.Ranks);
         ranks.Remove(game.Id);

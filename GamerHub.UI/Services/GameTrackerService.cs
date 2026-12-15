@@ -36,7 +36,7 @@ public sealed class GameTrackerService(
             {
                 if (scan is { IsCompleted: true })
                 {
-                    ScanStatus?.Invoke(await scan ? "" : "Ошибка сканирования");
+                    ScanStatus?.Invoke(await scan ? "" : T("Ошибка сканирования", "Scan failed"));
                     scan = null;
                     Interlocked.Exchange(ref _libraryChanged, 1);
                 }
@@ -47,7 +47,7 @@ public sealed class GameTrackerService(
                 }
                 if (scan is null && (Interlocked.Exchange(ref _rescan, 0) != 0 || DateTime.UtcNow >= nextScan))
                 {
-                    ScanStatus?.Invoke("Идёт поиск игр…");
+                    ScanStatus?.Invoke(T("Идёт поиск игр…", "Looking for games…"));
                     scan = Task.Run(() => ScanAsync(lifetime.Token));
                     nextScan = DateTime.UtcNow.AddHours(1);
                 }

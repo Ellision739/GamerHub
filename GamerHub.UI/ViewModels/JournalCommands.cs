@@ -20,10 +20,10 @@ public partial class MainViewModel
     private void Launch(GameCard? card) => Try(() =>
     {
         if (card == null || Running == card.Id) return;
-        if (card.Data.MarkedRemoved) throw new InvalidOperationException("Игра помечена как удалённая. Измените отметку в меню игры.");
+        if (card.Data.MarkedRemoved) throw new InvalidOperationException(T("Игра помечена как удалённая. Измените отметку в меню игры.", "Marked as uninstalled. Change this in the game menu."));
         var path = card.LaunchFile;
         if (!File.Exists(path) || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Файл игры не найден. Укажите EXE в карточке игры.");
+            throw new InvalidOperationException(T("Файл игры не найден. Укажите EXE в карточке игры.", "Game file not found. Select the executable in game details."));
         using var process = Process.Start(new ProcessStartInfo(path) { WorkingDirectory = Path.GetDirectoryName(path)!, UseShellExecute = false });
     });
 
@@ -41,6 +41,7 @@ public partial class MainViewModel
     private void Edit(GameCard? card) => Try(() =>
     {
         if (card == null) return;
+        if (!FlushNote()) return;
         Dialogs.EditGame(card, updated =>
         {
             _store.SaveGame(updated);
@@ -58,12 +59,36 @@ public partial class MainViewModel
     });
 
     [RelayCommand]
+    private async Task MoreGenres(GameCard card)
+    {
+        try
+        {
+            var tags = await _genres.FindAsync(card.Title, default);
+            if (tags == null) throw new InvalidOperationException(T("Жанры не найдены. Проверьте название игры и подключение.", "No genres found. Check the game title and your connection."));
+            _store.AppendGenres(card.Id, card.Title, tags);
+            Reload();
+        }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "GameJournal"); }
+    }
+
+    [RelayCommand]
+    private async Task SteamPage(GameCard card)
+    {
+        var url = "https://store.steampowered.com/search/?term=" + Uri.EscapeDataString(card.Title);
+        if (await _genres.AppIdAsync(card.Title, default) is int id)
+            url = $"https://store.steampowered.com/app/{id}/";
+        Try(() => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }));
+    }
+
+    [RelayCommand]
     private void Hide(GameCard card) => Try(() =>
     {
-        if (Running == card.Id) throw new InvalidOperationException("Сначала выйдите из игры.");
-        card.Data.Hidden = !card.Data.Hidden;
+        if (Running == card.Id) throw new InvalidOperationException(T("Сначала выйдите из игры.", "Exit the game first."));
+        if (!card.Data.Hidden) return;
+        card.Data.Hidden = false;
+        GenreFilter = T("Все жанры", "All genres");
         _store.SaveGame(card.Data);
-        Filter = "Все игры";
+        Filter = T("Все игры", "All games");
         Query = "";
         _tracker.Refresh();
         Reload();
@@ -127,7 +152,7 @@ public partial class MainViewModel
             IEnumerable<string> files;
             if (folder)
             {
-                var dialog = new OpenFolderDialog { Title = "Папка снимков вместе с подпапками" };
+                var dialog = new OpenFolderDialog { Title = T("Папка снимков вместе с подпапками", "Screenshot folder including subfolders") };
                 if (dialog.ShowDialog() != true) return;
                 files = Services.JournalStore.FolderImages(dialog.FolderName);
             }
@@ -146,10 +171,10 @@ public partial class MainViewModel
                 Album = card.Id;
             }
             if (folder || report.Duplicates + report.Skipped > 0)
-                MessageBox.Show($"Добавлено — {report.Added}. Повторов — {report.Duplicates}. Пропущено — {report.Skipped}.", "Импорт снимков");
+                MessageBox.Show((Locale.English ? $"Added {report.Added}. Duplicates {report.Duplicates}. Skipped {report.Skipped}." : $"Добавлено — {report.Added}. Повторов — {report.Duplicates}. Пропущено — {report.Skipped}."), T("Импорт снимков", "Import screenshots"));
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, "Импорт снимков"); }
+        catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, T("Импорт снимков", "Import screenshots")); }
         finally
         {
             _importStop = null;
@@ -159,7 +184,7 @@ public partial class MainViewModel
     }
 
     public bool CoversConnected => _covers.Enabled;
-    public string ScreenshotsFolder => Path.Combine(DataFolder, "Screenshots");
+    public string ScreenshotsFolder => _store.ScreenshotsRoot;
 
     public async Task ConnectCoversAsync(string key, CancellationToken token)
     {

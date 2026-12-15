@@ -35,7 +35,9 @@
                 </Grid.RowDefinitions>
 
                 <!-- Логотип -->
-                <Grid Grid.Row="0" Margin="0,0,0,28">
+                <Button Grid.Row="0" Margin="0,0,0,28" Padding="0" Background="Transparent" ToolTip="{DynamicResource UiHome}"
+                        Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Home}">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
@@ -50,9 +52,10 @@
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="GameJournal" Foreground="#FFFFFF" FontWeight="Bold" FontSize="18"/>
-                        <TextBlock Text="ИГРОВОЙ ДНЕВНИК" Foreground="#A855F7" FontWeight="Bold" FontSize="10" Margin="0,2,0,0"/>
+                        <TextBlock Text="{DynamicResource UiGAMINGJOURNAL}" Foreground="#A855F7" FontWeight="Bold" FontSize="10" Margin="0,2,0,0"/>
                     </StackPanel>
                 </Grid>
+                </Button>
 
                 <!-- Навигация -->
                 <StackPanel Grid.Row="1">
@@ -74,7 +77,7 @@
                             <Path Data="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   Width="16" Height="16" Stretch="Uniform" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="ГЛАВНАЯ" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource UiHOME}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
@@ -96,7 +99,7 @@
                             <Path Data="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H9v2H7v-2H5v-2h2V9h2v2h2v2zm4.5 1c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm3-3c-.83 0-1.5-.67-1.5-1.5S17.67 9 18.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   Width="16" Height="16" Stretch="Uniform" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="БИБЛИОТЕКА" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource UiLIBRARY}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
@@ -118,7 +121,7 @@
                             <Path Data="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   Width="16" Height="16" Stretch="Uniform" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="ГАЛЕРЕЯ" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource UiGALLERY}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
@@ -137,7 +140,7 @@
                         </Button.Style>
                         <StackPanel Orientation="Horizontal">
                             <Path Width="16" Height="16" Margin="0,0,12,0" Stretch="Uniform" Data="M0 0h16v4H0zM0 6h12v4H0zM0 12h8v4H0z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                            <TextBlock Text="ТИР-ЛИСТЫ" FontSize="12" FontWeight="SemiBold"/>
+                            <TextBlock Text="{DynamicResource UiTIERLISTS}" FontSize="12" FontWeight="SemiBold"/>
                         </StackPanel>
                     </Button>
                     <Button Command="{Binding NavigateCommand}"
@@ -158,7 +161,7 @@
                             <Path Data="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zM16.2 13H19v6h-2.8z"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   Width="16" Height="16" Stretch="Uniform" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="СТАТИСТИКА" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource UiSTATISTICS}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
@@ -176,7 +179,7 @@
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                 <Ellipse Width="6" Height="6" Fill="#FF2D55" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="Сейчас в игре" Foreground="#8E8A9F" FontSize="11" FontWeight="SemiBold"/>
+                                <TextBlock Text="{DynamicResource UiNowPlaying}" Foreground="#8E8A9F" FontSize="11" FontWeight="SemiBold"/>
                             </StackPanel>
 
                             <TextBlock Text="{Binding ActiveGameTitle}"
@@ -218,7 +221,7 @@
                             <Path Data="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6-3.6z"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="Настройки" FontSize="13" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource UiSettings}" FontSize="13" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>

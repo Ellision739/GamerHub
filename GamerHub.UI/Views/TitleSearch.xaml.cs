@@ -32,19 +32,19 @@ public partial class TitleSearch : Window
         Closed += (_, _) => _pending?.Cancel();
     }
 
-    public TitleSearch(SteamGridDbService api) : this("Игра вне библиотеки")
+    public TitleSearch(SteamGridDbService api) : this(T("Игра вне библиотеки", "Game outside library"))
     {
         _api = api;
-        Prompt.Text = "Название игры";
-        Custom.Content = "＋  Добавить свою игру";
+        Prompt.Text = T("Название игры", "Game title");
+        Custom.Content = T("＋  Добавить свою игру", "＋  Add your own game");
     }
 
-    public TitleSearch(AlbumTarget[] targets, bool create) : this(create ? "Создать папку" : "Куда добавить снимки?")
+    public TitleSearch(AlbumTarget[] targets, bool create) : this(create ? T("Создать папку", "Create folder") : T("Куда добавить снимки?", "Where should screenshots go?"))
     {
         _targets = targets;
         _create = create;
-        Prompt.Text = create ? "Название игры или новой папки" : "Найти игру или папку";
-        Custom.Content = create ? "Создать папку" : "＋  Создать папку с этим названием";
+        Prompt.Text = create ? T("Название игры или новой папки", "Game or new folder name") : T("Найти игру или папку", "Find a game or folder");
+        Custom.Content = create ? T("Создать папку", "Create folder") : T("＋  Создать папку с этим названием", "＋  Create a folder with this name");
     }
 
     public static IEnumerable<AlbumTarget> Match(IEnumerable<AlbumTarget> items, string term) =>
@@ -64,11 +64,11 @@ public partial class TitleSearch : Window
         Options.ItemsSource = null;
         if (_api == null)
         {
-            var results = Match(_targets, term).Select(a => new Choice(a.Title, a.Standalone ? "Папка" : "Библиотека", a)).ToArray();
+            var results = Match(_targets, term).Select(a => new Choice(a.Title, a.Standalone ? T("Папка", "Folder") : T("Библиотека", "Library"), a)).ToArray();
             Options.ItemsSource = results;
             if (Options.HasItems) Options.ScrollIntoView(Options.Items[0]);
-            Hint.Text = results.Length == 0 ? "Совпадений нет. Можно создать отдельную папку." :
-                _create ? "Выберите игру для привязки или введите своё название." : "Выберите папку или игру из списка.";
+            Hint.Text = results.Length == 0 ? T("Совпадений нет. Можно создать отдельную папку.", "No matches. You can create a separate folder.") :
+                _create ? T("Выберите игру для привязки или введите своё название.", "Select a game to link or enter a new name.") : T("Выберите папку или игру из списка.", "Select a folder or game.");
             Custom.IsEnabled = term.Length > 0;
             return;
         }
@@ -79,19 +79,19 @@ public partial class TitleSearch : Window
         }
         using var request = new CancellationTokenSource();
         _pending = request;
-        Hint.Text = "Поиск в SteamGridDB…";
+        Hint.Text = T("Поиск в SteamGridDB…", "Searching SteamGridDB…");
         try
         {
             await Task.Delay(280, request.Token);
             var results = await _api.SearchAsync(term, request.Token);
             request.Token.ThrowIfCancellationRequested();
             Options.ItemsSource = results.Select(g => new Choice(g.Name, "SteamGridDB", RemoteId: g.Id)).ToArray();
-            Hint.Text = results.Length == 0 ? "Нет совпадений. Попробуйте другое название." : "";
+            Hint.Text = results.Length == 0 ? T("Нет совпадений. Попробуйте другое название.", "No matches. Try another title.") : "";
             if (Options.HasItems) Options.ScrollIntoView(Options.Items[0]);
         }
         catch (Exception) when (request.IsCancellationRequested) { }
-        catch (Exception) { Hint.Text = _api.Enabled ? "Поиск недоступен. Повторите попытку или добавьте свою игру."
-            : "Подключите SteamGridDB в настройках или добавьте свою игру."; }
+        catch (Exception) { Hint.Text = _api.Enabled ? T("Поиск недоступен. Повторите попытку или добавьте свою игру.", "Search unavailable. Try again or add your own game.")
+            : T("Подключите SteamGridDB в настройках или добавьте свою игру.", "Connect SteamGridDB in Settings or add your own game."); }
         finally { if (_pending == request) _pending = null; }
     }
 
@@ -159,7 +159,7 @@ public partial class TitleSearch : Window
         using var request = new CancellationTokenSource();
         _pending = request;
         Options.IsEnabled = Query.IsEnabled = Custom.IsEnabled = false;
-        Hint.Text = "Загружаем обложку…";
+        Hint.Text = T("Загружаем обложку…", "Loading cover…");
         string? path = null;
         try
         {

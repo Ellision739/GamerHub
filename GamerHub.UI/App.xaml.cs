@@ -6,11 +6,28 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Windows;
+using System.Windows.Interop;
+using System.Runtime.InteropServices;
 
 namespace GamerHub.UI;
 
 public partial class App : System.Windows.Application
 {
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr handle, int attribute, ref int value, int size);
+
+    public App()
+    {
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) =>
+        {
+            if (SystemParameters.HighContrast || sender is not Window window) return;
+            var handle = new WindowInteropHelper(window).Handle;
+            int dark = 1, caption = 0x1C1013;
+            DwmSetWindowAttribute(handle, 20, ref dark, sizeof(int));
+            DwmSetWindowAttribute(handle, 35, ref caption, sizeof(int));
+        }));
+    }
+
     private readonly CancellationTokenSource _shutdown = new();
     private ServiceProvider? _services;
     private Mutex? _instance;
@@ -48,6 +65,7 @@ public partial class App : System.Windows.Application
             {
                 await using var db = await factory.CreateDbContextAsync();
                 await db.Database.MigrateAsync();
+                _services.GetRequiredService<JournalStore>().UpgradeAlbumNames();
             });
 
             var window = _services.GetRequiredService<MainWindow>();
@@ -60,7 +78,7 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.GetBaseException().Message, "Ошибка GameJournal", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.GetBaseException().Message, T("Ошибка GameJournal", "GameJournal error"), MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }

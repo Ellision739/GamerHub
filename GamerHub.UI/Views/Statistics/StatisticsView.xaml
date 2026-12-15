@@ -16,39 +16,43 @@
         </Style>
     </UserControl.Resources>
     <StackPanel>
+        <WrapPanel Margin="0,0,0,16">
+            <ComboBox ItemsSource="{Binding Periods}" SelectedIndex="{Binding Period}" Width="180"/>
+            <TextBlock Text="{Binding RangeTitle}" VerticalAlignment="Center" Margin="14,0" Style="{StaticResource Muted}"/>
+        </WrapPanel>
         <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
             <Border Style="{StaticResource Block}">
                 <StackPanel>
-                    <TextBlock Text="Общая статистика" Style="{StaticResource Subtitle}"/>
+                    <TextBlock Text="{DynamicResource UiOverview}" Style="{StaticResource Subtitle}"/>
                     <DockPanel Margin="0,6" LastChildFill="False">
                         <TextBlock Text="&#xE823;" Foreground="#50E1C5" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
-                        <TextBlock Text="Всего в играх" Foreground="#C3CBE1" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiTotalPlaytime}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding Total}" Foreground="#4EE8CF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
                     </DockPanel>
                     <DockPanel Margin="0,6" LastChildFill="False">
                         <TextBlock Text="&#xE73E;" Foreground="#9DE572" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
-                        <TextBlock Text="Пройдено игр" Foreground="#C3CBE1" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiMarkedAsCompleted}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding Completed}" Foreground="#4EE8CF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
                     </DockPanel>
                     <DockPanel Margin="0,6" LastChildFill="False">
                         <TextBlock Text="&#xE735;" Foreground="#FFDA65" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
-                        <TextBlock Text="Средняя оценка игр" Foreground="#C3CBE1" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiAverageGameRating}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding MeanScore}" Foreground="#4EE8CF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
                     </DockPanel>
                     <DockPanel Margin="0,6" LastChildFill="False">
                         <TextBlock Text="&#xE768;" Foreground="#92BCFF" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
-                        <TextBlock Text="Средний сеанс" Foreground="#C3CBE1" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiAverageSession}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding Average}" Foreground="#4EE8CF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
                     </DockPanel>
                     <DockPanel Margin="0,6" LastChildFill="False">
                         <TextBlock Text="&#xE7FC;" Foreground="#C598FF" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
-                        <TextBlock Text="Любимый жанр" Foreground="#C3CBE1" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiFavoriteGenre}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding FavoriteGenre}" Foreground="#4EE8CF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
                     </DockPanel>
                     <DockPanel Margin="0,6" LastChildFill="False">
                         <TextBlock Text="&#xE81C;" Foreground="#FF83A8" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
-                        <TextBlock Text="Всего сеансов" Foreground="#C3CBE1" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiTotalSessions}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding SessionCount}" Foreground="#4EE8CF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
                     </DockPanel>
                 </StackPanel>
@@ -59,7 +63,7 @@
                         <Button DockPanel.Dock="Right" Content="›" Command="{Binding ChangeMonthCommand}" CommandParameter="+" Padding="10,4"/>
                         <TextBlock Text="{Binding MonthTitle}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0" Foreground="#65E6D0"/>
                         <Button DockPanel.Dock="Right" Content="‹" Command="{Binding ChangeMonthCommand}" CommandParameter="-" Padding="10,4"/>
-                        <TextBlock Text="Настроение" Style="{StaticResource Subtitle}" Margin="0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiMood}" Style="{StaticResource Subtitle}" Margin="0" VerticalAlignment="Center"/>
                     </DockPanel>
                     <ItemsControl ItemsSource="{Binding Weekdays}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="7"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -89,14 +93,14 @@
         <Border Style="{StaticResource Block}">
             <StackPanel>
                 <DockPanel Margin="0,0,0,10">
-                    <Button DockPanel.Dock="Right" Content="›" Command="{Binding ChangeWeekCommand}" CommandParameter="+" Padding="10,4"/>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding WeekLabel}" Margin="12,0" VerticalAlignment="Center" Style="{StaticResource Muted}"/>
-                    <Button DockPanel.Dock="Right" Content="‹" Command="{Binding ChangeWeekCommand}" CommandParameter="-" Padding="10,4"/>
-                    <TextBlock Text="Время по неделям" Style="{StaticResource Subtitle}" Margin="0" VerticalAlignment="Center"/>
+                    <Button Visibility="{Binding AllTime, Converter={StaticResource BooleanToVisibilityConverter}}" DockPanel.Dock="Right" Content="›" Command="{Binding ChangeWeekCommand}" CommandParameter="+" Padding="10,4"/>
+                    <TextBlock Visibility="{Binding AllTime, Converter={StaticResource BooleanToVisibilityConverter}}" DockPanel.Dock="Right" Text="{Binding WeekLabel}" Margin="12,0" VerticalAlignment="Center" Style="{StaticResource Muted}"/>
+                    <Button Visibility="{Binding AllTime, Converter={StaticResource BooleanToVisibilityConverter}}" DockPanel.Dock="Right" Content="‹" Command="{Binding ChangeWeekCommand}" CommandParameter="-" Padding="10,4"/>
+                    <TextBlock Text="{DynamicResource UiPlaytime}" Style="{StaticResource Subtitle}" Margin="0" VerticalAlignment="Center"/>
                 </DockPanel>
                 <Grid>
                     <charts:WeeklyChart Items="{Binding WeeklyTrend}" Height="152"/>
-                    <TextBlock Text="За эти восемь недель нет сеансов" Foreground="#C3CBE1" Background="#181B26" Padding="12,4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource UiNoSessionsDuringThisPeriod}" Foreground="#C3CBE1" Background="#181B26" Padding="12,4" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock.Style><Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed"/>
                             <Style.Triggers><DataTrigger Binding="{Binding HasWeeklyTime}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
@@ -109,12 +113,12 @@
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
             <Border Style="{StaticResource Block}">
                 <StackPanel>
-                    <TextBlock Text="Время по жанрам" Style="{StaticResource Subtitle}"/>
+                    <TextBlock Text="{DynamicResource UiTimeByGenre}" ToolTip="{DynamicResource UiPlaytimeIsSplitEquallyAcrossA}" Style="{StaticResource Subtitle}"/>
                     <Grid Height="170">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="0.84*"/><ColumnDefinition/></Grid.ColumnDefinitions>
                         <charts:GenreRing Items="{Binding GenreShares}"/>
                         <Viewbox StretchDirection="DownOnly" MaxWidth="96" VerticalAlignment="Center" HorizontalAlignment="Center"><TextBlock Text="{Binding Total}" FontWeight="Bold"/></Viewbox>
-                        <ItemsControl Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource List}" Tag="Жанр задаётся в карточке игры." ItemsSource="{Binding GenreShares}">
+                        <ItemsControl Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource List}" Tag="{DynamicResource UiSetGenresInGameDetails}" ItemsSource="{Binding GenreShares}">
                             <ItemsControl.ItemTemplate><DataTemplate>
                                 <DockPanel ToolTip="{Binding Hint}" Margin="6,4">
                                     <Ellipse Fill="{Binding Color}" Width="10" Height="10" Margin="0,0,8,0"/>
@@ -128,8 +132,8 @@
             </Border>
             <Border Style="{StaticResource Block}" Grid.Column="1">
                 <StackPanel>
-                    <TextBlock Text="Топ игр по времени" Style="{StaticResource Subtitle}"/>
-                    <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding Leaders}" Height="170" Tag="Рейтинг появится после первой игры.">
+                    <TextBlock Text="{DynamicResource UiMostPlayedGames}" Style="{StaticResource Subtitle}"/>
+                    <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding Leaders}" Height="170" Tag="{DynamicResource UiPlayAGameToSeeYour}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate><DataTemplate>
                             <StackPanel VerticalAlignment="Bottom" Margin="4,0" ToolTip="{Binding Hint}">
@@ -146,7 +150,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
             <Border Style="{StaticResource Block}" Grid.Column="0">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource Subtitle}" Text="Начало сеансов по часам"/>
+                    <TextBlock Style="{StaticResource Subtitle}" Text="{DynamicResource UiSessionStartTimes}"/>
                     <ItemsControl ItemsSource="{Binding StartHours}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate><DataTemplate>
@@ -161,7 +165,7 @@
             </Border>
             <Border Style="{StaticResource Block}" Grid.Column="1">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource Subtitle}" Text="Оценки сеансов"/>
+                    <TextBlock Style="{StaticResource Subtitle}" Text="{DynamicResource UiSessionRatings}"/>
                     <ItemsControl ItemsSource="{Binding ScoreCounts}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate><DataTemplate>
@@ -178,10 +182,10 @@
         <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
             <StackPanel Margin="0,0,14,0">
-                <TextBlock Text="История сеансов" Style="{StaticResource Heading}" Margin="0,10,0,14"/>
-                <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding VisibleHistory}" ItemTemplate="{StaticResource Session}" Tag="Пока нет записей."/>
+                <TextBlock Text="{DynamicResource UiSessionHistory}" Style="{StaticResource Heading}" Margin="0,10,0,14"/>
+                <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding PeriodHistory}" ItemTemplate="{StaticResource Session}" Tag="{DynamicResource UiNoEntriesYet}"/>
             </StackPanel>
-            <Border Grid.Column="1" Style="{StaticResource Block}" VerticalAlignment="Top">
+            <Border Grid.Column="1" Style="{StaticResource Block}" VerticalAlignment="Top" Visibility="{Binding AllTime, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <StackPanel>
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding WeekTime}" Foreground="#4EE8CF" FontWeight="Bold"/>

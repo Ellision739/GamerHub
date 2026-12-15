@@ -68,7 +68,7 @@ public sealed class WeeklyChart : TimeChart
         }
         var max = Items.Max(i => i.Seconds);
         var unit = max == 0 ? 3600 : max < 60 ? 1 : max < 3600 ? 60 : 3600;
-        var suffix = unit == 1 ? " с" : unit == 60 ? " м" : " ч";
+        var suffix = unit == 1 ? T(" с", " s") : unit == 60 ? T(" м", " m") : T(" ч", " h");
         var interval = Math.Max(1, Math.Ceiling(max / (4d * unit)));
         double bottom = ActualHeight - 28, height = bottom - 25;
         double step = (ActualWidth - 90) / (Items.Length - 1);
@@ -103,10 +103,10 @@ public sealed class WeeklyChart : TimeChart
                 var value = step >= 105 ? Items[i].Time : TimeSpan.FromSeconds(Items[i].Seconds) switch
                 {
                     { TotalHours: >= 1 } span => $"{(int)span.TotalHours}:{span.Minutes:00}",
-                    { TotalMinutes: >= 1 } span => $"{span.Minutes} м",
-                    var span => $"{span.Seconds} с"
+                    { TotalMinutes: >= 1 } span => (Locale.English ? $"{span.Minutes} m" : $"{span.Minutes} м"),
+                    var span => (Locale.English ? $"{span.Seconds} s" : $"{span.Seconds} с")
                 };
-                Label(value, p.X, p.Y - 23, teal);
+                Label(value, i == 0 ? Math.Max(78, p.X) : p.X, p.Y - 23, teal);
             }
         }
     }

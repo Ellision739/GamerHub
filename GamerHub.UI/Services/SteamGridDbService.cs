@@ -18,11 +18,11 @@ public sealed class SteamGridDbService(HttpClient http, IConfiguration config, J
     public async Task ConnectAsync(string key, CancellationToken token)
     {
         key = key.Trim();
-        if (key.Length == 0 || key.Any(char.IsWhiteSpace)) throw new InvalidOperationException("Скопируйте ключ целиком, без пробелов.");
+        if (key.Length == 0 || key.Any(char.IsWhiteSpace)) throw new InvalidOperationException(T("Скопируйте ключ целиком, без пробелов.", "Copy the full key without spaces."));
         var response = await GetResponseAsync("search/autocomplete/Portal", token, key);
         token.ThrowIfCancellationRequested();
         if (!response.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
-            throw new InvalidOperationException("SteamGridDB не подтвердил ключ.");
+            throw new InvalidOperationException(T("SteamGridDB не подтвердил ключ.", "SteamGridDB could not verify the key."));
         store.SaveCoverAccess(key);
     }
 
@@ -72,7 +72,7 @@ public sealed class SteamGridDbService(HttpClient http, IConfiguration config, J
 
     public async Task<Result[]> SearchAsync(string title, CancellationToken token)
     {
-        if (!Enabled) throw new InvalidOperationException("Откройте «Настройки» → «Обложки» и подключите SteamGridDB.");
+        if (!Enabled) throw new InvalidOperationException(T("Откройте «Настройки» → «Обложки» и подключите SteamGridDB.", "Open Settings → Covers and connect SteamGridDB."));
         var data = await GetDataAsync("search/autocomplete/" + Uri.EscapeDataString(title.Trim()), token);
         var results = data.EnumerateArray().Select(e => new Result(e.GetProperty("id").GetInt32(),
             e.GetProperty("name").GetString() ?? "")).ToArray();
@@ -113,7 +113,7 @@ public sealed class SteamGridDbService(HttpClient http, IConfiguration config, J
     public async Task<string> DownloadAsync(string url, CancellationToken token)
     {
         if (!await RestoreAsync(url, token))
-            throw new InvalidOperationException("Не удалось загрузить изображение. Попробуйте другую обложку.");
+            throw new InvalidOperationException(T("Не удалось загрузить изображение. Попробуйте другую обложку.", "Download failed. Try another cover."));
         return CachePath(store.Root, url);
     }
 

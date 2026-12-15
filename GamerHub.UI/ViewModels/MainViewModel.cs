@@ -10,6 +10,36 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly JournalStore _store;
     private readonly SteamGridDbService _covers;
+    private readonly SteamGenres _genres;
+    private readonly System.Windows.Threading.DispatcherTimer _noteTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private Guid? _editing;
+    private string _note = "";
+    [ObservableProperty] private string _noteState = "";
+    public string Note
+    {
+        get => _note;
+        set
+        {
+            if (_editing == null || !SetProperty(ref _note, value)) return;
+            NoteState = T("Сохранение…", "Saving…");
+            _noteTimer.Stop();
+            _noteTimer.Start();
+        }
+    }
+
+    public bool FlushNote()
+    {
+        if (!_noteTimer.IsEnabled || _editing == null) return true;
+        try
+        {
+            _store.UpdateReview(_editing.Value, Note);
+            _noteTimer.Stop();
+            if (Selected?.Id == _editing) Selected.Data.Review = Note;
+            NoteState = T("Сохранено", "Saved");
+            return true;
+        }
+        catch (Exception) { NoteState = T("Не удалось сохранить заметку", "Could not save your notes"); return false; }
+    }
     private readonly IGameTrackerService _tracker;
     public Preferences Settings { get; }
     public string DataFolder => _store.Root;
@@ -17,24 +47,24 @@ public partial class MainViewModel : ObservableObject
     public Guid? Running { get; private set; }
     public bool IsGameRunning => Started.HasValue;
     public string ActiveGameTitle => Featured?.Title ?? "";
-    public string HeroLabel => IsGameRunning ? "●   СЕЙЧАС В ИГРЕ" : Featured?.Data.LastPlayedAt != null ? "ПОСЛЕДНЯЯ ИГРА" : "ИЗ БИБЛИОТЕКИ";
-    public string ShelfTitle => "Вернуться к игре";
+    public string HeroLabel => IsGameRunning ? T("●   СЕЙЧАС В ИГРЕ", "●   NOW PLAYING") : Featured?.Data.LastPlayedAt != null ? T("ПОСЛЕДНЯЯ ИГРА", "LAST PLAYED") : T("ИЗ БИБЛИОТЕКИ", "FROM YOUR LIBRARY");
+    public string ShelfTitle => T("Вернуться к игре", "Jump back in");
     public bool HasShelf => HomeStatus == null && Shelf.Any();
     [ObservableProperty] private string _activeGameTimerText = "00:00:00";
     [ObservableProperty] private AppSection _selectedSection;
     [ObservableProperty] private string _scanMessage = "";
     [ObservableProperty] private string _query = "";
-    [ObservableProperty] private string _filter = "Все игры";
-    [ObservableProperty] private string _order = "Недавние";
+    [ObservableProperty] private string _filter = T("Все игры", "All games");
+    [ObservableProperty] private string _order = T("Недавние", "Recent");
     [ObservableProperty] private Guid? _album;
     [ObservableProperty] private bool _favoritesFirst;
-    [ObservableProperty] private string _genreFilter = "Все жанры";
+    [ObservableProperty] private string _genreFilter = T("Все жанры", "All genres");
     [ObservableProperty] private DateTime _week = DateTime.Today.AddDays(-6);
-    public string[] Orders { get; } = ["Недавние", "По названию", "По времени", "По оценке", "Новые"];
-    public string[] Filters => ["Все игры", "♥ Избранное", "Установленные", "Удалённые", .. GameCard.Statuses, "Скрытые",
+    public string[] Orders => [T("Недавние", "Recent"), T("По названию", "Title"), T("По времени", "Playtime"), T("По оценке", "Rating"), T("Новые", "Newest")];
+    public string[] Filters => [T("Все игры", "All games"), T("♥ Избранное", "♥ Favorites"), T("Установленные", "Installed"), T("Удалённые", "Uninstalled"), .. GameCard.Statuses, T("Скрытые", "Hidden"),
         .. Games.Where(g => !string.IsNullOrWhiteSpace(g.Data.Collection)).Select(g => "• " + g.Data.Collection).Distinct().Order()];
-    public string[] AvailableGenres => ["Все жанры", "Без жанра", .. Games.Where(g => !string.IsNullOrWhiteSpace(g.Data.Genre))
-        .Select(g => g.Data.Genre!).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)];
+    public string[] AvailableGenres => [T("Все жанры", "All genres"), T("Без жанра", "No genre"), .. Games.Where(g => !string.IsNullOrWhiteSpace(g.Data.Genre))
+        .SelectMany(g => SteamGenres.Split(g.Data.Genre)).Select(SteamGenres.Display).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)];
     private AlbumTarget[] _targets = [];
     private HashSet<Guid> _created = [];
     public IEnumerable<AlbumFolder> Albums
@@ -47,9 +77,12 @@ public partial class MainViewModel : ObservableObject
                 .OrderByDescending(a => FavoritesFirst && a.IsFavorite).ThenByDescending(a => a.Preview?.Image.CreatedAt).ThenBy(a => a.Label);
         }
     }
+    public string AlbumTitle => CurrentAlbum?.Title ?? T("Папки игр", "Game folders");
+    public bool InsideAlbum => Album.HasValue;
+    public bool AtGalleryRoot => !InsideAlbum;
     public AlbumTarget? CurrentAlbum => _targets.FirstOrDefault(g => g.Id == Album);
     public AlbumTarget? SelectedAlbum => Selected == null ? null : AlbumTarget.From(Selected);
-    public string GalleryEmpty => "Папка пуста. Добавьте снимки или импортируйте папку.";
+    public string GalleryEmpty => T("Папка пуста. Добавьте снимки.", "Empty folder. Add a screenshot to get started.");
     [RelayCommand] private void ShowAlbum(AlbumFolder? folder) => Album = folder?.Owner.Id;
     private GameCard[] _all = [];
     public GameCard[] Games { get; private set; } = [];
@@ -68,29 +101,29 @@ public partial class MainViewModel : ObservableObject
     {
         get
         {
-            var list = _all.Where(g => g.Data.Hidden == (Filter == "Скрытые")
-                && (GenreFilter == "Все жанры" || (GenreFilter == "Без жанра" && string.IsNullOrWhiteSpace(g.Data.Genre))
-                    || string.Equals(GenreFilter, g.Data.Genre, StringComparison.OrdinalIgnoreCase))
+            var list = _all.Where(g => g.Data.Hidden == (Filter == T("Скрытые", "Hidden"))
+                && (GenreFilter == T("Все жанры", "All genres") || (GenreFilter == T("Без жанра", "No genre") && string.IsNullOrWhiteSpace(g.Data.Genre))
+                    || SteamGenres.Split(g.Data.Genre).Select(SteamGenres.Display).Contains(GenreFilter, StringComparer.OrdinalIgnoreCase))
                 && g.Title.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)
-                && (Filter is "Все игры" or "Скрытые" || Filter == g.Status ||
-                    (Filter == "Установленные" && g.Installed) || (Filter == "Удалённые" && g.Data.MarkedRemoved) ||
-                    (Filter == "♥ Избранное" && g.Data.IsFavorite) || Filter == "• " + g.Data.Collection));
+                && (Filter == T("Все игры", "All games") || Filter == T("Скрытые", "Hidden") || Filter == g.Status ||
+                    (Filter == T("Установленные", "Installed") && g.Installed) || (Filter == T("Удалённые", "Uninstalled") && g.Data.MarkedRemoved) ||
+                    (Filter == T("♥ Избранное", "♥ Favorites") && g.Data.IsFavorite) || Filter == "• " + g.Data.Collection));
             return Order switch
             {
-                "По названию" => list.OrderBy(g => g.Title),
-                "По времени" => list.OrderByDescending(g => g.Data.TotalPlayTimeSeconds),
-                "По оценке" => list.OrderByDescending(g => g.Data.Score),
-                "Новые" => list.OrderByDescending(g => g.Data.CreatedAt),
+                var order when order == T("По названию", "Title") => list.OrderBy(g => g.Title),
+                var order when order == T("По времени", "Playtime") => list.OrderByDescending(g => g.Data.TotalPlayTimeSeconds),
+                var order when order == T("По оценке", "Rating") => list.OrderByDescending(g => g.Data.Score),
+                var order when order == T("Новые", "Newest") => list.OrderByDescending(g => g.Data.CreatedAt),
                 _ => list
             };
         }
     }
 
     private static string Time(long seconds) => TextFormatters.FormatTimeSpan(TimeSpan.FromSeconds(seconds));
-    public string Total => Time(Games.Sum(g => g.Data.TotalPlayTimeSeconds));
-    public int Completed => Games.Count(g => g.Data.Status == Domain.Enums.GameStatus.Completed);
-    public int SessionCount => Games.Sum(g => g.Data.TotalSessionsCount);
-    public string Average => Time(Games.Sum(g => g.Data.TotalPlayTimeSeconds) / Math.Max(1, SessionCount));
+    public string Total => Time(PlayedGames().Sum(g => g.Seconds));
+    public int Completed => PlayedGames().Count(g => g.Game.Data.Status == Domain.Enums.GameStatus.Completed);
+    public int SessionCount => AllTime ? Games.Sum(g => g.Data.TotalSessionsCount) : PeriodHistory.Count();
+    public string Average => Time(PlayedGames().Sum(g => g.Seconds) / Math.Max(1, SessionCount));
     public string WeekLabel => $"{Week:dd.MM.yyyy}  —  {Week.AddDays(6):dd.MM.yyyy}";
     public string WeekTime => Time(Days.Sum(d => d.Seconds));
     public Bar[] Days => WeekBars(Week);
@@ -101,26 +134,34 @@ public partial class MainViewModel : ObservableObject
         var entries = VisibleHistory.ToArray();
         var values = Enumerable.Range(0, 7).Select(i => Activity.Seconds(entries, first.AddDays(i))).ToArray();
         var max = values.Max();
-        return values.Select((s, i) => new Bar(first.AddDays(i).ToString("ddd  dd.MM", CultureInfo.GetCultureInfo("ru-RU")), s, max)).ToArray();
+        return values.Select((s, i) => new Bar(first.AddDays(i).ToString("ddd  dd.MM", Locale.Culture), s, max)).ToArray();
     }
-    public IEnumerable<Bar> Top => Games.Where(g => g.Data.TotalPlayTimeSeconds > 0)
-        .OrderByDescending(g => g.Data.TotalPlayTimeSeconds).Take(10)
-        .Select(g => new Bar(g.Title, g.Data.TotalPlayTimeSeconds, Games.Max(x => x.Data.TotalPlayTimeSeconds)));
+    public IEnumerable<Bar> Top
+    {
+        get
+        {
+            var games = PlayedGames().Where(g => g.Seconds > 0).OrderByDescending(g => g.Seconds).Take(10).ToArray();
+            return games.Select(g => new Bar(g.Game.Title, g.Seconds, games[0].Seconds));
+        }
+    }
     public string Title => SelectedSection switch
     {
-        AppSection.Library => "Библиотека", AppSection.Settings => "Настройки",
-        AppSection.Gallery => "Галерея", AppSection.Statistics => "Статистика",
-        AppSection.Tiers => "Тир-листы", AppSection.Details => "Об игре", _ => "Главная"
+        AppSection.Library => T("Библиотека", "Library"), AppSection.Settings => T("Настройки", "Settings"),
+        AppSection.Gallery => T("Галерея", "Gallery"), AppSection.Statistics => T("Статистика", "Statistics"),
+        AppSection.Tiers => T("Тир-листы", "Tier lists"), AppSection.Details => T("Об игре", "Game details"), _ => T("Главная", "Home")
     };
 
-    public MainViewModel(IGameTrackerService tracker, JournalStore store, Preferences preferences, SteamGridDbService covers)
+    public MainViewModel(IGameTrackerService tracker, JournalStore store, Preferences preferences, SteamGridDbService covers, SteamGenres genres)
     {
         _store = store;
         _covers = covers;
+        _genres = genres;
+        _noteTimer.Tick += (_, _) => FlushNote();
         Lists = TierFile.Read();
         _favoritesFirst = preferences.FavoritesFirst;
         _tracker = tracker;
         Settings = preferences;
+        ApplyLanguage();
         tracker.GameChanged += (game, start) =>
         {
             Running = start.HasValue ? game?.Id : null;
@@ -134,6 +175,16 @@ public partial class MainViewModel : ObservableObject
                 RatingRequested?.Invoke(play);
         };
         Reload();
+    }
+
+    public void ApplyLanguage()
+    {
+        Locale.Apply(Settings.Language);
+        Filter = T("Все игры", "All games");
+        GenreFilter = T("Все жанры", "All genres");
+        Order = T("Недавние", "Recent");
+        HomeStatus = GameCard.Statuses[1];
+        OnPropertyChanged(string.Empty);
     }
 
     public event Action<Play>? RatingRequested;
@@ -151,8 +202,8 @@ public partial class MainViewModel : ObservableObject
         Photos = _all.SelectMany(g => g.Data.Screenshots.Select(s => new Photo(owners[g.Id], s)))
             .Concat(folders.SelectMany(f => f.Screenshots.Select(s => new Photo(owners[f.Id], s))))
             .OrderByDescending(p => p.Image.CreatedAt).ToArray();
-        if (!AvailableGenres.Contains(GenreFilter)) GenreFilter = "Все жанры";
-        if (!Filters.Contains(Filter)) Filter = "Все игры";
+        if (!AvailableGenres.Contains(GenreFilter)) GenreFilter = T("Все жанры", "All genres");
+        if (!Filters.Contains(Filter)) Filter = T("Все игры", "All games");
         if (CurrentAlbum == null) Album = null;
         OnPropertyChanged(string.Empty);
     }
@@ -165,6 +216,9 @@ public partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(Gallery));
         OnPropertyChanged(nameof(CurrentAlbum));
+        OnPropertyChanged(nameof(AlbumTitle));
+        OnPropertyChanged(nameof(InsideAlbum));
+        OnPropertyChanged(nameof(AtGalleryRoot));
     }
     partial void OnFavoritesFirstChanged(bool value)
     {
@@ -176,9 +230,10 @@ public partial class MainViewModel : ObservableObject
     }
     partial void OnSelectedSectionChanged(AppSection value)
     {
+        if (value != AppSection.Details && FlushNote()) _editing = null;
         if (value != AppSection.Gallery) Album = null;
         if (value != AppSection.Tiers) ActiveList = null;
-        if (value != AppSection.Home) HomeStatus = null;
+        if (value == AppSection.Home) HomeStatus = GameCard.Statuses[1];
         OnPropertyChanged(nameof(Title));
     }
 
@@ -199,8 +254,12 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Open(GameCard? game)
     {
-        if (game == null) return;
+        if (game == null || !FlushNote()) return;
         Selected = game;
+        _editing = game.Id;
+        _note = game.Data.Review ?? "";
+        NoteState = "";
+        OnPropertyChanged(nameof(Note));
         SelectedSection = AppSection.Details;
         OnPropertyChanged(nameof(Selected));
         OnPropertyChanged(nameof(SelectedAlbum));
@@ -218,7 +277,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Scan()
     {
-        ScanMessage = "Поиск запланирован…";
+        ScanMessage = T("Поиск запланирован…", "Scan scheduled…");
         _tracker.Refresh(true);
     }
 }
