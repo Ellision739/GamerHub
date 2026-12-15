@@ -40,7 +40,7 @@ public sealed record Play(GameCard Game, Session Entry)
 
 public sealed record AlbumTarget(Guid Id, string Title, bool Hidden = false, bool Standalone = false, bool IsFavorite = false, string? Picture = null)
 {
-    public static AlbumTarget From(GameCard card) => new(card.Id, card.Title, card.Data.Hidden, IsFavorite: card.Data.AlbumFavorite, Picture: card.Cover);
+    public static AlbumTarget From(GameCard card) => new(card.Id, card.Data.AlbumName ?? card.Title, card.Data.Hidden, IsFavorite: card.Data.AlbumFavorite, Picture: card.Cover);
     public override string ToString() => Title;
 }
 
@@ -55,6 +55,7 @@ public sealed record AlbumFolder(AlbumTarget Owner, Photo? Preview, int Count)
 
 public sealed record Photo(AlbumTarget Game, Screenshot Image)
 {
+    public string Name => Path.GetFileNameWithoutExtension(Image.FilePath);
     public string Date => Image.CreatedAt.ToLocalTime().ToString("dd.MM.yy  HH:mm");
     public bool IsFavorite => Image.IsFavorite;
     public string FavoriteHint => IsFavorite ? T("Убрать из избранного", "Remove from favorites") : T("В избранное", "Add to favorites");

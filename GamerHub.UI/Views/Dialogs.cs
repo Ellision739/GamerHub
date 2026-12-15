@@ -38,6 +38,8 @@ public static partial class Dialogs
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         }
 
+        public void Add(UIElement element) => _fields.Children.Add(element);
+
         public T Field<T>(string label, T element) where T : FrameworkElement
         {
             _fields.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 14, 0, 6), Foreground = Brushes.Lavender });
@@ -78,6 +80,61 @@ public static partial class Dialogs
             _fields.Children.Add(button);
             ShowDialog();
         }
+    }
+
+    private static Button DialogButton(string label, bool primary = false) => new()
+    {
+        Content = label, MinWidth = 105, Margin = new Thickness(8, 0, 0, 0),
+        Style = (Style)System.Windows.Application.Current.FindResource(primary ? (object)"Primary" : typeof(Button))
+    };
+
+    private static StackPanel Actions(Form form, Button apply)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 22, 0, 0) };
+        var cancel = DialogButton(T("Отмена", "Cancel"));
+        cancel.IsCancel = true;
+        row.Children.Add(cancel);
+        row.Children.Add(apply);
+        form.Add(row);
+        return row;
+    }
+
+    public static bool ConfirmRemoval(string question)
+    {
+        var form = new Form(T("Подтверждение удаления", "Confirm deletion")) { Width = 460, ResizeMode = ResizeMode.NoResize };
+        form.Add(new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap, FontSize = 15, Foreground = Brushes.Lavender,
+            Margin = new Thickness(0, 16, 0, 0) });
+        var remove = DialogButton(T("Удалить", "Delete"));
+        remove.Background = new SolidColorBrush(Color.FromRgb(175, 42, 78));
+        remove.Click += (_, _) => form.DialogResult = true;
+        Actions(form, remove);
+        return form.ShowDialog() == true;
+    }
+
+    public static void NameItem(string title, string name, Action<string> save, bool capture = false)
+    {
+        var form = new Form(title) { Width = 465, ResizeMode = ResizeMode.NoResize };
+        if (capture)
+        {
+            form.Owner = null;
+            form.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            form.Topmost = true;
+        }
+        var input = form.Field(T("Название", "Name"), new TextBox { Text = name, MaxLength = 100 });
+        var error = new TextBlock { Foreground = Brushes.LightPink, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+        form.Add(error);
+        var apply = DialogButton(T("Сохранить", "Save"), true);
+        apply.IsDefault = true;
+        apply.Click += (_, _) =>
+        {
+            try { save(input.Text.Trim()); form.DialogResult = true; }
+            catch (Exception ex) { error.Text = ex.GetBaseException().Message; }
+        };
+        var row = Actions(form, apply);
+        if (capture) ((Button)row.Children[0]).Content = T("Оставить как есть", "Keep current name");
+        form.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
+        form.ShowDialog();
     }
 
     public static void EditGame(GameCard card, Action<Game> save)
@@ -121,11 +178,16 @@ public static partial class Dialogs
     public static void Preview(Photo photo)
     {
         if (!File.Exists(photo.Image.FilePath)) throw new FileNotFoundException(T("Снимок не найден.", "Screenshot not found."));
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit();
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.UriSource = new Uri(photo.Image.FilePath);
+        bitmap.EndInit();
         var window = new Window
         {
-            Title = $"{photo.Game.Title}  ·  {photo.Date}", Owner = System.Windows.Application.Current.MainWindow,
+            Title = $"{photo.Name}  ·  {photo.Game.Title}", Owner = System.Windows.Application.Current.MainWindow,
             Background = Brushes.Black, WindowState = WindowState.Maximized,
-            Content = new Image { Source = new BitmapImage(new Uri(photo.Image.FilePath)), Stretch = Stretch.Uniform }
+            Content = new Image { Source = bitmap, Stretch = Stretch.Uniform }
         };
         window.KeyDown += (_, e) => { if (e.Key == Key.Escape) window.Close(); };
         window.ShowDialog();

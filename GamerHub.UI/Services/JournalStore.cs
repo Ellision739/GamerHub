@@ -36,14 +36,23 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
         using var db = factory.CreateDbContext();
         var game = db.Games.AsTracking().Single(g => g.Id == id && g.Title == title);
         game.Genre = string.Join(", ", SteamGenres.Split(game.Genre + ", " + tags));
+        game.GenresResolved = true;
         db.SaveChanges();
+    }
+
+    public bool ResolveGenres(Guid id, string title, string? original, string tags)
+    {
+        using var db = factory.CreateDbContext();
+        var result = string.Join(", ", SteamGenres.Split(original + ", " + tags));
+        return db.Games.Where(g => g.Id == id && g.Title == title && !g.Hidden && !g.GenresResolved && g.Genre == original)
+            .ExecuteUpdate(s => s.SetProperty(g => g.Genre, result).SetProperty(g => g.GenresResolved, true)) == 1;
     }
 
     public bool FillGenre(Guid id, string title, string genre)
     {
         using var db = factory.CreateDbContext();
         return db.Games.Where(g => g.Id == id && g.Title == title && !g.Hidden && (g.Genre == null || g.Genre.Trim() == ""))
-            .ExecuteUpdate(s => s.SetProperty(g => g.Genre, genre)) == 1;
+            .ExecuteUpdate(s => s.SetProperty(g => g.Genre, genre).SetProperty(g => g.GenresResolved, true)) == 1;
     }
 
     public void SetFavorite(Guid id, bool favorite)
@@ -86,7 +95,10 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
         // Never overwrite session totals from a stale editor.
         game.Title = input.Title.Trim();
         game.MarkedRemoved = input.MarkedRemoved;
-        game.Genre = input.Genre?.Trim();
+        var genre = input.Genre?.Trim();
+        if (game.Genre != genre || string.IsNullOrWhiteSpace(genre))
+            game.GenresResolved = !string.IsNullOrWhiteSpace(genre);
+        game.Genre = genre;
         game.ExecutablePath = input.ExecutablePath;
         game.ExecutableName = Path.GetFileNameWithoutExtension(input.ExecutablePath);
         game.LaunchPath = input.LaunchPath;
@@ -140,7 +152,6 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
             var game = db.Games.Single(g => g.Id == gameId);
             game.HasAlbum = true;
             db.SaveChanges();
-            ImageFolder(game.Id);
             return game.Id;
         }
         name = name.Trim();
@@ -150,7 +161,6 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
         var folder = new GalleryFolder { Name = name };
         db.GalleryFolders.Add(folder);
         db.SaveChanges();
-        ImageFolder(folder.Id);
         return folder.Id;
     }
 
@@ -177,7 +187,7 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
                     .Select(s => s.FilePath).AsEnumerable().Select(f => Path.GetDirectoryName(f)).FirstOrDefault(IsCurrent);
                 if (path == null)
                 {
-                    var title = db.Games.Where(g => g.Id == game).Select(g => g.Title).SingleOrDefault()
+                    var title = db.Games.Where(g => g.Id == game).Select(g => g.AlbumName ?? g.Title).SingleOrDefault()
                         ?? db.GalleryFolders.Single(f => f.Id == game).Name;
                     var safe = SafeName(title);
                     path = Path.Combine(parent, safe);
@@ -195,7 +205,7 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
         var parent = Path.Combine(root, "Screenshots");
         if (!Directory.Exists(parent)) return;
         using var db = factory.CreateDbContext();
-        var titles = db.Games.ToDictionary(g => g.Id, g => g.Title);
+        var titles = db.Games.ToDictionary(g => g.Id, g => g.AlbumName ?? g.Title);
         foreach (var folder in db.GalleryFolders) titles[folder.Id] = folder.Name;
         foreach (var group in db.Screenshots.AsTracking().ToArray().GroupBy(s => Path.GetDirectoryName(s.FilePath)))
         {
@@ -223,10 +233,12 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
         }
     }
 
-    public void AddPhoto(Guid game, string path)
+    public Guid AddPhoto(Guid game, string path)
     {
         using var db = factory.CreateDbContext();
-        db.Screenshots.Add(new Screenshot { GameId = game, FilePath = path });
+        var shot = new Screenshot { GameId = game, FilePath = path };
+        db.Screenshots.Add(shot);
         db.SaveChanges();
+        return shot.Id;
     }
 }

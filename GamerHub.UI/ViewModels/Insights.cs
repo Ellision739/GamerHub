@@ -34,7 +34,28 @@ public partial class MainViewModel
         7 => Until.AddYears(-1), _ => DateTime.MinValue
     };
     public bool AllTime => Period <= 0;
-    public string RangeTitle => AllTime ? Periods[0] : $"{Since:dd.MM.yyyy} — {DateTime.Today:dd.MM.yyyy}";
+    public string RangeTitle
+    {
+        get
+        {
+            var first = AllTime ? VisibleHistory.Select(p => p.Entry.StartTime.ToLocalTime().Date)
+                .DefaultIfEmpty(DateTime.Today).Min() : Since;
+            return first == DateTime.Today ? $"{first:dd.MM.yyyy}" : $"{first:dd.MM.yyyy} — {DateTime.Today:dd.MM.yyyy}";
+        }
+    }
+
+    public Bar[] PeriodBars
+    {
+        get
+        {
+            if (AllTime) return Days;
+            var trend = WeeklyTrend;
+            var peak = trend.Max(item => item.Seconds);
+            return trend.Select(item => new Bar(item.Label, item.Seconds, peak)).ToArray();
+        }
+    }
+    public string BreakdownTitle => AllTime ? WeekLabel : RangeTitle;
+    public string BreakdownTime => AllTime ? WeekTime : Total;
     public IEnumerable<Play> PeriodHistory => AllTime ? VisibleHistory :
         VisibleHistory.Where(p => p.Entry.EndTime > Since.ToUniversalTime() && p.Entry.StartTime < Until.ToUniversalTime());
     private IEnumerable<(GameCard Game, long Seconds)> PlayedGames()

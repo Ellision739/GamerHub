@@ -5,6 +5,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 using Drawing = System.Drawing;
@@ -28,6 +29,9 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel model, JournalStore store)
     {
         InitializeComponent();
+        var icon = new IconBitmapDecoder(new Uri("pack://application:,,,/GamerHub.UI;component/Resources/Icons/app_icon.ico"),
+            BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        Brand.Source = icon.Frames.MaxBy(frame => frame.PixelWidth);
         _model = model;
         _store = store;
         DataContext = model;
@@ -172,9 +176,17 @@ public partial class MainWindow : Window
                     graphics.CopyFromScreen(area.Location, Drawing.Point.Empty, area.Size);
                 var path = Path.Combine(_store.ImageFolder(game), $"{DateTime.Now:yyyyMMdd-HHmmss-fff}.png");
                 image.Save(path, Drawing.Imaging.ImageFormat.Png);
-                _store.AddPhoto(game, path);
+                var id = _store.AddPhoto(game, path);
                 _model.Reload();
-                _tray.ShowBalloonTip(1500, "GameJournal", T("Снимок сохранён", "Screenshot saved"), Forms.ToolTipIcon.Info);
+                Dispatcher.InvokeAsync(() =>
+                {
+                    if (_exit) return;
+                    Views.Dialogs.NameItem(T("Название снимка", "Name your screenshot"), Path.GetFileNameWithoutExtension(path), name =>
+                    {
+                        _store.RenamePhoto(id, name);
+                        _model.Reload();
+                    }, capture: true);
+                });
             }
             catch (Exception ex) { _tray.ShowBalloonTip(3000, "GameJournal", ex.Message, Forms.ToolTipIcon.Error); }
         }

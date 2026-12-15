@@ -14,11 +14,19 @@ public static class Locale
     {
         English = language == "en";
         if (System.Windows.Application.Current?.Resources is not { } resources) return;
-        resources["UiWhereToFindGames"] = T("Где искать игры", "Where to find games");
+        resources["UiSaveNote"] = T("Сохранить", "Save");
+        resources["UiBold"] = T("Жирный (Ctrl+B)", "Bold (Ctrl+B)");
+        resources["UiItalic"] = T("Курсив (Ctrl+I)", "Italic (Ctrl+I)");
+        resources["UiUnderline"] = T("Подчеркнуть (Ctrl+U)", "Underline (Ctrl+U)");
+        resources["UiBullets"] = T("Маркированный список", "Bulleted list");
+        resources["UiFont"] = T("Шрифт", "Font");
+        resources["UiFontSize"] = T("Размер текста", "Text size");
+        resources["UiEmoji"] = T("Смайлики", "Emoji");
+        resources["UiDropPictures"] = T("Перетащите сюда снимки из Проводника", "Drop screenshots here from File Explorer");
+        resources["UiWhereToFindGames"] = T("Где искать папки с играми", "Where to find game folders");
         resources["UiBrowse"] = T("Обзор…", "Browse…");
         resources["UiGamesFolder"] = T("Папка с играми", "Games folder");
         resources["UiAlsoLookForGamesInstalledThrough"] = T("Также искать игры, установленные через Steam", "Also look for games installed through Steam");
-        resources["UiForGamesInDGamesHades"] = T("Например, если игры лежат в D:\\Games\\Hades и D:\\Games\\Control, выберите D:\\Games.", "For games in D:\\Games\\Hades and D:\\Games\\Control, select D:\\Games.");
         resources["UiChangeKey"] = T("Сменить ключ", "Change key");
         resources["UiCovers"] = T("Обложки", "Covers");
         resources["UiSignInToSteamGridDBCreateAn"] = T("Войдите на сайт SteamGridDB, создайте ключ доступа и вставьте его сюда. Он нужен для загрузки обложек и подсказок. Можно пользоваться своими картинками без подключения.", "Sign in to SteamGridDB, create an access key and paste it here to enable covers and search suggestions. You can also use your own images offline.");
@@ -36,9 +44,6 @@ public static class Locale
         resources["UiKeepRunningInTheBackgroundWhen"] = T("Продолжать работу в фоне после закрытия окна", "Keep running in the background when the window closes");
         resources["UiStartGameJournalInTheBackgroundWhen"] = T("Запускать GameJournal в фоне при входе в Windows", "Start GameJournal in the background when I sign in to Windows");
         resources["UiAskMeToRateEachSession"] = T("Предлагать оценить сеанс после игры", "Ask me to rate each session after playing");
-        resources["UiApplicationData"] = T("Данные приложения", "Application data");
-        resources["UiYourLibrarySessionHistoryTierLists"] = T("Здесь хранятся библиотека, история сеансов, тир-листы, обложки и настройки.", "Your library, session history, tier lists, covers and settings are stored here.");
-        resources["UiOpenDataFolder"] = T("Открыть папку данных", "Open data folder");
         resources["UiQuitGameJournal"] = T("Выйти из приложения", "Quit GameJournal");
         resources["UiSaveSettings"] = T("Сохранить настройки", "Save settings");
         resources["UiHome"] = T("Главная", "Home");
@@ -59,7 +64,6 @@ public static class Locale
         resources["UiLibrary"] = T("←  Библиотека", "←  Library");
         resources["UiPlay"] = T("▶  Играть", "▶  Play");
         resources["UiEdit"] = T("Изменить", "Edit");
-        resources["UiFindMoreGenres"] = T("Дополнить жанры", "Find more genres");
         resources["UiViewOnSteam"] = T("Страница в Steam ↗", "View on Steam ↗");
         resources["UiReviewAndNotes"] = T("Рецензия и заметки", "Review and notes");
         resources["UiScreenshotsAlt"] = T("＋  Снимки", "＋  Screenshots");
@@ -132,7 +136,7 @@ public static class Locale
         resources["UiChooseFromMatchingGames"] = T("Среди игр, подходящих под текущий фильтр и поиск", "Choose from matching games");
         resources["UiRefresh"] = T("↻  Обновить", "↻  Refresh");
         resources["UiNoGamesFoundCheckTheFilters"] = T("Игр не найдено. Проверьте фильтр или добавьте игру.", "No games found. Check the filters or add a game.");
-        resources["UiChooseCoverAlt"] = T("Обложки SteamGridDB", "Choose cover");
+        resources["UiChooseCoverAlt"] = T("Выбрать обложку", "Choose cover");
         resources["UiFind"] = T("Найти", "Find");
         resources["UiApply"] = T("Применить", "Apply");
         resources["UiCancel"] = T("Отмена", "Cancel");

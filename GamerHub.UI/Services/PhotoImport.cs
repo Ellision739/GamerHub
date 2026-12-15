@@ -53,7 +53,11 @@ public sealed partial class JournalStore
                 preview.CacheOption = BitmapCacheOption.OnLoad;
                 preview.StreamSource = input;
                 preview.EndInit();
-                var copy = Path.Combine(destination, $"{Guid.NewGuid():N}{Path.GetExtension(source)}");
+                var name = SafeName(Path.GetFileNameWithoutExtension(source));
+                var ext = Path.GetExtension(source);
+                var copy = Path.Combine(destination, name + ext);
+                for (int i = 2; File.Exists(copy) || Directory.Exists(copy); i++)
+                    copy = Path.Combine(destination, $"{name} ({i}){ext}");
                 input.Position = 0;
                 using var output = new FileStream(copy, FileMode.CreateNew);
                 target = copy;

@@ -109,7 +109,16 @@
                             <Thumb>
                                 <Thumb.Template>
                                     <ControlTemplate TargetType="Thumb">
-                                        <Border Background="#50435F" CornerRadius="4" Margin="2"/>
+                                        <Grid Background="Transparent">
+                                            <Border x:Name="Grip" Background="#9075B4" CornerRadius="2" Margin="0,2" Width="4" Opacity="0.14"/>
+                                        </Grid>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Grip" Property="Opacity" Value="1"/></Trigger>
+                                            <Trigger Property="IsDragging" Value="True"><Setter TargetName="Grip" Property="Opacity" Value="1"/></Trigger>
+                                            <DataTrigger Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType=ScrollBar}}" Value="Horizontal">
+                                                <Setter TargetName="Grip" Property="Width" Value="Auto"/><Setter TargetName="Grip" Property="Height" Value="4"/>
+                                            </DataTrigger>
+                                        </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </Thumb.Template>
                             </Thumb>
@@ -243,9 +252,11 @@
                 <Image Width="276" Height="155" Stretch="UniformToFill" Source="{Binding Image.FilePath, Converter={StaticResource Thumbnail}}"/>
             </Button>
             <DockPanel Margin="0,8,0,0">
+                <Button DockPanel.Dock="Right" Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Width="32" Padding="0" Height="32"
+                        ToolTip="{DynamicResource UiRename}" Command="{Binding DataContext.RenamePhotoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
                 <Button DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource GameHeart}" ToolTip="{Binding FavoriteHint}" Width="38" Height="32" Command="{Binding DataContext.FavoritePhotoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="10,4" FontSize="18" Foreground="#FF94BB"/>
                 <StackPanel>
-                    <TextBlock Text="{Binding Game.Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
                     <TextBlock Style="{StaticResource Muted}" Text="{Binding Date}"/>
                 </StackPanel>
             </DockPanel>

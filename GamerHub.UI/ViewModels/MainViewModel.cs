@@ -11,34 +11,45 @@ public partial class MainViewModel : ObservableObject
     private readonly JournalStore _store;
     private readonly SteamGridDbService _covers;
     private readonly SteamGenres _genres;
-    private readonly System.Windows.Threading.DispatcherTimer _noteTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private Guid? _editing;
     private string _note = "";
-    [ObservableProperty] private string _noteState = "";
+    [ObservableProperty] private bool _noteDirty;
+    private Func<string>? _readDraft;
+    public void NoteChanged(Func<string> readDraft)
+    {
+        if (_editing == null) return;
+        _readDraft = readDraft;
+        NoteDirty = true;
+    }
     public string Note
     {
         get => _note;
         set
         {
             if (_editing == null || !SetProperty(ref _note, value)) return;
-            NoteState = T("Сохранение…", "Saving…");
-            _noteTimer.Stop();
-            _noteTimer.Start();
+            _readDraft = null;
+            NoteDirty = true;
         }
     }
 
     public bool FlushNote()
     {
-        if (!_noteTimer.IsEnabled || _editing == null) return true;
+        if (!NoteDirty || _editing == null) return true;
         try
         {
-            _store.UpdateReview(_editing.Value, Note);
-            _noteTimer.Stop();
-            if (Selected?.Id == _editing) Selected.Data.Review = Note;
-            NoteState = T("Сохранено", "Saved");
+            var value = _readDraft?.Invoke() ?? Note;
+            _store.UpdateReview(_editing.Value, value);
+            if (Selected?.Id == _editing) Selected.Data.Review = value;
+            _note = value;
+            _readDraft = null;
+            NoteDirty = false;
             return true;
         }
-        catch (Exception) { NoteState = T("Не удалось сохранить заметку", "Could not save your notes"); return false; }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show(ex.Message, T("Не удалось сохранить заметку", "Unable to save note"));
+            return false;
+        }
     }
     private readonly IGameTrackerService _tracker;
     public Preferences Settings { get; }
@@ -156,7 +167,6 @@ public partial class MainViewModel : ObservableObject
         _store = store;
         _covers = covers;
         _genres = genres;
-        _noteTimer.Tick += (_, _) => FlushNote();
         Lists = TierFile.Read();
         _favoritesFirst = preferences.FavoritesFirst;
         _tracker = tracker;
@@ -247,6 +257,9 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(Days));
         OnPropertyChanged(nameof(WeekTime));
         OnPropertyChanged(nameof(WeekLabel));
+        OnPropertyChanged(nameof(PeriodBars));
+        OnPropertyChanged(nameof(BreakdownTitle));
+        OnPropertyChanged(nameof(BreakdownTime));
         OnPropertyChanged(nameof(WeeklyTrend));
         OnPropertyChanged(nameof(HasWeeklyTime));
     }
@@ -258,7 +271,7 @@ public partial class MainViewModel : ObservableObject
         Selected = game;
         _editing = game.Id;
         _note = game.Data.Review ?? "";
-        NoteState = "";
+        NoteDirty = false;
         OnPropertyChanged(nameof(Note));
         SelectedSection = AppSection.Details;
         OnPropertyChanged(nameof(Selected));
