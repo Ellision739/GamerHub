@@ -245,7 +245,23 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition/>
             </Grid.RowDefinitions>
-            <DockPanel Margin="0,0,14,24">
+            <DockPanel Margin="0,0,14,20">
+                <Button Name="Recap" DockPanel.Dock="Right" Padding="16,10" Click="ReviewYear" ToolTipService.ShowOnDisabled="True">
+                    <Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#7840D7"/><GradientStop Color="#A32E83" Offset="1"/>
+                    </LinearGradientBrush></Button.Background>
+                    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Home}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Statistics}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style></Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="M 9,0 Q10,8 18,9 Q10,10 9,18 Q8,10 0,9 Q8,8 9,0 M16,0 L17,2 L19,3 L17,4 L16,6 L15,4 L13,3 L15,2Z" Fill="#FFDB84" Margin="0,0,8,0"/>
+                        <TextBlock Text="{DynamicResource UiYearReview}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
                 <TextBlock Text="{Binding Title}" FontSize="29" FontWeight="Bold" VerticalAlignment="Center"/>
             </DockPanel>
             <ScrollViewer Grid.Row="1" x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,16">
