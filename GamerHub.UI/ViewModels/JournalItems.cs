@@ -37,7 +37,10 @@ public sealed record Play(GameCard Game, Session Entry)
 {
     public string Date => Entry.StartTime.ToLocalTime().ToString("dd.MM.yyyy  ·  HH:mm");
     public string Time => TextFormatters.FormatTimeSpan(TimeSpan.FromSeconds(Entry.DurationSeconds));
-    public string Rating => Entry.Rating == null ? T("Оценить", "Rate") : $"★  {Entry.Rating} / 5";
+    public string Rating => Entry.Rating is >= 1 and <= 5
+        ? new string('★', Entry.Rating.Value) + new string('☆', 5 - Entry.Rating.Value)
+        : T("Оценить", "Rate");
+    public string RatingColor => Entry.Rating == null ? "#F3EFFC" : "#FFD483";
 }
 
 public sealed record AlbumTarget(Guid Id, string Title, bool Hidden = false, bool Standalone = false, bool IsFavorite = false, string? Picture = null)

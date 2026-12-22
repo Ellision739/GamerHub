@@ -1,6 +1,6 @@
 using GamerHub.UI.Services;
 using GamerHub.UI.ViewModels;
-using System.Diagnostics;
+using GamerHub.Infrastructure.Services;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -29,7 +29,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel model, JournalStore store)
     {
         InitializeComponent();
-        var icon = new IconBitmapDecoder(new Uri("pack://application:,,,/GamerHub.UI;component/Resources/Icons/app_icon.ico"),
+        var icon = new IconBitmapDecoder(new Uri("pack://application:,,,/GameJournal;component/Resources/Icons/app_icon.ico"),
             BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
         Brand.Source = icon.Frames.MaxBy(frame => frame.PixelWidth);
         _model = model;
@@ -153,16 +153,8 @@ public partial class MainWindow : Window
     private bool IsGameWindow(IntPtr handle)
     {
         if (handle == IntPtr.Zero || _model.Running == null || _model.Featured is not { } active) return false;
-        try
-        {
-            GetWindowThreadProcessId(handle, out var pid);
-            using var process = Process.GetProcessById((int)pid);
-            return string.Equals(process.MainModule?.FileName, GameDiscovery.Key(active.Data.ExecutablePath), StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception ex) when (ex is ArgumentException or System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
-        {
-            return false;
-        }
+        GetWindowThreadProcessId(handle, out var pid);
+        return ProcessTracker.MatchesPath(pid, GameDiscovery.Key(active.Data.ExecutablePath));
     }
 
     public void UpdateCapture()

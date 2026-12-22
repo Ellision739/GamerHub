@@ -97,6 +97,43 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
+    public void RestrictedGameRequiresUniqueNameAndWindow()
+    {
+        const string bond = @"D:\Games\[Action]\007 First Light\Retail\007FirstLight.exe";
+        const string other = @"C:\Other\007FirstLight.exe";
+        Assert.Equal(bond, ProcessTracker.Match([bond], bond.ToLowerInvariant(), false, false));
+        Assert.Null(ProcessTracker.Match([bond], other, false, true));
+        Assert.Null(ProcessTracker.Match([bond], null, false, true));
+        Assert.Null(ProcessTracker.Match([bond], null, true, false));
+        Assert.Null(ProcessTracker.Match([bond, other], null, true, true));
+        Assert.Null(ProcessTracker.Match([@"D:\Game\Launcher.exe"], null, true, true));
+        Assert.Equal(bond, ProcessTracker.Match([bond], null, true, true));
+        Assert.False(ProcessTracker.MatchesPath((uint)Environment.ProcessId, bond));
+        Assert.True(ProcessTracker.MatchesPath((uint)Environment.ProcessId, Environment.ProcessPath!));
+    }
+
+    [Fact]
+    public async Task RatingAndEmojiNotesSurviveEditingAndClearingStars()
+    {
+        var game = new Game { Title = "007 First Light", ExecutablePath = @"C:\Games\007FirstLight.exe" };
+        await _repository.AddAsync(game);
+        var id = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        await _repository.SaveSessionAsync(id, game.Id, now.AddMinutes(-42), now);
+        var store = _services.GetRequiredService<JournalStore>();
+        const string note = "Захватывающее начало 🎮🔥";
+        store.RateSession(id, 4, note);
+        var play = new Play(new GameCard(game), store.Read().Single().Sessions.Single());
+        Assert.Equal(note, play.Entry.Comment);
+        Assert.Equal("★★★★☆", play.Rating);
+        store.RateSession(id, null, note);
+        var edited = store.Read().Single().Sessions.Single();
+        Assert.Null(edited.Rating);
+        Assert.Equal(note, edited.Comment);
+        Assert.Equal(42 * 60, edited.DurationSeconds);
+    }
+
+    [Fact]
     public async Task ClosingTrackerFlushesActiveSession()
     {
         var path = Environment.ProcessPath!;
