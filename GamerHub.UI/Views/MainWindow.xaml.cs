@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         UpdateReviewButton();
         model.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(model.SelectedSection)) UpdateReviewButton();
             if (e.PropertyName is nameof(model.SelectedSection) or nameof(model.ActiveList) or nameof(model.Album)) PageScroll.ScrollToTop();
         };
         _timer.Tick += (_, _) =>
@@ -106,18 +107,18 @@ public partial class MainWindow : Window
     private void UpdateReviewButton()
     {
         _reviewDate = DateTime.Today;
-        Recap.IsEnabled = App.Demo || YearReview.AvailableYear(_reviewDate).HasValue;
-        Recap.ToolTip = App.Demo ? T("Пример на демонстрационных данных", "Preview using sample data")
-            : T("Доступно с 24 декабря по 1 января включительно", "Available December 24 through January 1");
+        Recap.Visibility = YearReview.AvailableYear(_reviewDate).HasValue
+            && _model.SelectedSection is AppSection.Home or AppSection.Statistics
+            ? Visibility.Visible : Visibility.Collapsed;
+        Recap.ToolTip = App.Demo ? T("Пример на демонстрационных данных", "Preview using sample data") : null;
     }
 
     private void ReviewYear(object sender, RoutedEventArgs e)
     {
         UpdateReviewButton();
-        var year = YearReview.AvailableYear(_reviewDate);
-        if (!App.Demo && year == null) return;
-        var review = App.Demo ? YearReview.Preview(year ?? _reviewDate.Year)
-            : new YearReview(year!.Value, _model.VisibleHistory, _model.Games, _model.Photos);
+        if (YearReview.AvailableYear(_reviewDate) is not int year) return;
+        var review = App.Demo ? YearReview.Preview(year)
+            : new YearReview(year, _model.VisibleHistory, _model.Games, _model.Photos);
         new Views.YearStories(this, review).ShowDialog();
     }
 

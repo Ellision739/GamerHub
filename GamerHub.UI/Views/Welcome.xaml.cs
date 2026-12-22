@@ -54,7 +54,7 @@ public partial class Welcome : Window
                   "Choose a period, compare playtime by genre and see your mood by day."),
                 App.Demo ? T("В демо учёт времени отключён. Закрой окно и снова запусти демо, чтобы начать с нуля.",
                     "Tracking is off in demo mode. Close and reopen the demo to start fresh.")
-                    : T("Повторить знакомство можно в настройках.", "Replay this tour from Settings."))
+                    : T("После игры оцени сеанс, чтобы отметить настроение в календаре.", "Rate a session after playing to record your mood on the calendar."))
         ];
         RenderStep();
     }
