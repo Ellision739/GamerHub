@@ -1,0 +1,206 @@
+<UserControl x:Class="GamerHub.UI.Views.Statistics.StatisticsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:charts="clr-namespace:GamerHub.UI.Views.Statistics" Foreground="#F5F3FC">
+    <UserControl.Resources>
+        <Style TargetType="Border" x:Key="Block" BasedOn="{StaticResource Panel}">
+            <Setter Property="Background" Value="#191724"/>
+            <Setter Property="BorderBrush" Value="#322B46"/>
+            <Setter Property="Padding" Value="19,16"/>
+            <Setter Property="Margin" Value="0,0,14,14"/>
+        </Style>
+        <Style x:Key="Subtitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#E8E1FC"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <Border Style="{StaticResource ToolbarPanel}" Margin="0,0,14,16">
+            <WrapPanel>
+            <TextBlock Text="&#xE787;" FontFamily="Segoe MDL2 Assets" Foreground="#B398F9" FontSize="18" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <ComboBox ItemsSource="{Binding Periods}" SelectedIndex="{Binding Period}" Width="180"/>
+            <TextBlock Text="{Binding RangeTitle}" VerticalAlignment="Center" Margin="14,0" Style="{StaticResource Muted}"/>
+            </WrapPanel>
+        </Border>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Block}">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint=".96,1">
+                        <GradientStop Color="#372657"/><GradientStop Color="#211C35" Offset=".55"/><GradientStop Color="#163038" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <StackPanel>
+                    <DockPanel Margin="0,6" LastChildFill="False">
+                        <TextBlock Text="&#xE823;" Foreground="#50E1C5" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiTotalPlaytime}" FontSize="18" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Total}" Foreground="#68F8DA" FontSize="26" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,6" LastChildFill="False">
+                        <TextBlock Text="&#xE73E;" Foreground="#9DE572" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiMarkedAsCompleted}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Completed}" Foreground="#F4F0FF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,6" LastChildFill="False">
+                        <TextBlock Text="&#xE735;" Foreground="#FFDA65" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiAverageGameRating}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding MeanScore}" Foreground="#F4F0FF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,6" LastChildFill="False">
+                        <TextBlock Text="&#xE768;" Foreground="#92BCFF" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiAverageSession}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Average}" Foreground="#F4F0FF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,6" LastChildFill="False">
+                        <TextBlock Text="&#xE7FC;" Foreground="#C598FF" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiFavoriteGenre}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding FavoriteGenre}" Foreground="#F4F0FF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,6" LastChildFill="False">
+                        <TextBlock Text="&#xE81C;" Foreground="#FF83A8" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiTotalSessions}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding SessionCount}" Foreground="#F4F0FF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource Block}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                        <Button DockPanel.Dock="Right" Content="›" Command="{Binding ChangeMonthCommand}" CommandParameter="+" Padding="10,4"/>
+                        <TextBlock Text="{Binding MonthTitle}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0" Foreground="#65E6D0"/>
+                        <Button DockPanel.Dock="Right" Content="‹" Command="{Binding ChangeMonthCommand}" CommandParameter="-" Padding="10,4"/>
+                        <TextBlock Text="{DynamicResource UiMood}" Style="{StaticResource Subtitle}" Margin="0" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Weekdays}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="7"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate><DataTemplate>
+                            <TextBlock Text="{Binding}" Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,2,0,5"/>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding Calendar}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="7"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate><DataTemplate>
+                            <Border Background="{Binding Color}" MaxWidth="64" Margin="2" Height="29" CornerRadius="6" ToolTip="{Binding Hint}" BorderThickness="1">
+                                <Border.Style><Style TargetType="Border"><Style.Triggers>
+                                    <DataTrigger Binding="{Binding Today}" Value="True"><Setter Property="BorderBrush" Value="#50E4CA"/></DataTrigger>
+                                </Style.Triggers></Style></Border.Style>
+                                <Viewbox StretchDirection="DownOnly">
+                                    <StackPanel Orientation="Horizontal" Margin="3,0">
+                                        <TextBlock Text="{Binding Number}" FontSize="12" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Face}" FontFamily="Segoe UI Emoji" FontSize="16" Foreground="#FFDA61" Margin="2,0,0,0"/>
+                                    </StackPanel>
+                                </Viewbox>
+                            </Border>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <Border Style="{StaticResource Block}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                    <Button Visibility="{Binding AllTime, Converter={StaticResource BooleanToVisibilityConverter}}" DockPanel.Dock="Right" Content="›" Command="{Binding ChangeWeekCommand}" CommandParameter="+" Padding="10,4"/>
+                    <TextBlock Visibility="{Binding AllTime, Converter={StaticResource BooleanToVisibilityConverter}}" DockPanel.Dock="Right" Text="{Binding WeekLabel}" Margin="12,0" VerticalAlignment="Center" Style="{StaticResource Muted}"/>
+                    <Button Visibility="{Binding AllTime, Converter={StaticResource BooleanToVisibilityConverter}}" DockPanel.Dock="Right" Content="‹" Command="{Binding ChangeWeekCommand}" CommandParameter="-" Padding="10,4"/>
+                    <TextBlock Text="{DynamicResource UiPlaytime}" Style="{StaticResource Subtitle}" Margin="0" VerticalAlignment="Center"/>
+                </DockPanel>
+                <Grid>
+                    <charts:WeeklyChart Items="{Binding WeeklyTrend}" Height="152"/>
+                    <TextBlock Text="{DynamicResource UiNoSessionsDuringThisPeriod}" Foreground="#C3CBE1" Background="#181B26" Padding="12,4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock.Style><Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers><DataTrigger Binding="{Binding HasWeeklyTime}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                        </Style></TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </StackPanel>
+        </Border>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Block}">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource UiTimeByGenre}" ToolTip="{DynamicResource UiPlaytimeIsSplitEquallyAcrossA}" Style="{StaticResource Subtitle}"/>
+                    <Grid Height="170">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="0.84*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <charts:GenreRing Items="{Binding GenreShares}"/>
+                        <Viewbox StretchDirection="DownOnly" MaxWidth="96" VerticalAlignment="Center" HorizontalAlignment="Center"><TextBlock Text="{Binding Total}" FontWeight="Bold"/></Viewbox>
+                        <ItemsControl Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource List}" Tag="{DynamicResource UiSetGenresInGameDetails}" ItemsSource="{Binding GenreShares}">
+                            <ItemsControl.ItemTemplate><DataTemplate>
+                                <DockPanel ToolTip="{Binding Hint}" Margin="6,4">
+                                    <Ellipse Fill="{Binding Color}" Width="10" Height="10" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding Time}" Foreground="#AFBCD5" DockPanel.Dock="Right" Margin="6,0,0,0"/>
+                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Block}" Grid.Column="1">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource UiMostPlayedGames}" Style="{StaticResource Subtitle}"/>
+                    <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding Leaders}" Height="170" Tag="{DynamicResource UiPlayAGameToSeeYour}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate><DataTemplate>
+                            <StackPanel VerticalAlignment="Bottom" Margin="4,0" ToolTip="{Binding Hint}">
+                                <Viewbox StretchDirection="DownOnly" Height="16" Margin="0,0,0,5"><TextBlock Text="{Binding Time}" Foreground="{Binding Color}" FontSize="12"/></Viewbox>
+                                <Border Background="{Binding Color}" Height="{Binding Height}" CornerRadius="6,6,0,0" MaxWidth="90" Margin="5,0"/>
+                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="12" Foreground="#B4C0DB" Margin="0,7,0,0"/>
+                            </StackPanel>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Block}" Grid.Column="0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Subtitle}" Text="{DynamicResource UiSessionStartTimes}"/>
+                    <ItemsControl ItemsSource="{Binding StartHours}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate><DataTemplate>
+                            <StackPanel VerticalAlignment="Bottom" Margin="1,0">
+                                <TextBlock Text="{Binding Value}" HorizontalAlignment="Center" FontSize="12" Margin="0,0,0,4"/>
+                                <Border Background="#AD88FF" Height="{Binding Height}" CornerRadius="4,4,0,0" MaxWidth="40" Margin="3,0"/>
+                                <TextBlock Text="{Binding Label}" HorizontalAlignment="Center" FontSize="10" Foreground="#C3BBD8" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Block}" Grid.Column="1">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Subtitle}" Text="{DynamicResource UiSessionRatings}"/>
+                    <ItemsControl ItemsSource="{Binding ScoreCounts}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate><DataTemplate>
+                            <StackPanel VerticalAlignment="Bottom" Margin="1,0">
+                                <TextBlock Text="{Binding Value}" HorizontalAlignment="Center" FontSize="12" Margin="0,0,0,4"/>
+                                <Border Background="#59C6B3" Height="{Binding Height}" CornerRadius="4,4,0,0" MaxWidth="40" Margin="3,0"/>
+                                <TextBlock Text="{Binding Label}" HorizontalAlignment="Center" FontSize="10" Foreground="#C3BBD8" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="{DynamicResource UiSessionHistory}" Style="{StaticResource Heading}" Margin="0,10,0,14"/>
+                <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding PeriodHistory}" ItemTemplate="{StaticResource Session}" Tag="{DynamicResource UiNoEntriesYet}"/>
+            </StackPanel>
+            <Border Grid.Column="1" Style="{StaticResource Block}" VerticalAlignment="Top">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding BreakdownTime}" Foreground="#4EE8CF" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding BreakdownTitle}" Style="{StaticResource Subtitle}"/>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding PeriodBars}" ItemTemplate="{StaticResource Bar}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </StackPanel>
+</UserControl>

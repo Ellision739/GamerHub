@@ -1,0 +1,12 @@
+using GamerHub.Domain.Entities;
+
+namespace GamerHub.UI.Services;
+
+public interface IGameTrackerService
+{
+    event Action<Game?, DateTime?>? GameChanged;
+    event Action<Guid>? SessionFinished;
+    event Action<string>? ScanStatus;
+    void Refresh(bool scan = false);
+    Task RunAsync(CancellationToken token);
+}

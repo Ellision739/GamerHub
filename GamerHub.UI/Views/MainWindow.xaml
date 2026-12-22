@@ -1,0 +1,307 @@
+<Window x:Class="GamerHub.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:GamerHub.UI.ViewModels"
+        xmlns:Home="clr-namespace:GamerHub.UI.Views.Home"
+        xmlns:Library="clr-namespace:GamerHub.UI.Views.Library"
+        xmlns:Tiers="clr-namespace:GamerHub.UI.Views.Tiers"
+        xmlns:Gallery="clr-namespace:GamerHub.UI.Views.Gallery"
+        xmlns:Statistics="clr-namespace:GamerHub.UI.Views.Statistics"
+        xmlns:Settings="clr-namespace:GamerHub.UI.Views.Settings"
+        xmlns:Details="clr-namespace:GamerHub.UI.Views.Details"
+        Foreground="#F6F5FB" FontSize="14" MinWidth="980" MinHeight="620" Title="GameJournal"
+        Icon="/Resources/Icons/app_icon.ico"
+        FontFamily="/Resources/Fonts/#Inter"
+        Height="768" Width="1280"
+        WindowState="Maximized"
+        Background="#0C0A12"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        WindowStartupLocation="CenterScreen">
+
+    <Grid Background="#0F0D17">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="222"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ==================== ЛЕВЫЙ САЙДБАР ==================== -->
+        <Border Grid.Column="0" Background="#13101C" BorderBrush="#231C33" BorderThickness="0,0,1,0">
+            <Grid Margin="16,20,16,20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Логотип -->
+                <Button Grid.Row="0" Margin="0,0,0,28" Padding="0" Background="Transparent" AutomationProperties.Name="{DynamicResource UiHome}" FocusVisualStyle="{x:Null}" Cursor="Hand"
+                        Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Home}">
+                    <Button.Template><ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter/></Border></ControlTemplate></Button.Template>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Image Grid.Column="0"
+                           x:Name="Brand"
+                           Width="38" Height="38"
+                           Margin="0,0,12,0"
+                           VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="GameJournal" Foreground="#FFFFFF" FontWeight="Bold" FontSize="18"/>
+                        <TextBlock Text="{DynamicResource UiGAMINGJOURNAL}" Foreground="#A855F7" FontWeight="Bold" FontSize="10" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Grid>
+                </Button>
+
+                <!-- Навигация -->
+                <StackPanel Grid.Row="1">
+                    <Button Command="{Binding NavigateCommand}"
+                            CommandParameter="{x:Static vm:AppSection.Home}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Home}">
+                                        <Setter Property="Background" Value="#201535"/>
+                                        <Setter Property="BorderBrush" Value="#A855F7"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Setter Property="Foreground" Value="#FFFFFF"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Width="16" Height="16" Stretch="Uniform" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource UiHOME}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Command="{Binding NavigateCommand}"
+                            CommandParameter="{x:Static vm:AppSection.Library}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Library}">
+                                        <Setter Property="Background" Value="#201535"/>
+                                        <Setter Property="BorderBrush" Value="#A855F7"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Setter Property="Foreground" Value="#FFFFFF"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H9v2H7v-2H5v-2h2V9h2v2h2v2zm4.5 1c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm3-3c-.83 0-1.5-.67-1.5-1.5S17.67 9 18.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Width="16" Height="16" Stretch="Uniform" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource UiLIBRARY}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Command="{Binding NavigateCommand}"
+                            CommandParameter="{x:Static vm:AppSection.Gallery}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Gallery}">
+                                        <Setter Property="Background" Value="#201535"/>
+                                        <Setter Property="BorderBrush" Value="#A855F7"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Setter Property="Foreground" Value="#FFFFFF"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Width="16" Height="16" Stretch="Uniform" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource UiGALLERY}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Tiers}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Tiers}">
+                                        <Setter Property="Background" Value="#201535"/>
+                                        <Setter Property="BorderBrush" Value="#A855F7"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="16" Height="16" Margin="0,0,12,0" Stretch="Uniform" Data="M0 0h16v4H0zM0 6h12v4H0zM0 12h8v4H0z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                            <TextBlock Text="{DynamicResource UiTIERLISTS}" FontSize="12" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding NavigateCommand}"
+                            CommandParameter="{x:Static vm:AppSection.Statistics}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Statistics}">
+                                        <Setter Property="Background" Value="#201535"/>
+                                        <Setter Property="BorderBrush" Value="#A855F7"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Setter Property="Foreground" Value="#FFFFFF"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zM16.2 13H19v6h-2.8z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Width="16" Height="16" Stretch="Uniform" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource UiSTATISTICS}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                </StackPanel>
+
+                <!-- Нижний блок -->
+                <StackPanel Grid.Row="2">
+                    <Border Background="#1B1429"
+                            BorderBrush="#A855F7"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Padding="14,12"
+                            Margin="0,0,0,16"
+                            Visibility="{Binding IsGameRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Ellipse Width="6" Height="6" Fill="#FF2D55" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource UiNowPlaying}" Foreground="#8E8A9F" FontSize="11" FontWeight="SemiBold"/>
+                            </StackPanel>
+
+                            <TextBlock Text="{Binding ActiveGameTitle}"
+                                       Foreground="#FFFFFF"
+                                       FontWeight="Bold"
+                                       FontSize="14"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,0,0,4"/>
+
+                            <TextBlock Text="{Binding ActiveGameTimerText}"
+                                       Foreground="#FF2D55"
+                                       FontWeight="Bold"
+                                       FontFamily="Consolas"
+                                       FontSize="18"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Height="1" Background="#231C33" Margin="0,0,0,12"/>
+
+                    <Button Command="{Binding NavigateCommand}"
+                            CommandParameter="{x:Static vm:AppSection.Settings}"
+                            Height="38"
+                            Padding="4,0,0,0">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
+                                <Setter Property="Height" Value="38"/>
+                                <Setter Property="Padding" Value="4,0,0,0"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Settings}">
+                                        <Setter Property="Background" Value="#201535"/>
+                                        <Setter Property="BorderBrush" Value="#A855F7"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Setter Property="Foreground" Value="#FFFFFF"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6-3.6z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource UiSettings}" FontSize="13" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Column="1" Margin="32,25,20,12">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="MaxWidth" Value="1440"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Library}"><Setter Property="MaxWidth" Value="2400"/></DataTrigger>
+                        <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Gallery}"><Setter Property="MaxWidth" Value="2400"/></DataTrigger>
+                        <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Statistics}"><Setter Property="MaxWidth" Value="1680"/></DataTrigger>
+                        <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Settings}"><Setter Property="MaxWidth" Value="900"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition/>
+            </Grid.RowDefinitions>
+            <DockPanel Margin="0,0,14,20">
+                <Button Name="Recap" DockPanel.Dock="Right" Padding="16,10" Click="ReviewYear" Visibility="Collapsed">
+                    <Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#7840D7"/><GradientStop Color="#A32E83" Offset="1"/>
+                    </LinearGradientBrush></Button.Background>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="M 9,0 Q10,8 18,9 Q10,10 9,18 Q8,10 0,9 Q8,8 9,0 M16,0 L17,2 L19,3 L17,4 L16,6 L15,4 L13,3 L15,2Z" Fill="#FFDB84" Margin="0,0,8,0"/>
+                        <TextBlock Text="{DynamicResource UiYearReview}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <TextBlock Text="{Binding Title}" FontSize="29" FontWeight="Bold" VerticalAlignment="Center"/>
+            </DockPanel>
+            <ScrollViewer Grid.Row="1" x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,16">
+                <ContentControl Content="{Binding}" HorizontalContentAlignment="Stretch">
+                    <ContentControl.Style>
+                        <Style TargetType="ContentControl">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Home}">
+                                    <Setter Property="ContentTemplate">
+                                        <Setter.Value><DataTemplate><Home:HomeView/></DataTemplate></Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Library}">
+                                    <Setter Property="ContentTemplate">
+                                        <Setter.Value><DataTemplate><Library:LibraryView/></DataTemplate></Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Gallery}">
+                                    <Setter Property="ContentTemplate">
+                                        <Setter.Value><DataTemplate><Gallery:GalleryView/></DataTemplate></Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Statistics}">
+                                    <Setter Property="ContentTemplate">
+                                        <Setter.Value><DataTemplate><Statistics:StatisticsView/></DataTemplate></Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Settings}">
+                                    <Setter Property="ContentTemplate">
+                                        <Setter.Value><DataTemplate><Settings:SettingsView/></DataTemplate></Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Tiers}">
+                                    <Setter Property="ContentTemplate">
+                                        <Setter.Value><DataTemplate><Tiers:TiersView/></DataTemplate></Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Details}">
+                                    <Setter Property="ContentTemplate">
+                                        <Setter.Value><DataTemplate><Details:DetailsView/></DataTemplate></Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ContentControl.Style>
+                </ContentControl>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

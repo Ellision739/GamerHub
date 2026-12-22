@@ -1,0 +1,60 @@
+<Window x:Class="GamerHub.UI.Views.YearStories"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" Background="#13101F" Foreground="White"
+        FontFamily="/Resources/Fonts/#Inter" FontSize="15" PreviewKeyDown="KeyPressed">
+    <Viewbox Stretch="Uniform">
+        <Grid Width="520" Height="754" ClipToBounds="True">
+            <Grid Name="Sky" IsHitTestVisible="False">
+                <Ellipse Name="Halo" Margin="-95,-235,-95,210" Opacity=".56"/>
+                <Path Data="M-40,668 C150,564 290,798 590,470 M-40,691 C160,578 310,812 590,495 M-40,714 C170,592 330,826 590,520 M-40,737 C180,606 350,840 590,545" Stroke="#19FFFFFF" StrokeThickness="1.5"/>
+                <Path Name="Stars" Data="M82,135 Q82,152 65,152 Q82,152 82,169 Q82,152 99,152 Q82,152 82,135 M422,268 Q422,293 397,293 Q422,293 422,318 Q422,293 447,293 Q422,293 422,268 M402,128 Q402,139 391,139 Q402,139 402,150 Q402,139 413,139 Q402,139 402,128" Fill="#DDFFFFFF"/>
+            </Grid>
+            <UniformGrid Name="Timeline" Rows="1" Margin="24,20" VerticalAlignment="Top" Height="5"/>
+            <DockPanel VerticalAlignment="Top" Margin="30,40">
+                <TextBlock Name="Index" DockPanel.Dock="Right" FontWeight="SemiBold" Foreground="#D6D1F4"/>
+                <TextBlock Name="Brand" FontWeight="Bold"/>
+            </DockPanel>
+            <Grid Name="Page" IsHitTestVisible="False" Margin="36,80,36,98">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="270"/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Grid Name="Emblem" Width="264" Height="264">
+                    <Ellipse Stroke="#23FFFFFF" StrokeThickness="1"/>
+                    <Ellipse Margin="17" Stroke="#4CFFFFFF" StrokeThickness="1" StrokeDashArray="1,7"/>
+                    <Ellipse Margin="36" Stroke="#3AFFFFFF" Fill="#180A0C26"/>
+                    <Path Data="M8,158 A125,125 0 0 1 159,9 M256,106 A125,125 0 0 1 105,255" Name="Arc"
+                          StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <TextBlock Name="Symbol" FontFamily="Segoe MDL2 Assets" FontSize="83" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    <Grid Name="Hourglass" Width="80" Height="98">
+                        <Path Data="M7,4 H73 M7,94 H73 M14,4 V16 Q14,32 34,46 Q38,49 34,52 Q14,66 14,82 V94 M66,4 V16 Q66,32 46,46 Q42,49 46,52 Q66,66 66,82 V94"
+                              Stroke="{Binding Foreground, ElementName=Symbol}" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        <Path Data="M25,25 H55 Q54,28 40,40 Q26,28 25,25 M21,86 Q22,74 40,70 Q58,74 59,86 Z M38,54 H42 V63 H38 Z"
+                              Fill="{Binding Foreground, ElementName=Symbol}"/>
+                    </Grid>
+                    <Border Name="Poster" Width="148" Height="222" BorderBrush="#80FFFFFF" BorderThickness="1" CornerRadius="12" RenderTransformOrigin=".5,.5">
+                        <Border.Effect><DropShadowEffect ShadowDepth="8" Opacity=".4" BlurRadius="22"/></Border.Effect>
+                        <Border.RenderTransform><RotateTransform Angle="-7"/></Border.RenderTransform>
+                    </Border>
+                </Grid>
+                <UniformGrid Name="Chart" Rows="1" VerticalAlignment="Center"/>
+                <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                    <TextBlock Name="Kicker" TextAlignment="Center" FontWeight="Bold" FontSize="15" Margin="0,0,0,12"/>
+                    <Viewbox StretchDirection="DownOnly" Height="76">
+                        <TextBlock Name="Headline" FontSize="62" FontWeight="Bold"/>
+                    </Viewbox>
+                    <TextBlock Name="Caption" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="83" FontSize="19" LineHeight="27" Margin="12,14,12,0"/>
+                    <StackPanel Name="Highlights" Margin="6,20,6,0"/>
+                </StackPanel>
+            </Grid>
+            <Grid Margin="0,76,0,92" Background="Transparent" MouseLeftButtonUp="Tap" Cursor="Hand"/>
+            <Grid Margin="30,0,30,26" VerticalAlignment="Bottom">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Button Name="Previous" Background="#20FFFFFF" Click="Back" Padding="16,13" FontFamily="Segoe MDL2 Assets" Content="&#xE76B;"/>
+                <Button Name="Pause" Grid.Column="1" Background="Transparent" HorizontalAlignment="Center" Click="Toggle" MinWidth="100"/>
+                <Button Name="Forward" Grid.Column="2" Background="#F8F5FF" Foreground="#18132C" Padding="20,12" Click="Next"/>
+            </Grid>
+        </Grid>
+    </Viewbox>
+</Window>

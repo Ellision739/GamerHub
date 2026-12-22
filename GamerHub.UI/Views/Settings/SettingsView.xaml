@@ -1,0 +1,116 @@
+<UserControl x:Class="GamerHub.UI.Views.Settings.SettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Foreground="#F5F3FC">
+    <UserControl.Resources>
+        <Style x:Key="Title" TargetType="TextBlock" BasedOn="{StaticResource Heading}">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+        <Style x:Key="Section" TargetType="Border" BasedOn="{StaticResource Panel}">
+            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="Padding" Value="20,16"/>
+            <Setter Property="Background"><Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,.5"><GradientStop Color="#1F1A30"/><GradientStop Color="#191623" Offset="1"/></LinearGradientBrush>
+            </Setter.Value></Setter>
+        </Style>
+        <Style x:Key="Help" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Border Background="#1EBE9EFF" Width="32" Height="32" CornerRadius="10">
+                        <TextBlock Text="&#xE8B7;" FontSize="16" Foreground="#BE9EFF" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource UiWhereToFindGames}" Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource UiBrowse}" Click="Browse" Margin="8,0,0,0"/>
+                    <TextBox x:Name="Folder" ToolTip="{DynamicResource UiGamesFolder}"/>
+                </DockPanel>
+                <CheckBox x:Name="Steam" Content="{DynamicResource UiAlsoLookForGamesInstalledThrough}"/>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" x:Name="ReplaceKey" Content="{DynamicResource UiChangeKey}" VerticalAlignment="Top" Click="ShowAccess" Padding="12,6"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Border Background="#1EFF9DB9" Width="32" Height="32" CornerRadius="10">
+                        <TextBlock Text="&#xEB9F;" FontSize="16" Foreground="#FF9DB9" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource UiCovers}" Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                </DockPanel>
+                <TextBlock x:Name="Connection" TextWrapping="Wrap"/>
+                <StackPanel x:Name="AccessForm">
+                    <TextBlock Text="{DynamicResource UiSignInToSteamGridDBCreateAn}"
+                               Style="{StaticResource Help}" Margin="0,8,0,12"/>
+                    <DockPanel>
+                        <Button Content="{DynamicResource UiGetAKey}" Click="GetKey" Margin="0,0,8,0"/>
+                        <Button DockPanel.Dock="Right" Content="{DynamicResource UiConnect}" x:Name="ApplyKey" Click="Connect" Margin="8,0,0,0"/>
+                        <PasswordBox x:Name="Access" MaxLength="200" VerticalContentAlignment="Center" Background="#211D30" Foreground="White"
+                                     CaretBrush="White" BorderBrush="#413951" Padding="10,6" ToolTip="{DynamicResource UiPasteYourSteamGridDBKey}"/>
+                    </DockPanel>
+                    <TextBlock x:Name="KeyHint" Foreground="#FFCB89" TextWrapping="Wrap"/>
+                </StackPanel>
+                <CheckBox x:Name="Covers" Content="{DynamicResource UiAutomaticallyDownloadCoversByGameTitle}" Margin="0,12,0,0"/>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Border Background="#1E68E7CE" Width="32" Height="32" CornerRadius="10">
+                        <TextBlock Text="&#xE722;" FontSize="16" Foreground="#68E7CE" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource UiScreenshots}" Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <CheckBox x:Name="Capture" Content="{DynamicResource UiEnableTheScreenshotShortcutWhilePlaying}" Margin="0,0,0,10"/>
+                <WrapPanel Margin="0,2,0,10">
+                    <TextBox x:Name="Shortcut" Margin="0,0,12,0" Width="175" IsReadOnly="True" TextAlignment="Center"
+                             PreviewKeyDown="RecordKey" GotKeyboardFocus="BeginRecording" LostKeyboardFocus="EndRecording"/>
+                    <TextBlock Text="{DynamicResource UiClickTheFieldThenPressA}" Style="{StaticResource Help}" VerticalAlignment="Center"/>
+                </WrapPanel>
+                <TextBlock Text="{DynamicResource UiCapturesTheGameAndOtherWindows}" Style="{StaticResource Help}"/>
+                <DockPanel Margin="0,12,0,0">
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource UiOpenFolder}" Command="{Binding OpenScreenshotsCommand}" Margin="12,0,0,0"/>
+                    <Button Content="{DynamicResource UiBrowse}" Click="BrowseShots" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+                    <TextBox x:Name="ShotPath" IsReadOnly="True" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+
+                </DockPanel>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Border Background="#1E8EBBFF" Width="32" Height="32" CornerRadius="10">
+                        <TextBlock Text="&#xE774;" FontSize="16" Foreground="#8EBBFF" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource UiLanguage}" Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <ComboBox x:Name="UiLanguage" HorizontalAlignment="Left" Width="200" Margin="0">
+                    <ComboBoxItem Content="Русский"/><ComboBoxItem Content="English"/>
+                </ComboBox>
+                </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Border Background="#1EFFC986" Width="32" Height="32" CornerRadius="10">
+                        <TextBlock Text="&#xE916;" FontSize="16" Foreground="#FFC986" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource UiBackgroundActivity}" Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <CheckBox x:Name="Tray" Content="{DynamicResource UiKeepRunningInTheBackgroundWhen}" Margin="0,2,0,4"/>
+                <CheckBox x:Name="Startup" Content="{DynamicResource UiStartGameJournalInTheBackgroundWhen}"/>
+                <CheckBox x:Name="Rate" Content="{DynamicResource UiAskMeToRateEachSession}" Margin="0,0,0,2"/>
+            </StackPanel>
+        </Border>
+        <DockPanel Margin="0,4,0,6">
+            <Button Content="{DynamicResource UiQuitGameJournal}" DockPanel.Dock="Right" Click="ExitApp"/>
+            <Button Style="{StaticResource Primary}" Content="{DynamicResource UiSaveSettings}" Click="Save" Margin="0,0,12,0"/>
+            <TextBlock x:Name="Feedback" VerticalAlignment="Center" Foreground="#98E9C0" TextWrapping="Wrap"/>
+        </DockPanel>
+    </StackPanel>
+</UserControl>

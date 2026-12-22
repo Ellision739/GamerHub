@@ -1,0 +1,182 @@
+<UserControl x:Class="GamerHub.UI.Views.Tiers.TiersView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:GamerHub.UI.Views.Tiers" Foreground="#F5F3FC">
+    <UserControl.Resources>
+        <local:SelectedPiece x:Key="SelectedPiece"/>
+        <DataTemplate x:Key="Piece">
+            <Button Background="#292338" Margin="3" Padding="0" ToolTip="{Binding Title}" PreviewMouseLeftButtonDown="BeginDrag"
+                    PreviewMouseMove="DragCard" PreviewMouseLeftButtonUp="EndDrag" LostMouseCapture="CancelDrag" Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                <Grid Width="76" Height="{Binding DataContext.ActiveList.CardHeight, RelativeSource={RelativeSource AncestorType=Window}}" ClipToBounds="True">
+                    <Border Background="{Binding Accent}" CornerRadius="6"/>
+                    <TextBlock Text="{Binding Initials}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock.Style><Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers><DataTrigger Binding="{Binding Cover}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                        </Style></TextBlock.Style>
+                    </TextBlock>
+                    <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="UniformToFill" Opacity=".45"/>
+                    <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="Uniform"/>
+                    <Border Visibility="{Binding DataContext.ActiveList.ShowTitles, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}" VerticalAlignment="Bottom" Background="#DC120E1B" Padding="4,3">
+                        <TextBlock Text="{Binding Title}" FontSize="10" TextTrimming="CharacterEllipsis"/>
+                    </Border>
+                    <Border BorderBrush="#50E4CA" BorderThickness="3" IsHitTestVisible="False">
+                        <Border.Visibility>
+                            <MultiBinding Converter="{StaticResource SelectedPiece}">
+                                <Binding Path="Id"/>
+                                <Binding Path="DataContext.Picked.Id" RelativeSource="{RelativeSource AncestorType=Window}"/>
+                            </MultiBinding>
+                        </Border.Visibility>
+                    </Border>
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid>
+    <StackPanel>
+        <StackPanel.Style><Style TargetType="StackPanel">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers><DataTrigger Binding="{Binding ActiveList}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+        </Style></StackPanel.Style>
+        <Border Style="{StaticResource ToolbarPanel}">
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{DynamicResource UiCreateTierList}" Command="{Binding ConfigureBoardCommand}"/>
+            <Grid MaxWidth="365" HorizontalAlignment="Left" Width="305" Margin="0,0,12,0">
+                <TextBox x:Name="ListTitle" Padding="38,8,10,8" MaxLength="60" Text="{Binding BoardSearch, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Style="{StaticResource SearchGlyph}"/>
+                <TextBlock Text="{DynamicResource UiBoardSearch}" Margin="39,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers><MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Text,ElementName=ListTitle}" Value=""/>
+                                <Condition Binding="{Binding IsKeyboardFocusWithin,ElementName=ListTitle}" Value="False"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </MultiDataTrigger></Style.Triggers>
+                    </Style></TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </DockPanel>
+        </Border>
+        <ItemsControl ItemsSource="{Binding Boards}" Style="{StaticResource Tiles}" Margin="0" Tag="{Binding BoardEmpty}">
+            <ItemsControl.ItemTemplate><DataTemplate>
+                <Button Command="{Binding DataContext.OpenBoardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        CommandParameter="{Binding List}" Padding="15" Background="{StaticResource ToolbarSurface}" Margin="0,0,16,16" ToolTip="{Binding List.Name}">
+                    <StackPanel Width="284">
+                        <Grid Height="126" ClipToBounds="True">
+                            <Border CornerRadius="7" Background="#151320"/>
+                            <ItemsControl ItemsSource="{Binding List.Bands}" Width="38" Margin="6" HorizontalAlignment="Left">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate><DataTemplate><Border CornerRadius="3" Margin="1" Background="{Binding Color}"/></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Margin="60,0,0,0" VerticalAlignment="Center" Text="{DynamicResource UiNoGamesRankedYet}" Foreground="#A79EBB">
+                                <TextBlock.Style><Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                </Style></TextBlock.Style>
+                            </TextBlock>
+                            <ItemsControl ItemsSource="{Binding Posters}" Margin="50,0,0,0" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate><DataTemplate>
+                                    <Border Width="54" Height="81" CornerRadius="4" Margin="0,0,4,0" Background="{Binding Accent}">
+                                        <Grid ClipToBounds="True">
+                                            <TextBlock Text="{Binding Initials}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="UniformToFill"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Border CornerRadius="9">
+                                <Border.Background><ImageBrush Stretch="UniformToFill" ImageSource="{Binding List.CoverPath, Converter={StaticResource Thumbnail}}"/></Border.Background>
+                            </Border>
+                        </Grid>
+                        <TextBlock Text="{Binding List.Name}" FontSize="17" TextTrimming="CharacterEllipsis" Margin="0,14,0,5"/>
+                        <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}"/>
+                    </StackPanel>
+                </Button>
+            </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+    <StackPanel>
+        <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
+            <DataTrigger Binding="{Binding ActiveList}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+        </Style.Triggers></Style></StackPanel.Style>
+        <Border Style="{StaticResource ToolbarPanel}" Margin="0,0,0,14">
+        <DockPanel>
+            <Button Content="{DynamicResource UiAllTierLists}" Command="{Binding OpenBoardCommand}" Margin="0,0,18,0"/>
+            <Button DockPanel.Dock="Right" Content="{DynamicResource UiSaveAsPNG}" Style="{StaticResource Primary}" Command="{Binding ExportBoardCommand}"/>
+            <TextBlock Text="{Binding ActiveList.Name}" ToolTip="{Binding ActiveList.Name}" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        </DockPanel>
+        </Border>
+        <WrapPanel Margin="0,0,0,6">
+            <Button Command="{Binding BoardCoverCommand}" Margin="0,0,10,6" Padding="12,4" MinHeight="38">
+                <StackPanel Orientation="Horizontal">
+                    <Image Height="40" MaxWidth="70" Stretch="Uniform" Source="{Binding BoardImage, Converter={StaticResource Thumbnail}}">
+                        <Image.Style><Style TargetType="Image"><Setter Property="Margin" Value="0,0,10,0"/><Style.Triggers>
+                            <DataTrigger Binding="{Binding BoardImage}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </Style.Triggers></Style></Image.Style>
+                    </Image>
+                    <TextBlock Text="{Binding BoardImageAction}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Content="{DynamicResource UiConfigureBoard}" Margin="0,0,10,6" Command="{Binding ConfigureBoardCommand}"/>
+            <Button Content="{DynamicResource UiRename}" Margin="0,0,10,6" Command="{Binding RenameListCommand}"/>
+            <Button Content="{DynamicResource UiDeleteTierList}" Margin="0,0,0,6" Foreground="#FFA1B6" Command="{Binding RemoveListCommand}"/>
+        </WrapPanel>
+        <StackPanel>
+            <TextBlock Text="{Binding PickHint}" Foreground="#D1B6FE" Margin="0,10,0,16" TextWrapping="Wrap"/>
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="2.2*"/><ColumnDefinition Width="*" MinWidth="256"/></Grid.ColumnDefinitions>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border CornerRadius="12" Background="#191625" BorderThickness="1" BorderBrush="#2D2740" MinHeight="100" Margin="0,0,0,6" Tag="{Binding Band.Key}" AllowDrop="True">
+                                <DockPanel>
+                                    <UniformGrid Columns="2" Width="68" Margin="6" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <Button Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="{DynamicResource UiNameAndColor}" Command="{Binding DataContext.EditBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
+                                        <Button Content="&#xE74D;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="{DynamicResource UiDeleteTier}" Command="{Binding DataContext.RemoveBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
+                                        <Button Content="&#xE70E;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="{DynamicResource UiMoveUp}" Command="{Binding DataContext.RaiseBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
+                                        <Button Content="&#xE70D;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="{DynamicResource UiMoveDown}" Command="{Binding DataContext.LowerBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>
+                                    </UniformGrid>
+                                    <Button Width="112" Padding="6" Background="{Binding Band.Color}" Foreground="{Binding Ink}" FontWeight="Bold"
+                                            Command="{Binding DataContext.AssignCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band.Key}">
+                                        <Viewbox StretchDirection="DownOnly" MaxHeight="86">
+                                            <TextBlock Text="{Binding Band.Name}" FontSize="26" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="158"/>
+                                        </Viewbox>
+                                    </Button>
+                                    <ItemsControl Style="{StaticResource Tiles}" Margin="4,0" ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource Piece}"/>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Grid.Column="1" VerticalAlignment="Top" Margin="14,0,0,6" Style="{StaticResource Panel}" Padding="12" Tag="-" AllowDrop="True">
+                    <StackPanel>
+                        <Button Content="{DynamicResource UiAddTier}" Margin="0,0,0,16" Command="{Binding EditBandCommand}" Style="{StaticResource Primary}"/>
+                        <TextBlock Text="{DynamicResource UiUnranked}" FontSize="16" FontWeight="Bold" Margin="0,0,0,12"/>
+                        <Button Content="{DynamicResource UiGameOutsideLibrary}" Command="{Binding AddExtraCommand}" Background="#473570" Margin="0,0,0,12"/>
+                        <Button Content="{DynamicResource UiEditGameAlt}" Command="{Binding EditExtraCommand}" Margin="0,0,0,8"
+                                Visibility="{Binding ExtraSelected, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <Button Content="{DynamicResource UiRemoveFromList}" Command="{Binding RemoveExtraCommand}" Margin="0,0,0,8"
+                                Visibility="{Binding ExtraSelected, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource UiSearchByTitle}" Margin="0,0,0,5"/>
+                        <TextBox Text="{Binding TierSearch, UpdateSourceTrigger=PropertyChanged}"/>
+                        <ScrollViewer x:Name="Pool" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" MaxHeight="365">
+                            <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding Unranked}" ItemTemplate="{StaticResource Piece}" Tag="{DynamicResource UiNoMoreGames}"/>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+    <Canvas IsHitTestVisible="False" x:Name="Overlay" Visibility="Collapsed">
+        <Border x:Name="Highlight" CornerRadius="10" Background="#1221CFBD" BorderBrush="#783BDCC0" BorderThickness="1"/>
+        <Border x:Name="Marker" Background="#50E4CA" CornerRadius="2" Width="4" Height="108"/>
+        <Border x:Name="Ghost" Width="82" Height="120" CornerRadius="5" BorderThickness="2" BorderBrush="#BFA0FE"
+                RenderTransformOrigin=".5,.5" Opacity=".95">
+            <Border.RenderTransform><RotateTransform Angle="-5"/></Border.RenderTransform>
+            <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="6" Opacity=".7"/></Border.Effect>
+        </Border>
+    </Canvas>
+    </Grid>
+</UserControl>
