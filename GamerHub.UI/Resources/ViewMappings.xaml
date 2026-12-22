@@ -2,6 +2,29 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels">
     <conv:ThumbnailConverter x:Key="Thumbnail"/>
+    <LinearGradientBrush x:Key="ActionSurface" StartPoint="0,0" EndPoint=".95,1">
+        <GradientStop Color="#8A56F5"/><GradientStop Color="#6732CE" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="ToolbarSurface" StartPoint="0,0" EndPoint="1,.6">
+        <GradientStop Color="#28203F"/><GradientStop Color="#1C192C" Offset=".64"/><GradientStop Color="#201C34" Offset="1"/>
+    </LinearGradientBrush>
+    <Style x:Key="ToolbarPanel" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource ToolbarSurface}"/>
+        <Setter Property="BorderBrush" Value="#3D3356"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="15"/>
+        <Setter Property="Padding" Value="16,14"/>
+        <Setter Property="Margin" Value="0,0,0,18"/>
+    </Style>
+    <Style x:Key="SearchGlyph" TargetType="TextBlock">
+        <Setter Property="Text" Value="&#xE721;"/>
+        <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+        <Setter Property="Foreground" Value="#BBACD6"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="Margin" Value="12,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
     <Style TargetType="Button">
         <Setter Property="Background" Value="#2C263C"/>
         <Setter Property="Foreground" Value="White"/>
@@ -29,10 +52,25 @@
         <Setter Property="BorderBrush" Value="Transparent"/>
     </Style>
     <Style TargetType="Button" x:Key="Primary" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="#7741DF"/>
+        <Setter Property="Background" Value="{StaticResource ActionSurface}"/>
     </Style>
     <Style TargetType="TextBox">
-        <Setter Property="Background" Value="#211D30"/>
+        <Setter Property="Background" Value="#191626"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border Name="Field" CornerRadius="9" Background="{TemplateBinding Background}"
+                            BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}">
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="#706383"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="#AC86FF"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".6"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Setter Property="Foreground" Value="White"/>
         <Setter Property="CaretBrush" Value="White"/>
         <Setter Property="BorderBrush" Value="#413951"/>
@@ -40,9 +78,36 @@
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
     <Style TargetType="CheckBox">
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Foreground" Value="#F6F2FF"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="Margin" Value="0,10"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="0,8"/>
+        <Setter Property="MinHeight" Value="26"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <DockPanel Background="Transparent">
+                        <Border Name="Track" Background="#393349" BorderBrush="#5A516D" BorderThickness="1" CornerRadius="12"
+                                Width="42" Height="24" VerticalAlignment="Center">
+                            <Ellipse Name="Knob" Fill="#D3CCDF" Width="16" Height="16" HorizontalAlignment="Left" Margin="3,0"/>
+                        </Border>
+                        <ContentPresenter Name="Label" RecognizesAccessKey="True" Margin="11,0,0,0" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="Label" Property="Margin" Value="0"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background" Value="{StaticResource ActionSurface}"/>
+                            <Setter TargetName="Track" Property="BorderBrush" Value="#A584FA"/>
+                            <Setter TargetName="Knob" Property="Fill" Value="White"/>
+                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="#D7C8FF"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="#70F3DF"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style TargetType="ComboBox">
         <Setter Property="Foreground" Value="White"/>
@@ -187,8 +252,10 @@
             </Border>
             <Ellipse Stroke="#22FFFFFF" StrokeThickness="1" Width="190" Height="190" Margin="-85,-92,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
             <TextBlock Text="{Binding Initials}" FontSize="54" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#DDFFFFFF"/>
-            <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
-            <Border CornerRadius="6" Background="#E6161125" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="9" Padding="9,5">
+            <Border CornerRadius="10" BorderBrush="#23FFFFFF" BorderThickness="1" RenderOptions.BitmapScalingMode="HighQuality">
+                <Border.Background><ImageBrush ImageSource="{Binding Cover, TargetNullValue={x:Null}}" Stretch="UniformToFill"/></Border.Background>
+            </Border>
+            <Border CornerRadius="7" Background="#EC161125" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="9" Padding="9,5">
                 <Border.Style><Style TargetType="Border"><Style.Triggers>
                     <DataTrigger Binding="{Binding DataContext.SelectedSection, RelativeSource={RelativeSource AncestorType=Window}}" Value="Details">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -209,7 +276,12 @@
         </Path>
     </DataTemplate>
     <DataTemplate x:Key="Card">
-        <StackPanel x:Name="Tile" Width="168" Margin="0,0,16,19" Background="Transparent">
+        <StackPanel x:Name="Tile" Width="168" Margin="0,3,16,18" Background="Transparent">
+            <StackPanel.Style><Style TargetType="StackPanel">
+                <Style.Triggers><Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="RenderTransform"><Setter.Value><TranslateTransform Y="-3"/></Setter.Value></Setter>
+                </Trigger></Style.Triggers>
+            </Style></StackPanel.Style>
             <Grid>
                 <Button Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="0" Content="{Binding}" ContentTemplate="{StaticResource Poster}" ToolTip="{Binding Title}"/>
                 <views:GameMenu HorizontalAlignment="Left" VerticalAlignment="Top" Margin="9"/>
@@ -249,7 +321,9 @@
     <DataTemplate x:Key="Photo">
         <StackPanel Width="278" Margin="0,0,16,18">
             <Button Command="{Binding DataContext.ViewPhotoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="0">
-                <Image Width="276" Height="155" Stretch="UniformToFill" Source="{Binding Image.FilePath, Converter={StaticResource Thumbnail}}"/>
+                <Border Width="276" Height="155" CornerRadius="10">
+                    <Border.Background><ImageBrush Stretch="UniformToFill" ImageSource="{Binding Image.FilePath, Converter={StaticResource Thumbnail}}"/></Border.Background>
+                </Border>
             </Button>
             <DockPanel Margin="0,8,0,0">
                 <Button DockPanel.Dock="Right" Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Width="32" Padding="0" Height="32"

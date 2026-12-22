@@ -50,6 +50,12 @@ public sealed record AlbumFolder(AlbumTarget Owner, Photo? Preview, int Count)
 {
     public override string ToString() => $"{Label} · {Summary}";
     public string Label => Owner.Title;
+    private static readonly (string Top, string Tab)[] Palette =
+        [("#B79AF9", "#6943BE"), ("#57CEBE", "#226C85"), ("#86B6FF", "#4751BD"), ("#F898BD", "#9E3C74"), ("#F9B772", "#B15648")];
+    private int Tone => Owner.Id.ToByteArray()[0] % Palette.Length;
+    public string TopColor => Palette[Tone].Top;
+    public string TabColor => Palette[Tone].Tab;
+    public string LastPhoto => Preview == null ? T("Пока пусто", "Empty folder") : Preview.Date;
     public bool IsFavorite => Owner.IsFavorite;
     public string FavoriteHint => IsFavorite ? T("Убрать папку из избранного", "Remove folder from favorites") : T("Добавить папку в избранное", "Add folder to favorites");
     public string Summary => $"{Count} {TextFormatters.GetDeclension(Count, T("снимок", "screenshot"), T("снимка", "screenshots"), T("снимков", "screenshots"))}";

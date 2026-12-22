@@ -3,7 +3,8 @@
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels" Foreground="#F5F3FC">
     <StackPanel Background="Transparent" AllowDrop="{Binding InsideAlbum}" PreviewDragOver="HoverFiles" Drop="DropFiles"
                 MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
-        <Grid Margin="0,0,0,18">
+        <Border Style="{StaticResource ToolbarPanel}" Padding="12">
+        <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <DockPanel>
             <Button Content="{DynamicResource UiAllFolders}" Margin="0,0,12,0" Command="{Binding ShowAlbumCommand}">
@@ -44,6 +45,7 @@
             <Button Content="{DynamicResource UiStopImport}" Margin="8,0" Visibility="{Binding Importing, Converter={StaticResource BooleanToVisibilityConverter}}" Command="{Binding StopImportCommand}"/>
             </WrapPanel>
         </Grid>
+        </Border>
         <ItemsControl ItemsSource="{Binding Albums}" Tag="{DynamicResource UiYourFoldersWillAppearWhenYou}">
             <ItemsControl.Style><Style TargetType="ItemsControl" BasedOn="{StaticResource Tiles}">
                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -52,12 +54,12 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <Grid Margin="0,0,18,18">
-                    <Button Command="{Binding DataContext.ShowAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="10" Background="#211C30">
+                    <Button Command="{Binding DataContext.ShowAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="10" Background="#1B1829">
                         <StackPanel Width="254">
                             <Grid Width="254" Height="171">
                                 <Path Data="M8,154 V20 Q8,10 18,10 H91 Q99,10 106,18 L116,29 H235 Q246,29 246,41 V154 Z"
-                                      Fill="#9566E1"/>
-                                <Border Background="#DFCFFF" CornerRadius="7" Width="184" Height="106" Margin="0,31,9,0" VerticalAlignment="Top">
+                                      Fill="{Binding TabColor}"/>
+                                <Border Background="#CCC3DD" CornerRadius="7" Width="184" Height="106" Margin="0,31,9,0" VerticalAlignment="Top">
                                     <Border.RenderTransform><RotateTransform Angle="-4" CenterX="90" CenterY="60"/></Border.RenderTransform>
                                 </Border>
                                 <Border BorderBrush="#F4F1FF" BorderThickness="4" CornerRadius="5" Background="#201C34" Width="190" Height="110" Margin="8,36,0,0" VerticalAlignment="Top">
@@ -68,13 +70,16 @@
                                     </Grid>
                                 </Border>
                                 <Path Data="M1,103 Q0,93 10,93 H109 Q116,93 122,86 L132,75 Q136,71 144,71 H243 Q254,71 253,82 L245,153 Q244,164 232,164 H22 Q10,164 9,153 Z"
-                                      Stroke="#CBB2FF" StrokeThickness="1">
-                                    <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint=".85,1"><GradientStop Color="#BBA1FC"/><GradientStop Color="#7252C8" Offset="1"/></LinearGradientBrush></Path.Fill>
+                                      Stroke="#70FFFFFF" StrokeThickness="1">
+                                    <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint=".85,1"><GradientStop Color="{Binding TopColor}"/><GradientStop Color="{Binding TabColor}" Offset="1"/></LinearGradientBrush></Path.Fill>
                                 </Path>
-                                <TextBlock Text="&#xEB9F;" FontFamily="Segoe MDL2 Assets" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,27"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="26,0,0,26">
+                                    <TextBlock Text="&#xEB9F;" FontFamily="Segoe MDL2 Assets" FontSize="20" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Count}" FontWeight="Bold" FontSize="17" Margin="8,0,0,0"/>
+                                </StackPanel>
                             </Grid>
                             <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" Margin="4,12,80,5" TextTrimming="CharacterEllipsis" FontSize="15"/>
-                            <TextBlock Text="{Binding Summary}" Margin="4,0,4,5" Style="{StaticResource Muted}"/>
+                            <TextBlock Text="{Binding LastPhoto}" Margin="4,0,4,5" Style="{StaticResource Muted}"/>
                         </StackPanel>
                     </Button>
                     <Button Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Width="32" Height="30" Padding="0" ToolTip="{DynamicResource UiRename}"

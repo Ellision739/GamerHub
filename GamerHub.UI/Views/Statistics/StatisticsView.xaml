@@ -3,57 +3,64 @@
     xmlns:charts="clr-namespace:GamerHub.UI.Views.Statistics" Foreground="#F5F3FC">
     <UserControl.Resources>
         <Style TargetType="Border" x:Key="Block" BasedOn="{StaticResource Panel}">
-            <Setter Property="Background" Value="#181B26"/>
-            <Setter Property="BorderBrush" Value="#292F43"/>
+            <Setter Property="Background" Value="#191724"/>
+            <Setter Property="BorderBrush" Value="#322B46"/>
             <Setter Property="Padding" Value="19,16"/>
             <Setter Property="Margin" Value="0,0,14,14"/>
         </Style>
         <Style x:Key="Subtitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#C0CDE6"/>
+            <Setter Property="Foreground" Value="#E8E1FC"/>
             <Setter Property="Margin" Value="0,0,0,12"/>
         </Style>
     </UserControl.Resources>
     <StackPanel>
-        <WrapPanel Margin="0,0,0,16">
+        <Border Style="{StaticResource ToolbarPanel}" Margin="0,0,14,16">
+            <WrapPanel>
+            <TextBlock Text="&#xE787;" FontFamily="Segoe MDL2 Assets" Foreground="#B398F9" FontSize="18" VerticalAlignment="Center" Margin="0,0,12,0"/>
             <ComboBox ItemsSource="{Binding Periods}" SelectedIndex="{Binding Period}" Width="180"/>
             <TextBlock Text="{Binding RangeTitle}" VerticalAlignment="Center" Margin="14,0" Style="{StaticResource Muted}"/>
-        </WrapPanel>
+            </WrapPanel>
+        </Border>
         <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
             <Border Style="{StaticResource Block}">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint=".96,1">
+                        <GradientStop Color="#372657"/><GradientStop Color="#211C35" Offset=".55"/><GradientStop Color="#163038" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
                 <StackPanel>
-                    <TextBlock Text="{DynamicResource UiOverview}" Style="{StaticResource Subtitle}"/>
                     <DockPanel Margin="0,6" LastChildFill="False">
                         <TextBlock Text="&#xE823;" Foreground="#50E1C5" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
-                        <TextBlock Text="{DynamicResource UiTotalPlaytime}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding Total}" Foreground="#4EE8CF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                        <TextBlock Text="{DynamicResource UiTotalPlaytime}" FontSize="18" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Total}" Foreground="#68F8DA" FontSize="26" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
                     </DockPanel>
                     <DockPanel Margin="0,6" LastChildFill="False">
                         <TextBlock Text="&#xE73E;" Foreground="#9DE572" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
                         <TextBlock Text="{DynamicResource UiMarkedAsCompleted}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding Completed}" Foreground="#4EE8CF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                        <TextBlock Text="{Binding Completed}" Foreground="#F4F0FF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
                     </DockPanel>
                     <DockPanel Margin="0,6" LastChildFill="False">
                         <TextBlock Text="&#xE735;" Foreground="#FFDA65" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
                         <TextBlock Text="{DynamicResource UiAverageGameRating}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding MeanScore}" Foreground="#4EE8CF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                        <TextBlock Text="{Binding MeanScore}" Foreground="#F4F0FF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
                     </DockPanel>
                     <DockPanel Margin="0,6" LastChildFill="False">
                         <TextBlock Text="&#xE768;" Foreground="#92BCFF" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
                         <TextBlock Text="{DynamicResource UiAverageSession}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding Average}" Foreground="#4EE8CF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                        <TextBlock Text="{Binding Average}" Foreground="#F4F0FF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
                     </DockPanel>
                     <DockPanel Margin="0,6" LastChildFill="False">
                         <TextBlock Text="&#xE7FC;" Foreground="#C598FF" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
                         <TextBlock Text="{DynamicResource UiFavoriteGenre}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding FavoriteGenre}" Foreground="#4EE8CF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                        <TextBlock Text="{Binding FavoriteGenre}" Foreground="#F4F0FF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
                     </DockPanel>
                     <DockPanel Margin="0,6" LastChildFill="False">
                         <TextBlock Text="&#xE81C;" Foreground="#FF83A8" FontFamily="Segoe MDL2 Assets" Width="28" VerticalAlignment="Center"/>
                         <TextBlock Text="{DynamicResource UiTotalSessions}" Foreground="#C3CBE1" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding SessionCount}" Foreground="#4EE8CF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                        <TextBlock Text="{Binding SessionCount}" Foreground="#F4F0FF" FontSize="16" FontWeight="SemiBold" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
                     </DockPanel>
                 </StackPanel>
             </Border>

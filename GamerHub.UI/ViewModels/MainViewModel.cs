@@ -95,6 +95,8 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand] private void ShowAlbum(AlbumFolder? folder) => Album = folder?.Owner.Id;
     private GameCard[] _all = [];
     public GameCard[] Games { get; private set; } = [];
+    public string CollectionLabel => $"{Games.Length} {TextFormatters.GetDeclension(Games.Length, T("игра", "game"), T("игры", "games"), T("игр", "games"))}";
+    public string InstalledLabel => T("Установлено", "Installed") + $"  ·  {Games.Count(g => g.Installed)}";
     public GameCard? Featured { get; private set; }
     public GameCard? Selected { get; private set; }
     public Play[] History { get; private set; } = [];

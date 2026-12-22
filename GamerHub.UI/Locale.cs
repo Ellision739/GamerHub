@@ -149,6 +149,7 @@ public static class Locale
         resources["UiJournalHint"] = T("Запусти игру как обычно. Здесь останутся время, оценка и заметки о сеансе.", "Play as usual. This is where your session time, rating and notes will appear.");
         resources["UiNextGame"] = T("Следующая игра", "Next game");
         resources["UiPrevGame"] = T("Предыдущая игра", "Previous game");
+        resources["UiYearReview"] = T("Итоги года", "Year in review");
         resources["UiAddGame"] = T("＋  Добавить игру", "＋  Add game");
         resources["UiGenre"] = T("Жанр", "Genre");
         resources["UiRandomGame"] = T("Случайная игра", "Random game");

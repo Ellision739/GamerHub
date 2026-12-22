@@ -37,10 +37,13 @@
             <Setter Property="Visibility" Value="Collapsed"/>
             <Style.Triggers><DataTrigger Binding="{Binding ActiveList}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
         </Style></StackPanel.Style>
-        <WrapPanel>
-            <Grid Width="220" Margin="0,0,10,8">
-                <TextBox x:Name="ListTitle" MaxLength="60" Text="{Binding BoardSearch, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBlock Text="{DynamicResource UiBoardSearch}" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False">
+        <Border Style="{StaticResource ToolbarPanel}">
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{DynamicResource UiCreateTierList}" Command="{Binding ConfigureBoardCommand}"/>
+            <Grid MaxWidth="365" HorizontalAlignment="Left" Width="305" Margin="0,0,12,0">
+                <TextBox x:Name="ListTitle" Padding="38,8,10,8" MaxLength="60" Text="{Binding BoardSearch, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Style="{StaticResource SearchGlyph}"/>
+                <TextBlock Text="{DynamicResource UiBoardSearch}" Margin="39,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
                     <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
                         <Setter Property="Visibility" Value="Collapsed"/>
                         <Style.Triggers><MultiDataTrigger>
@@ -53,12 +56,12 @@
                     </Style></TextBlock.Style>
                 </TextBlock>
             </Grid>
-            <Button Style="{StaticResource Primary}" Content="{DynamicResource UiCreateTierList}" Command="{Binding ConfigureBoardCommand}" Margin="0,0,18,8"/>
-        </WrapPanel>
-        <ItemsControl ItemsSource="{Binding Boards}" Style="{StaticResource Tiles}" Margin="0,14,0,0" Tag="{Binding BoardEmpty}">
+        </DockPanel>
+        </Border>
+        <ItemsControl ItemsSource="{Binding Boards}" Style="{StaticResource Tiles}" Margin="0" Tag="{Binding BoardEmpty}">
             <ItemsControl.ItemTemplate><DataTemplate>
                 <Button Command="{Binding DataContext.OpenBoardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                        CommandParameter="{Binding List}" Padding="15" Background="#211C30" Margin="0,0,16,16" ToolTip="{Binding List.Name}">
+                        CommandParameter="{Binding List}" Padding="15" Background="{StaticResource ToolbarSurface}" Margin="0,0,16,16" ToolTip="{Binding List.Name}">
                     <StackPanel Width="284">
                         <Grid Height="126" ClipToBounds="True">
                             <Border CornerRadius="7" Background="#151320"/>
@@ -83,7 +86,9 @@
                                     </Border>
                                 </DataTemplate></ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <Image Stretch="UniformToFill" Source="{Binding List.CoverPath, Converter={StaticResource Thumbnail}}" ClipToBounds="True"/>
+                            <Border CornerRadius="9">
+                                <Border.Background><ImageBrush Stretch="UniformToFill" ImageSource="{Binding List.CoverPath, Converter={StaticResource Thumbnail}}"/></Border.Background>
+                            </Border>
                         </Grid>
                         <TextBlock Text="{Binding List.Name}" FontSize="17" TextTrimming="CharacterEllipsis" Margin="0,14,0,5"/>
                         <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}"/>
@@ -96,11 +101,13 @@
         <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
             <DataTrigger Binding="{Binding ActiveList}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
         </Style.Triggers></Style></StackPanel.Style>
-        <DockPanel Margin="0,0,0,16">
+        <Border Style="{StaticResource ToolbarPanel}" Margin="0,0,0,14">
+        <DockPanel>
             <Button Content="{DynamicResource UiAllTierLists}" Command="{Binding OpenBoardCommand}" Margin="0,0,18,0"/>
             <Button DockPanel.Dock="Right" Content="{DynamicResource UiSaveAsPNG}" Style="{StaticResource Primary}" Command="{Binding ExportBoardCommand}"/>
             <TextBlock Text="{Binding ActiveList.Name}" ToolTip="{Binding ActiveList.Name}" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
         </DockPanel>
+        </Border>
         <WrapPanel Margin="0,0,0,6">
             <Button Command="{Binding BoardCoverCommand}" Margin="0,0,10,6" Padding="12,4" MinHeight="38">
                 <StackPanel Orientation="Horizontal">
@@ -123,7 +130,7 @@
                 <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border CornerRadius="10" Background="#191625" MinHeight="100" Margin="0,0,0,6" Tag="{Binding Band.Key}" AllowDrop="True">
+                            <Border CornerRadius="12" Background="#191625" BorderThickness="1" BorderBrush="#2D2740" MinHeight="100" Margin="0,0,0,6" Tag="{Binding Band.Key}" AllowDrop="True">
                                 <DockPanel>
                                     <UniformGrid Columns="2" Width="68" Margin="6" DockPanel.Dock="Right" VerticalAlignment="Center">
                                         <Button Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Margin="2" Padding="6" ToolTip="{DynamicResource UiNameAndColor}" Command="{Binding DataContext.EditBandCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band}"/>

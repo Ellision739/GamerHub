@@ -8,6 +8,9 @@
         <Style x:Key="Section" TargetType="Border" BasedOn="{StaticResource Panel}">
             <Setter Property="Margin" Value="0,0,0,12"/>
             <Setter Property="Padding" Value="20,16"/>
+            <Setter Property="Background"><Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,.5"><GradientStop Color="#1F1A30"/><GradientStop Color="#191623" Offset="1"/></LinearGradientBrush>
+            </Setter.Value></Setter>
         </Style>
         <Style x:Key="Help" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
             <Setter Property="TextWrapping" Value="Wrap"/>
@@ -16,7 +19,12 @@
     <StackPanel>
         <Border Style="{StaticResource Section}">
             <StackPanel>
-                <TextBlock Text="{DynamicResource UiWhereToFindGames}" Style="{StaticResource Title}"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Border Background="#1EBE9EFF" Width="32" Height="32" CornerRadius="10">
+                        <TextBlock Text="&#xE8B7;" FontSize="16" Foreground="#BE9EFF" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource UiWhereToFindGames}" Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="{DynamicResource UiBrowse}" Click="Browse" Margin="8,0,0,0"/>
                     <TextBox x:Name="Folder" ToolTip="{DynamicResource UiGamesFolder}"/>
@@ -27,8 +35,13 @@
         <Border Style="{StaticResource Section}">
             <StackPanel>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" x:Name="ReplaceKey" Content="{DynamicResource UiChangeKey}" Click="ShowAccess" Padding="12,6"/>
-                    <TextBlock Text="{DynamicResource UiCovers}" Style="{StaticResource Title}"/>
+                    <Button DockPanel.Dock="Right" x:Name="ReplaceKey" Content="{DynamicResource UiChangeKey}" VerticalAlignment="Top" Click="ShowAccess" Padding="12,6"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Border Background="#1EFF9DB9" Width="32" Height="32" CornerRadius="10">
+                        <TextBlock Text="&#xEB9F;" FontSize="16" Foreground="#FF9DB9" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource UiCovers}" Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
                 </DockPanel>
                 <TextBlock x:Name="Connection" TextWrapping="Wrap"/>
                 <StackPanel x:Name="AccessForm">
@@ -47,7 +60,12 @@
         </Border>
         <Border Style="{StaticResource Section}">
             <StackPanel>
-                <TextBlock Text="{DynamicResource UiScreenshots}" Style="{StaticResource Title}"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Border Background="#1E68E7CE" Width="32" Height="32" CornerRadius="10">
+                        <TextBlock Text="&#xE722;" FontSize="16" Foreground="#68E7CE" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource UiScreenshots}" Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
                 <CheckBox x:Name="Capture" Content="{DynamicResource UiEnableTheScreenshotShortcutWhilePlaying}" Margin="0,0,0,10"/>
                 <WrapPanel Margin="0,2,0,10">
                     <TextBox x:Name="Shortcut" Margin="0,0,12,0" Width="175" IsReadOnly="True" TextAlignment="Center"
@@ -65,11 +83,25 @@
         </Border>
         <Border Style="{StaticResource Section}">
             <StackPanel>
-                <TextBlock Text="{DynamicResource UiLanguage}" Style="{StaticResource Title}"/>
-                <ComboBox x:Name="UiLanguage" HorizontalAlignment="Left" Width="200" Margin="0,0,0,16">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Border Background="#1E8EBBFF" Width="32" Height="32" CornerRadius="10">
+                        <TextBlock Text="&#xE774;" FontSize="16" Foreground="#8EBBFF" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource UiLanguage}" Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <ComboBox x:Name="UiLanguage" HorizontalAlignment="Left" Width="200" Margin="0">
                     <ComboBoxItem Content="Русский"/><ComboBoxItem Content="English"/>
                 </ComboBox>
-                <TextBlock Text="{DynamicResource UiBackgroundActivity}" Style="{StaticResource Title}"/>
+                </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Border Background="#1EFFC986" Width="32" Height="32" CornerRadius="10">
+                        <TextBlock Text="&#xE916;" FontSize="16" Foreground="#FFC986" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource UiBackgroundActivity}" Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
                 <CheckBox x:Name="Tray" Content="{DynamicResource UiKeepRunningInTheBackgroundWhen}" Margin="0,2,0,4"/>
                 <CheckBox x:Name="Startup" Content="{DynamicResource UiStartGameJournalInTheBackgroundWhen}"/>
                 <CheckBox x:Name="Rate" Content="{DynamicResource UiAskMeToRateEachSession}" Margin="0,0,0,2"/>

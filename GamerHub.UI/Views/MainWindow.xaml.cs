@@ -35,12 +35,14 @@ public partial class MainWindow : Window
         _model = model;
         _store = store;
         DataContext = model;
+        UpdateReviewButton();
         model.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(model.SelectedSection) or nameof(model.ActiveList) or nameof(model.Album)) PageScroll.ScrollToTop();
         };
         _timer.Tick += (_, _) =>
         {
+            if (_reviewDate != DateTime.Today) UpdateReviewButton();
             if (model.Started is not { } start) return;
             if (model.Settings.Capture && !_recording && GetForegroundWindow() != _foreground)
                 UpdateCapture();
@@ -55,6 +57,7 @@ public partial class MainWindow : Window
         {
             if (e.PropertyName == "" && !_exit)
             {
+                UpdateReviewButton();
                 menu.Items[0].Text = T("Открыть GameJournal", "Open GameJournal");
                 menu.Items[1].Text = T("Выход", "Quit");
             }
@@ -96,6 +99,26 @@ public partial class MainWindow : Window
             icon?.Dispose();
             menu.Dispose();
         };
+    }
+
+    private DateTime _reviewDate;
+
+    private void UpdateReviewButton()
+    {
+        _reviewDate = DateTime.Today;
+        Recap.IsEnabled = App.Demo || YearReview.AvailableYear(_reviewDate).HasValue;
+        Recap.ToolTip = App.Demo ? T("Пример на демонстрационных данных", "Preview using sample data")
+            : T("Доступно с 24 декабря по 1 января включительно", "Available December 24 through January 1");
+    }
+
+    private void ReviewYear(object sender, RoutedEventArgs e)
+    {
+        UpdateReviewButton();
+        var year = YearReview.AvailableYear(_reviewDate);
+        if (!App.Demo && year == null) return;
+        var review = App.Demo ? YearReview.Preview(year ?? _reviewDate.Year)
+            : new YearReview(year!.Value, _model.VisibleHistory, _model.Games, _model.Photos);
+        new Views.YearStories(this, review).ShowDialog();
     }
 
     public void Start(bool hidden)
