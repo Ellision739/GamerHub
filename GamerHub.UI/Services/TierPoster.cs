@@ -12,10 +12,13 @@ public static class TierPoster
     private static Brush Paint(string hex) => (Brush)new BrushConverter().ConvertFromString(hex)!;
 
     // Draw the complete board independently of the visible window, its scroll position and DPI.
-    public static BitmapSource Render(IReadOnlyList<TierRow> rows)
+    public static BitmapSource Render(IReadOnlyList<TierRow> rows, TierList? list = null)
     {
         if (rows.Count == 0) throw new InvalidOperationException(T("Сначала добавьте хотя бы один тир.", "Add a tier first."));
-        const int pad = 12, label = 184, pitch = 144, height = 240;
+        const int pad = 12, label = 184, pitch = 144;
+        int artHeight = list?.Shape switch { "1:1" => 132, "16:9" => 74, _ => 198 };
+        bool captions = list?.ShowTitles ?? true;
+        int height = artHeight + (captions ? 54 : 16);
         int columns = Math.Clamp(rows.Max(r => r.Cards.Length), 3, 12);
         int width = label + columns * pitch + 3 * pad;
         int RowHeight(TierRow row) => row.Cards.Length == 0 ? 108 : (row.Cards.Length + columns - 1) / columns * height;
@@ -41,17 +44,20 @@ public static class TierPoster
                     var game = row.Cards[i];
                     int x = label + 2 * pad + (i % columns) * pitch + 6;
                     int y = top + (i / columns) * height + 8;
-                    var art = new Rect(x, y, 132, 186);
+                    var art = new Rect(x, y, 132, artHeight);
                     dc.PushClip(new RectangleGeometry(art, 7, 7));
                     if (ReadCover(game.Cover) is { } image)
-                        dc.DrawRectangle(new ImageBrush(image) { Stretch = Stretch.UniformToFill }, null, art);
+                    {
+                        dc.DrawRectangle(new ImageBrush(image) { Stretch = Stretch.UniformToFill, Opacity = .28 }, null, art);
+                        dc.DrawRectangle(new ImageBrush(image) { Stretch = Stretch.Uniform }, null, art);
+                    }
                     else
                     {
                         dc.DrawRectangle(Paint(game.Accent), null, art);
-                        Caption(dc, game.Title, new Rect(x + 6, y + 6, 120, 174), 18, Brushes.White);
+                        Caption(dc, game.Title, new Rect(x + 6, y + 6, 120, artHeight - 12), 18, Brushes.White);
                     }
                     dc.Pop();
-                    Caption(dc, game.Title, new Rect(x, y + 189, 132, 38), 13, Brushes.White);
+                    if (captions) Caption(dc, game.Title, new Rect(x, y + artHeight + 3, 132, 38), 13, Brushes.White);
                 }
                 top += rowHeight + pad;
             }
@@ -93,10 +99,11 @@ public static class TierPoster
         dc.DrawText(text, new Point(box.X, box.Y + (box.Height - text.Height) / 2));
     }
 
-    public static void Save(string path, IReadOnlyList<TierRow> rows)
+    public static void Save(string path, IReadOnlyList<TierRow> rows, TierList? list = null)
     {
-        var image = Render(rows);
-        var encoder = new PngBitmapEncoder();
+        var image = Render(rows, list);
+        BitmapEncoder encoder = Path.GetExtension(path).ToLowerInvariant() is ".jpg" or ".jpeg"
+            ? new JpegBitmapEncoder { QualityLevel = 95 } : new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(image));
         var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try

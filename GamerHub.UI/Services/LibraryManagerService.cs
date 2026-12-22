@@ -12,7 +12,8 @@ public sealed class LibraryManagerService(
 {
     public async Task ScanAndSyncLibraryAsync(CancellationToken token, Action? onImported = null)
     {
-        var known = (await repository.GetAllAsync()).OrderBy(g => g.Hidden)
+        var library = (await repository.GetAllAsync()).ToList();
+        var known = library.Where(g => g.ExecutablePath.Length > 0).OrderBy(g => g.Hidden)
             .DistinctBy(g => GameDiscovery.Key(g.ExecutablePath), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => GameDiscovery.Key(g.ExecutablePath), StringComparer.OrdinalIgnoreCase);
         var found = new List<DiscoveredGameDto>();
@@ -29,6 +30,17 @@ public sealed class LibraryManagerService(
             dto.ExecutablePath = GameDiscovery.Key(dto.ExecutablePath);
             if (!known.ContainsKey(dto.ExecutablePath))
             {
+                var matches = library.Where(g => !g.Hidden && g.ExecutablePath.Length == 0
+                    && g.Title.Equals(dto.Title, StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (matches.Length == 1 &&
+                    found.Where(f => f.Title.Equals(dto.Title, StringComparison.OrdinalIgnoreCase))
+                        .Select(f => f.ExecutablePath).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1 &&
+                    store.LinkInstallation(matches[0].Id, "", dto.ExecutablePath, dto.LaunchPath))
+                {
+                    matches[0].ExecutablePath = dto.ExecutablePath;
+                    known.Add(dto.ExecutablePath, matches[0]);
+                    continue;
+                }
                 var game = new Game
                 {
                     Title = dto.Title,
@@ -39,6 +51,7 @@ public sealed class LibraryManagerService(
                 };
                 await repository.AddAsync(game);
                 known.Add(dto.ExecutablePath, game);
+                library.Add(game);
             }
         }
 
@@ -48,7 +61,7 @@ public sealed class LibraryManagerService(
 
         async Task FillGenresAsync()
         {
-            var pending = known.Values.Where(g => !g.Hidden && !g.GenresResolved && SteamGenres.Split(g.Genre).Length < 2
+            var pending = library.Where(g => !g.Hidden && !g.GenresResolved && SteamGenres.Split(g.Genre).Length < 2
                 && !GameDiscovery.IsUtility(g.Title, g.ExecutablePath));
             await Parallel.ForEachAsync(pending, new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = 2 },
                 async (game, ct) =>
@@ -61,7 +74,7 @@ public sealed class LibraryManagerService(
 
         async Task FillCoversAsync()
         {
-            foreach (var game in known.Values)
+            foreach (var game in library)
             {
                 token.ThrowIfCancellationRequested();
                 if (!settings.Covers || !covers.Enabled) break;

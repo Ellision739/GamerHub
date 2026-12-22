@@ -62,6 +62,8 @@ public partial class TiersView : UserControl
             var offset = point - _origin;
             if (Math.Abs(offset.X) < SystemParameters.MinimumHorizontalDragDistance &&
                 Math.Abs(offset.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            Ghost.Height = _source.ActualHeight + 4;
+            Marker.Height = Math.Max(12, _source.ActualHeight - 6);
             Ghost.Background = new VisualBrush((Visual)_source.Content);
             Overlay.Visibility = Visibility.Visible;
             _source.Opacity = .32;

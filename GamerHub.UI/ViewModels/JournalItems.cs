@@ -17,16 +17,18 @@ public sealed record GameCard(Game Data, string? Cache = null)
     public string? Cover => File.Exists(Data.CoverImagePath) ? Data.CoverImagePath :
         File.Exists(Cache) ? Cache : string.IsNullOrWhiteSpace(Data.CoverUrl) ? null : Data.CoverUrl;
     public string Time => TextFormatters.FormatTimeSpan(TimeSpan.FromSeconds(Data.TotalPlayTimeSeconds));
-    public string Played => Data.LastPlayedAt?.ToLocalTime().ToString("dd.MM.yyyy  HH:mm") ?? T("Ещё не запускалась", "Never played");
+    public string Played => Data.LastPlayedAt?.ToLocalTime().ToString("dd.MM.yyyy  HH:mm") ?? (Installed ? T("Ещё не запускалась", "Never played") : T("Нет записанных сеансов", "No recorded sessions"));
     public string Score => Data.Score is null ? T("Без оценки", "Unrated") : $"★  {Data.Score} / 10";
     public bool IsFavorite => Data.IsFavorite;
     public string FavoriteHint => Data.IsFavorite ? T("Убрать из избранного", "Remove from favorites") : T("В избранное", "Add to favorites");
     public string Genres => string.Join(", ", Services.SteamGenres.Split(Data.Genre).Select(Services.SteamGenres.Display));
-    public bool Installed => !Data.MarkedRemoved && File.Exists(LaunchFile);
-    public string Installation => Data.MarkedRemoved ? T("Удалена", "Uninstalled") : Installed ? T("Установлена", "Installed") : T("Файл не найден", "File not found");
+    public bool HasFiles { get; } = File.Exists(Data.ExecutablePath) &&
+        (string.IsNullOrWhiteSpace(Data.LaunchPath) || File.Exists(Data.LaunchPath));
+    public bool Installed => !Data.MarkedRemoved && HasFiles;
+    public string Installation => Installed ? T("Установлена", "Installed") : T("Удалена", "Uninstalled");
     public string InstallIcon => Installed ? "\uE73E" : "\uE7BA";
     public string InstallColor => Installed ? "#64ECD2" : "#FFC07C";
-    public string InstallAction => Data.MarkedRemoved ? T("Отметить как установленную", "Mark as installed") : T("Отметить как удалённую", "Mark as uninstalled");
+    public string InstallAction => !HasFiles ? T("Указать файл игры…", "Locate game…") : Data.MarkedRemoved ? T("Отметить как установленную", "Mark as installed") : T("Отметить как удалённую", "Mark as uninstalled");
     public string LaunchFile => string.IsNullOrWhiteSpace(Data.LaunchPath) ? Data.ExecutablePath : Data.LaunchPath;
     public string Summary => $"{Time}   ·   {Data.TotalSessionsCount} {TextFormatters.GetDeclension(Data.TotalSessionsCount, T("сеанс", "session"), T("сеанса", "sessions"), T("сеансов", "sessions"))}";
 }
@@ -65,6 +67,8 @@ public sealed record Photo(AlbumTarget Game, Screenshot Image)
 public sealed record Bar(string Label, long Seconds, long Max)
 {
     public string Time => TextFormatters.FormatTimeSpan(TimeSpan.FromSeconds(Seconds));
+    public string Weekday => Label.Split(' ')[0];
+    public double ColumnHeight => Math.Max(3, Percent * .72);
     public double Percent => Max > 0 ? 100d * Seconds / Max : 0;
 }
 

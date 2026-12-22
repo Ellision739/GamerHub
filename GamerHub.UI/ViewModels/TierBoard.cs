@@ -30,10 +30,18 @@ public partial class MainViewModel
     private TierStore TierFile => new(DataFolder);
     [ObservableProperty] private List<TierList> _lists = [];
     [ObservableProperty] private TierList? _activeList;
-    [ObservableProperty] private string _listName = "";
+    [ObservableProperty] private string _boardSearch = "";
+    partial void OnBoardSearchChanged(string value)
+    {
+        OnPropertyChanged(nameof(Boards));
+        OnPropertyChanged(nameof(BoardEmpty));
+    }
+    public string BoardEmpty => string.IsNullOrWhiteSpace(BoardSearch)
+        ? T("Создайте первый тир-лист и выберите игры.", "Create your first tier list and choose your games.")
+        : T("Нет списков с таким названием.", "No matching tier lists.");
     [ObservableProperty] private string _tierSearch = "";
     [ObservableProperty] private GameCard? _picked;
-    public IEnumerable<BoardPreview> Boards => Lists.Select(list =>
+    public IEnumerable<BoardPreview> Boards => Lists.Where(list => list.Name.Contains(BoardSearch.Trim(), StringComparison.CurrentCultureIgnoreCase)).Select(list =>
     {
         var ranked = RowsFor(list).SelectMany(row => row.Cards).ToArray();
         return new BoardPreview(list, ranked.Take(4).ToArray(), ranked.Length);
@@ -46,19 +54,19 @@ public partial class MainViewModel
         var safe = string.Join("_", list.Name.Split(System.IO.Path.GetInvalidFileNameChars())).TrimEnd('.', ' ');
         var picker = new Microsoft.Win32.SaveFileDialog
         {
-            Title = T("Сохранить тир-лист как картинку", "Save tier list as an image"), FileName = safe + ".png",
-            Filter = T("Изображение PNG|*.png", "PNG image|*.png"), DefaultExt = ".png", AddExtension = true
+            Title = T("Сохранить тир-лист как картинку", "Save tier list as an image"), FileName = safe,
+            Filter = "PNG|*.png|JPEG|*.jpg;*.jpeg", DefaultExt = ".png", AddExtension = true
         };
         if (picker.ShowDialog(System.Windows.Application.Current.MainWindow) == true)
-            TierPoster.Save(picker.FileName, Rows.ToArray());
+            TierPoster.Save(picker.FileName, Rows.ToArray(), list);
     });
 
     partial void OnListsChanged(List<TierList> value) => OnPropertyChanged(nameof(Boards));
-    public string PickHint => Picked == null ? T("Перетащите игру в тир или выберите её и нажмите на название тира.", "Drag a game to a tier or select a game and click the tier name.")
+    public string PickHint => Picked == null ? T("Перетащите игру в нужный тир или верните в «Без тира».", "Drag a game into a tier or back to Unranked.")
         : (Locale.English ? $"Selected — {Picked.Title}. Click a tier name." : $"Выбрано — {Picked.Title}. Нажмите на название тира.");
     public bool ExtraSelected => ActiveList?.Extras.Any(e => e.Id == Picked?.Id) == true;
     private IEnumerable<GameCard> BoardGames => GamesFor(ActiveList);
-    private IEnumerable<GameCard> GamesFor(TierList? list) => Games.Concat((list?.Extras ?? []).Select(e =>
+    private IEnumerable<GameCard> GamesFor(TierList? list) => Games.Where(g => list?.LibraryIds?.Contains(g.Id) != false).Concat((list?.Extras ?? []).Select(e =>
         new GameCard(new Game { Id = e.Id, Title = e.Title, CoverImagePath = e.CoverPath })));
     private IEnumerable<GameCard> OrderedGames(TierList? list)
     {
@@ -102,23 +110,31 @@ public partial class MainViewModel
     }
 
     [RelayCommand]
-    private void CreateList() => Try(() =>
+    private void ConfigureBoard() => Try(() =>
     {
-        var name = ListName.Trim();
-        if (name.Length == 0)
+        var current = ActiveList;
+        var dialog = new BoardSetup(Games, Lists, current, DataFolder);
+        if (dialog.ShowDialog() != true || dialog.Result is not { } result) return;
+        if (current == null) CreateList(result);
+        else
         {
-            var next = Lists.Count + 1;
-            do { name = (Locale.English ? $"Tier list {next++}" : $"Тир-лист {next++}"); } while (Lists.Any(l => l.Name.Equals(name, StringComparison.OrdinalIgnoreCase)));
+            var next = Lists.Select(item => item.Id == result.Id ? result : item).ToList();
+            TierFile.Save(next);
+            Lists = next;
+            ActiveList = result;
         }
-        if (Lists.Any(l => string.Equals(l.Name, name, StringComparison.OrdinalIgnoreCase)))
+    });
+
+    public void CreateList(TierList list)
+    {
+        if (string.IsNullOrWhiteSpace(list.Name) || Lists.Any(l => l.Name.Equals(list.Name, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException(T("Введите другое название списка.", "Choose another list name."));
-        var list = new TierList { Name = name };
         List<TierList> updated = [.. Lists, list];
         TierFile.Save(updated);
         Lists = updated;
         ActiveList = list;
-        ListName = "";
-    });
+        BoardSearch = "";
+    }
 
     [RelayCommand]
     private void RemoveList() => Try(() =>

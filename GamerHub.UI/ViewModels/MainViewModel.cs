@@ -58,9 +58,7 @@ public partial class MainViewModel : ObservableObject
     public Guid? Running { get; private set; }
     public bool IsGameRunning => Started.HasValue;
     public string ActiveGameTitle => Featured?.Title ?? "";
-    public string HeroLabel => IsGameRunning ? T("●   СЕЙЧАС В ИГРЕ", "●   NOW PLAYING") : Featured?.Data.LastPlayedAt != null ? T("ПОСЛЕДНЯЯ ИГРА", "LAST PLAYED") : T("ИЗ БИБЛИОТЕКИ", "FROM YOUR LIBRARY");
-    public string ShelfTitle => T("Вернуться к игре", "Jump back in");
-    public bool HasShelf => HomeStatus == null && Shelf.Any();
+    public string HeroLabel => IsGameRunning ? T("●   СЕЙЧАС В ИГРЕ", "●   NOW PLAYING") : _spotlight == null && Featured?.Data.LastPlayedAt != null && Featured == Games.FirstOrDefault() ? T("ПОСЛЕДНЯЯ ИГРА", "LAST PLAYED") : T("ИЗ БИБЛИОТЕКИ", "FROM YOUR LIBRARY");
     [ObservableProperty] private string _activeGameTimerText = "00:00:00";
     [ObservableProperty] private AppSection _selectedSection;
     [ObservableProperty] private string _scanMessage = "";
@@ -101,7 +99,6 @@ public partial class MainViewModel : ObservableObject
     public GameCard? Selected { get; private set; }
     public Play[] History { get; private set; } = [];
     public Photo[] Photos { get; private set; } = [];
-    public IEnumerable<GameCard> Shelf => Games.Where(g => g.Id != Featured?.Id && g.Data.LastPlayedAt != null).Take(6);
     public IEnumerable<Play> VisibleHistory => History.Where(p => !p.Game.Data.Hidden);
     public IEnumerable<Play> Recent => VisibleHistory.Take(6);
     public IEnumerable<Play> DetailHistory => History.Where(p => p.Game.Id == Selected?.Id);
@@ -117,7 +114,7 @@ public partial class MainViewModel : ObservableObject
                     || SteamGenres.Split(g.Data.Genre).Select(SteamGenres.Display).Contains(GenreFilter, StringComparer.OrdinalIgnoreCase))
                 && g.Title.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)
                 && (Filter == T("Все игры", "All games") || Filter == T("Скрытые", "Hidden") || Filter == g.Status ||
-                    (Filter == T("Установленные", "Installed") && g.Installed) || (Filter == T("Удалённые", "Uninstalled") && g.Data.MarkedRemoved) ||
+                    (Filter == T("Установленные", "Installed") && g.Installed) || (Filter == T("Удалённые", "Uninstalled") && !g.Installed) ||
                     (Filter == T("♥ Избранное", "♥ Favorites") && g.Data.IsFavorite) || Filter == "• " + g.Data.Collection));
             return Order switch
             {
@@ -174,6 +171,7 @@ public partial class MainViewModel : ObservableObject
         ApplyLanguage();
         tracker.GameChanged += (game, start) =>
         {
+            if (start.HasValue) _spotlight = null;
             Running = start.HasValue ? game?.Id : null;
             Started = start;
             Reload();
@@ -202,7 +200,7 @@ public partial class MainViewModel : ObservableObject
     {
         _all = _store.Read().Select(g => new GameCard(g, SteamGridDbService.CachePath(_store.Root, g.CoverUrl))).ToArray();
         Games = _all.Where(g => !g.Data.Hidden).ToArray();
-        Featured = Games.FirstOrDefault(g => g.Id == Running) ?? Games.FirstOrDefault(g => !g.Data.MarkedRemoved) ?? Games.FirstOrDefault();
+        Featured = Games.FirstOrDefault(g => g.Id == (Running ?? _spotlight)) ?? Games.FirstOrDefault(g => g.Installed) ?? Games.FirstOrDefault();
         Selected = _all.FirstOrDefault(g => g.Id == Selected?.Id);
         History = _all.SelectMany(g => g.Data.Sessions.Select(s => new Play(g, s))).OrderByDescending(p => p.Entry.StartTime).ToArray();
         var folders = _store.ReadFolders();

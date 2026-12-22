@@ -12,6 +12,12 @@ public sealed record TierList
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
     public string? CoverPath { get; set; }
+    // Null keeps older lists linked to the entire library.
+    public HashSet<Guid>? LibraryIds { get; set; }
+    public bool ShowTitles { get; set; } = true;
+    public string Shape { get; set; } = "2:3";
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int CardHeight => Shape switch { "1:1" => 76, "16:9" => 43, _ => 114 };
     public Dictionary<Guid, string> Ranks { get; set; } = [];
     // The original letters are also the stable IDs in pre-editor lists.
     public List<TierBand> Bands { get; set; } =

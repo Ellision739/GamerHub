@@ -18,6 +18,7 @@ public partial class TitleSearch : Window
     private readonly AlbumTarget[] _targets = [];
     private readonly SteamGridDbService? _api;
     private readonly bool _create;
+    private readonly bool _pastGame;
     private CancellationTokenSource? _pending;
     public string NameEntered => Query.Text.Trim();
     public AlbumTarget? Album { get; private set; }
@@ -32,11 +33,13 @@ public partial class TitleSearch : Window
         Closed += (_, _) => _pending?.Cancel();
     }
 
-    public TitleSearch(SteamGridDbService api) : this(T("Игра вне библиотеки", "Game outside library"))
+    public TitleSearch(SteamGridDbService api, bool pastGame = false) : this(pastGame
+        ? T("Добавить без установки", "Add without installing") : T("Игра вне библиотеки", "Game outside library"))
     {
         _api = api;
+        _pastGame = pastGame;
         Prompt.Text = T("Название игры", "Game title");
-        Custom.Content = T("＋  Добавить свою игру", "＋  Add your own game");
+        Custom.Content = pastGame ? T("Продолжить с этим названием", "Use this title") : T("＋  Добавить свою игру", "＋  Add your own game");
     }
 
     public TitleSearch(AlbumTarget[] targets, bool create) : this(create ? T("Создать папку", "Create folder") : T("Куда добавить снимки?", "Where should screenshots go?"))
@@ -72,6 +75,8 @@ public partial class TitleSearch : Window
             Custom.IsEnabled = term.Length > 0;
             return;
         }
+        if (_pastGame) Custom.IsEnabled = term.Length > 0;
+        if (!_api.Enabled) { Hint.Text = ""; return; }
         if (term.Length < 3)
         {
             Hint.Text = "";
@@ -79,7 +84,7 @@ public partial class TitleSearch : Window
         }
         using var request = new CancellationTokenSource();
         _pending = request;
-        Hint.Text = T("Поиск в SteamGridDB…", "Searching SteamGridDB…");
+        Hint.Text = T("Ищем игры…", "Searching…");
         try
         {
             await Task.Delay(280, request.Token);

@@ -115,7 +115,8 @@ namespace GamerHub.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ExecutablePath")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"ExecutablePath\" <> ''");
 
                     b.ToTable("Games");
                 });

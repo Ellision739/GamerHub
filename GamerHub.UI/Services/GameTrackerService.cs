@@ -1,4 +1,5 @@
 using GamerHub.Application.Interfaces;
+using System.IO;
 using GamerHub.Domain.Entities;
 using Microsoft.Extensions.Logging;
 
@@ -25,7 +26,12 @@ public sealed class GameTrackerService(
     public async Task RunAsync(CancellationToken token)
     {
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
-        var games = (await repository.GetAllAsync()).Where(g => !g.Hidden && !g.MarkedRemoved && !GameDiscovery.IsUtility(g.Title, g.ExecutablePath)).ToArray();
+        async Task<Game[]> TrackableGames() => (await repository.GetAllAsync())
+            .Where(g => !g.Hidden && g.ExecutablePath.Length > 0 && !g.MarkedRemoved
+                && !GameDiscovery.IsUtility(g.Title, g.ExecutablePath)).ToArray();
+        var games = await TrackableGames();
+        var nextFileCheck = DateTime.MinValue;
+        HashSet<Guid>? missing = null;
         GameChanged?.Invoke(games.FirstOrDefault(), null);
         var nextScan = DateTime.MinValue;
         Task<bool>? scan = null;
@@ -42,7 +48,7 @@ public sealed class GameTrackerService(
                 }
                 if (Interlocked.Exchange(ref _libraryChanged, 0) != 0)
                 {
-                    games = (await repository.GetAllAsync()).Where(g => !g.Hidden && !g.MarkedRemoved && !GameDiscovery.IsUtility(g.Title, g.ExecutablePath)).ToArray();
+                    games = await TrackableGames();
                     GameChanged?.Invoke(_active?.Game ?? games.FirstOrDefault(), _active?.Start);
                 }
                 if (scan is null && (Interlocked.Exchange(ref _rescan, 0) != 0 || DateTime.UtcNow >= nextScan))
@@ -52,8 +58,18 @@ public sealed class GameTrackerService(
                     nextScan = DateTime.UtcNow.AddHours(1);
                 }
 
+                if (DateTime.UtcNow >= nextFileCheck)
+                {
+                    var current = await Task.Run(() => games.Where(g => !File.Exists(g.ExecutablePath) ||
+                        (!string.IsNullOrWhiteSpace(g.LaunchPath) && !File.Exists(g.LaunchPath))).Select(g => g.Id).ToHashSet(), token);
+                    if (missing != null && !missing.SetEquals(current))
+                        GameChanged?.Invoke(_active?.Game ?? games.FirstOrDefault(), _active?.Start);
+                    missing = current;
+                    nextFileCheck = DateTime.UtcNow.AddSeconds(15);
+                }
+
                 var paths = games.Select(g => GameDiscovery.Key(g.ExecutablePath)).ToArray();
-                var path = await Task.Run(() => processes.FindRunningGame(paths), token);
+                var path = App.Demo ? null : await Task.Run(() => processes.FindRunningGame(paths), token);
                 await UpdateAsync(games.FirstOrDefault(g => string.Equals(GameDiscovery.Key(g.ExecutablePath), path, StringComparison.OrdinalIgnoreCase)), DateTime.UtcNow);
             }
             while (await timer.WaitForNextTickAsync(token));

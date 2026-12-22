@@ -296,11 +296,11 @@ public sealed class JournalTests : IDisposable
         var store = _services.GetRequiredService<JournalStore>();
         store.SaveGame(new Game { Title = "Game", ExecutablePath = "game.exe" });
         var vm = _services.GetRequiredService<MainViewModel>();
-        vm.CreateListCommand.Execute(null);
+        vm.CreateList(new TierList { Name = $"List {vm.Lists.Count + 1}" });
         vm.Picked = vm.Games.Single();
         vm.AssignCommand.Execute("S");
         Assert.Single(vm.Rows.First().Cards);
-        vm.CreateListCommand.Execute(null);
+        vm.CreateList(new TierList { Name = $"List {vm.Lists.Count + 1}" });
         Assert.Single(vm.Unranked);
         var saved = new TierStore(store.Root).Read();
         Assert.Equal("S", saved.First().Ranks.Values.Single());
@@ -374,6 +374,80 @@ public sealed class JournalTests : IDisposable
         vm.Filter = "Все игры";
         Assert.True(vm.Library.Single().Installed);
         Assert.Equal(3600, vm.Leaders.Single().Seconds);
+    }
+
+    [Fact]
+    public async Task PastGamesCanShareAnEmptyPathAndRelinkAfterInstallation()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var story = new Game { Title = "Example Adventure", Genre = "RPG", Review = "Good",
+            Status = Domain.Enums.GameStatus.Completed };
+        store.SaveGame(story);
+        store.SaveGame(new Game { Title = "Other story", Genre = "RPG", Status = Domain.Enums.GameStatus.Completed });
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.Filter = "Удалённые";
+        Assert.Equal(2, vm.Library.Count());
+        Assert.Equal(2, vm.Completed);
+        var root = _root.CreateSubdirectory("Example Adventure (2024)");
+        var bin = root.CreateSubdirectory(@"Example\Binaries\Win64");
+        File.WriteAllText(Path.Combine(root.FullName, "Example.exe"), "");
+        var path = Path.Combine(bin.FullName, "Example-Win64-Shipping.exe");
+        File.WriteAllText(path, "");
+        await _services.GetRequiredService<LibraryManagerService>().ScanAndSyncLibraryAsync(default);
+        vm.Reload();
+        Assert.Equal(2, vm.Games.Length);
+        Assert.Single(vm.Library);
+        var linked = vm.Games.Single(g => g.Id == story.Id);
+        Assert.True(linked.Installed);
+        Assert.Equal("Good", linked.Data.Review);
+        Assert.Equal(path, linked.Data.ExecutablePath);
+        Assert.Equal("Пройдена", linked.Status);
+    }
+
+    [Fact]
+    public async Task MissingExeAndReturningExeDoNotLoseProgress()
+    {
+        var path = Path.Combine(_root.FullName, "game.exe");
+        var game = new Game { Title = "Story", ExecutablePath = path };
+        await _repository.AddAsync(game);
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.Filter = "Удалённые";
+        Assert.Equal("Удалена", vm.Library.Single().Installation);
+        File.WriteAllText(path, "");
+        vm.Reload();
+        Assert.Empty(vm.Library);
+        var now = DateTime.UtcNow;
+        await _repository.SaveSessionAsync(Guid.NewGuid(), game.Id, now, now);
+        File.Delete(path);
+        vm.Reload();
+        Assert.Equal("Прохожу", vm.Library.Single().Status);
+        File.WriteAllText(path, "");
+        vm.Reload();
+        Assert.Empty(vm.Library);
+        Assert.True(vm.Games.Single().Installed);
+        Assert.Equal("Прохожу", vm.Games.Single().Status);
+    }
+
+    [Fact]
+    public void BoardSearchSelectionShapeAndCaptionsSurviveRestart()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "A" };
+        store.SaveGame(game);
+        store.SaveGame(new Game { Title = "B" });
+        var model = _services.GetRequiredService<MainViewModel>();
+        model.CreateList(new TierList { Name = "Лучшие", LibraryIds = [game.Id], Shape = "1:1", ShowTitles = false });
+        Assert.Equal("A", model.Unranked.Single().Title);
+        model.MoveCard(model.Unranked.Single(), "S", 0);
+        model.CreateList(new TierList { Name = "All" });
+        Assert.Equal(2, model.Unranked.Count());
+        model.BoardSearch = "ЛУч";
+        Assert.Equal("Лучшие", model.Boards.Single().List.Name);
+        var list = new TierStore(store.Root).Read().First();
+        Assert.False(list.ShowTitles);
+        Assert.Equal(76, list.CardHeight);
+        Assert.Equal("S", list.Ranks[game.Id]);
+        Assert.Equal(game.Id, list.LibraryIds!.Single());
     }
 
     [Fact]
@@ -512,7 +586,7 @@ public sealed class JournalTests : IDisposable
     public void TierPosterWrapsLongRowsAndSavesReadablePng()
     {
         var vm = _services.GetRequiredService<MainViewModel>();
-        vm.CreateListCommand.Execute(null);
+        vm.CreateList(new TierList { Name = $"List {vm.Lists.Count + 1}" });
         var row = vm.Rows.First();
         var cards = Enumerable.Range(1, 25).Select(i => new GameCard(new Game { Title = $"Game {i}", ExecutablePath = $"{i}.exe" })).ToArray();
         var path = Path.Combine(_root.FullName, "tier.png");
@@ -545,7 +619,7 @@ public sealed class JournalTests : IDisposable
         foreach (var name in new[] { "007", "Overcooked", "Control" })
             store.SaveGame(new Game { Title = name, ExecutablePath = name + ".exe" });
         var vm = _services.GetRequiredService<MainViewModel>();
-        vm.CreateListCommand.Execute(null);
+        vm.CreateList(new TierList { Name = $"List {vm.Lists.Count + 1}" });
         var bond = vm.Games.Single(g => g.Title == "007");
         var cook = vm.Games.Single(g => g.Title == "Overcooked");
         var control = vm.Games.Single(g => g.Title == "Control");

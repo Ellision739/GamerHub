@@ -61,6 +61,16 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
         db.Games.Where(g => g.Id == id).ExecuteUpdate(s => s.SetProperty(g => g.IsFavorite, favorite));
     }
 
+    public bool LinkInstallation(Guid id, string previous, string path, string? launcher)
+    {
+        using var db = factory.CreateDbContext();
+        return db.Games.Where(g => g.Id == id && !g.Hidden && g.ExecutablePath == previous)
+            .ExecuteUpdate(s => s.SetProperty(g => g.ExecutablePath, path)
+                .SetProperty(g => g.ExecutableName, Path.GetFileNameWithoutExtension(path))
+                .SetProperty(g => g.LaunchPath, launcher)
+                .SetProperty(g => g.MarkedRemoved, false)) == 1;
+    }
+
     public void MarkRemoved(Guid id, bool removed)
     {
         using var db = factory.CreateDbContext();
@@ -85,7 +95,9 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
     {
         using var db = factory.CreateDbContext();
         var game = db.Games.Find(input.Id);
-        if (db.Games.Any(g => g.Id != input.Id && g.ExecutablePath == input.ExecutablePath))
+        if (input.ExecutablePath.Length == 0 && db.Games.Any(g => g.Id != input.Id && g.Title == input.Title.Trim() && !g.Hidden))
+            throw new InvalidOperationException(T("Эта игра уже есть в библиотеке.", "This game is already in your library."));
+        if (input.ExecutablePath.Length != 0 && db.Games.Any(g => g.Id != input.Id && g.ExecutablePath == input.ExecutablePath))
             throw new InvalidOperationException(T("Этот EXE уже есть в библиотеке. Проверьте также скрытые игры.", "This executable is already in your library. Check hidden games too."));
         if (game == null)
         {
@@ -94,7 +106,7 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
         }
         // Never overwrite session totals from a stale editor.
         game.Title = input.Title.Trim();
-        game.MarkedRemoved = input.MarkedRemoved;
+        game.MarkedRemoved = input.MarkedRemoved && input.ExecutablePath.Length > 0;
         var genre = input.Genre?.Trim();
         if (game.Genre != genre || string.IsNullOrWhiteSpace(genre))
             game.GenresResolved = !string.IsNullOrWhiteSpace(genre);
