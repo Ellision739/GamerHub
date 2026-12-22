@@ -1,0 +1,12 @@
+<UserControl x:Class="GamerHub.UI.Views.EmojiPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Button x:Name="Faces" Click="Toggle" ToolTip="{DynamicResource UiEmoji}" Padding="9,5" Focusable="False"/>
+        <Popup x:Name="Emojis" Placement="Bottom" PlacementTarget="{Binding ElementName=Faces}" StaysOpen="False" AllowsTransparency="True">
+            <Border CornerRadius="14" Background="#211C30" BorderBrush="#4C4161" BorderThickness="1" Padding="8">
+                <UniformGrid x:Name="FaceGrid" Columns="6"/>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

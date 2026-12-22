@@ -321,7 +321,7 @@
     <DataTemplate x:Key="Session">
         <Border Style="{StaticResource Panel}" MaxWidth="800" Margin="0,0,0,6" Padding="14,8">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Command="{Binding DataContext.RateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Content="{Binding Rating}" MinWidth="100" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Command="{Binding DataContext.RateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Content="{Binding Rating}" Foreground="{Binding RatingColor}" MinWidth="110" VerticalAlignment="Center"/>
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" VerticalAlignment="Center" Margin="16,0,26,0"/>
                 <StackPanel>
                     <TextBlock Text="{Binding Game.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>

@@ -165,17 +165,8 @@ public static partial class Dialogs
 
     private static string[] Scores(int max) => [T("Без оценки", "Unrated"), .. Enumerable.Range(1, max).Select(i => $"{i} / {max}")];
     private static byte? Score(ComboBox score) => score.SelectedIndex > 0 ? (byte)score.SelectedIndex : null;
-    private static TextBox Notes(string? text) => new() { Text = text ?? "", Height = 90, AcceptsReturn = true,
-        TextWrapping = TextWrapping.Wrap, VerticalContentAlignment = VerticalAlignment.Top, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-
-    public static void Rate(Play play, Action<byte?, string> save)
-    {
-        var form = new Form(play.Game.Title);
-        var rating = form.Field((Locale.English ? $"{play.Date}   ·   {play.Time}     How was your session?" : $"{play.Date}   ·   {play.Time}     Как прошла игра?"),
-            new ComboBox { ItemsSource = Scores(5), SelectedIndex = play.Entry.Rating ?? 0 });
-        var notes = form.Field(T("Заметка о сеансе", "Session notes"), Notes(play.Entry.Comment));
-        form.Submit(T("Сохранить", "Save"), () => save(Score(rating), notes.Text));
-    }
+    public static void Rate(Play play, Action<byte?, string> save) =>
+        new SessionRating(play, save) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
 
     public static void Preview(Photo photo)
     {

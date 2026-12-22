@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="GamerHub.Tests" />
     <ProjectReference Include="..\GamerHub.Application\GamerHub.Application.csproj" />
     <ProjectReference Include="..\GamerHub.Domain\GamerHub.Domain.csproj" />
   </ItemGroup>
