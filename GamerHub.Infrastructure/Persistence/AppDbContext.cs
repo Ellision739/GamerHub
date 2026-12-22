@@ -15,7 +15,7 @@ public class AppDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Game>().Property(game => game.ExecutablePath).UseCollation("NOCASE");
-        modelBuilder.Entity<Game>().HasIndex(game => game.ExecutablePath).IsUnique();
+        modelBuilder.Entity<Game>().HasIndex(game => game.ExecutablePath).IsUnique().HasFilter("\"ExecutablePath\" <> ''");
 
         modelBuilder.Entity<Screenshot>().HasOne(s => s.Game).WithMany(g => g.Screenshots)
             .HasForeignKey(s => s.GameId).OnDelete(DeleteBehavior.Cascade);

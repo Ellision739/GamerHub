@@ -142,7 +142,9 @@ public static partial class Dialogs
         var game = card.Data;
         var form = new Form(T("Карточка игры", "Game details"));
         var name = form.Field(T("Название", "Title"), new TextBox { Text = game.Title });
-        var file = form.FileField(T("Файл игры (.exe)", "Game file (.exe)"), game.ExecutablePath);
+        var file = form.FileField(game.ExecutablePath.Length == 0
+            ? T("Файл игры · оставьте пустым, если игра удалена", "Game file · leave blank if uninstalled")
+            : T("Файл игры (.exe)", "Game file (.exe)"), game.ExecutablePath);
         var cover = form.FileField(T("Своя обложка", "Custom cover"), game.CoverImagePath, true);
         var status = form.Field(T("Статус", "Status"), new ComboBox { ItemsSource = GameCard.Statuses, SelectedIndex = (int)game.Status });
         var genre = form.Field(T("Жанры через запятую · оставьте пустым для автоподбора", "Genres separated by commas · leave blank for automatic lookup"), new TextBox { Text = card.Genres, MaxLength = 240 });

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Windows;
+using System.IO;
 using System.Windows.Interop;
 using System.Runtime.InteropServices;
 
@@ -28,6 +29,8 @@ public partial class App : System.Windows.Application
         }));
     }
 
+    public static bool Demo { get; private set; }
+
     private readonly CancellationTokenSource _shutdown = new();
     private ServiceProvider? _services;
     private Mutex? _instance;
@@ -40,8 +43,11 @@ public partial class App : System.Windows.Application
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         try
         {
-            _instance = new Mutex(false, @"Local\GamerHub.GameJournal", out var first);
-            _activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\GamerHub.Open");
+            Demo = e.Args.Contains("--demo") ||
+                string.Equals(Path.GetFileName(Environment.ProcessPath), "GameJournal.Demo.exe", StringComparison.OrdinalIgnoreCase);
+            var suffix = Demo ? ".Demo" : "";
+            _instance = new Mutex(false, @"Local\GamerHub.GameJournal" + suffix, out var first);
+            _activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\GamerHub.Open" + suffix);
             if (!first)
             {
                 _activate.Set();
@@ -49,15 +55,19 @@ public partial class App : System.Windows.Application
                 return;
             }
 
-            var configuration = new ConfigurationBuilder()
-                .SetBasePath(AppContext.BaseDirectory)
-                .AddJsonFile("appsettings.json", optional: true)
-                .Build();
+            if (Demo)
+                Environment.SetEnvironmentVariable("GAMEJOURNAL_DATA_DIR", Directory.CreateTempSubdirectory("GameJournal-Demo-").FullName);
+            var config = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory);
+            if (!Demo) config.AddJsonFile("appsettings.json", optional: true);
+            var configuration = config.Build();
+            var connection = AppDbContextFactory.ConnectionString();
+            var database = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connection).DataSource;
+            var firstLaunch = !File.Exists(database) && !File.Exists(Path.Combine(Path.GetDirectoryName(database)!, "preferences.json"));
 
             _services = new ServiceCollection()
                 .AddSingleton<IConfiguration>(configuration)
                 .AddLogging(builder => builder.AddDebug())
-                .AddGamerHubUi(AppDbContextFactory.ConnectionString())
+                .AddGamerHubUi(connection)
                 .BuildServiceProvider();
 
             var factory = _services.GetRequiredService<IDbContextFactory<AppDbContext>>();
@@ -72,7 +82,10 @@ public partial class App : System.Windows.Application
             window.Closed += (_, _) => _shutdown.Cancel();
             _wait = ThreadPool.RegisterWaitForSingleObject(_activate, (_, _) =>
                 Dispatcher.InvokeAsync(window.Restore), null, Timeout.Infinite, false);
-            window.Start(e.Args.Contains("--tray"));
+            if (Demo) window.Title = T("GameJournal · Демо", "GameJournal · Demo");
+            window.Start(!firstLaunch && e.Args.Contains("--tray"));
+            if (firstLaunch)
+                new Views.Welcome(window, _services.GetRequiredService<ViewModels.MainViewModel>()).ShowDialog();
             await _services.GetRequiredService<IGameTrackerService>().RunAsync(_shutdown.Token);
             Shutdown();
         }

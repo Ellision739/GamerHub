@@ -70,9 +70,9 @@
                         <ComboBoxItem Content="12"/><ComboBoxItem Content="15"/><ComboBoxItem Content="18"/>
                         <ComboBoxItem Content="22"/><ComboBoxItem Content="26"/><ComboBoxItem Content="32"/>
                     </ComboBox>
-                    <Button Content="😄" FontFamily="Segoe UI Emoji" x:Name="Faces" FontSize="18" Click="ToggleFaces" ToolTip="{DynamicResource UiEmoji}"/>
+                    <Button x:Name="Faces" Click="ToggleFaces" ToolTip="{DynamicResource UiEmoji}"/>
                     <Popup x:Name="Emojis" Placement="Bottom" PlacementTarget="{Binding ElementName=Faces}" StaysOpen="False" AllowsTransparency="True">
-                        <Border CornerRadius="12" Background="#302941" Padding="8">
+                        <Border CornerRadius="14" Background="#211C30" BorderBrush="#4C4161" BorderThickness="1" Padding="8">
                             <UniformGrid x:Name="FaceGrid" Columns="6"/>
                         </Border>
                     </Popup>

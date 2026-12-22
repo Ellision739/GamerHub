@@ -11,6 +11,7 @@ namespace GamerHub.UI.Views.Settings;
 public partial class SettingsView : UserControl
 {
     private CaptureShortcut _shortcut;
+    private readonly System.Windows.Threading.DispatcherTimer _feedbackTimer = new() { Interval = TimeSpan.FromSeconds(2.5) };
     private void BeginRecording(object sender, KeyboardFocusChangedEventArgs e)
     {
         ((MainWindow)Window.GetWindow(this)).BeginShortcutEdit();
@@ -46,7 +47,8 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
-        Unloaded += (_, _) => _connection?.Cancel();
+        _feedbackTimer.Tick += (_, _) => { _feedbackTimer.Stop(); Feedback.Text = ""; };
+        Unloaded += (_, _) => { _feedbackTimer.Stop(); _connection?.Cancel(); };
         Loaded += (_, _) =>
         {
             var p = Model.Settings;
@@ -57,7 +59,9 @@ public partial class SettingsView : UserControl
             UpdateConnection();
             Covers.IsChecked = p.Covers;
             Tray.IsChecked = p.Tray;
-            Startup.IsChecked = Preferences.AutoStart;
+            Startup.IsChecked = !App.Demo && Preferences.AutoStart;
+            Startup.IsEnabled = Tray.IsEnabled = !App.Demo;
+            if (App.Demo) Tray.IsChecked = false;
             Rate.IsChecked = p.Rate;
             Capture.IsChecked = p.Capture;
             _shortcut = p.Shortcut;
@@ -121,6 +125,7 @@ public partial class SettingsView : UserControl
     {
         try
         {
+            _feedbackTimer.Stop();
             var path = Folder.Text.Trim();
             if (path != Model.Settings.Folder && path.Length > 0 && (!Path.IsPathFullyQualified(path) || !Directory.Exists(path)))
                 throw new DirectoryNotFoundException(T("Укажите существующую папку или очистите поле.", "Select an existing folder or clear the path."));
@@ -131,7 +136,7 @@ public partial class SettingsView : UserControl
                 throw new InvalidOperationException((Locale.English ? $"{_shortcut} is in use. Choose another shortcut." : $"Клавиша {_shortcut} уже занята. Выберите другую."));
             }
             window.EnableCapture(false);
-            if (Preferences.AutoStart != Startup.IsChecked) Preferences.AutoStart = Startup.IsChecked == true;
+            if (!App.Demo && Preferences.AutoStart != Startup.IsChecked) Preferences.AutoStart = Startup.IsChecked == true;
             var p = Model.Settings;
             p.Tray = Tray.IsChecked == true;
             p.Rate = Rate.IsChecked == true;
@@ -149,8 +154,19 @@ public partial class SettingsView : UserControl
             UpdateConnection();
             Model.ScanCommand.Execute(null);
             Feedback.Text = T("Настройки сохранены", "Settings saved");
+            _feedbackTimer.Start();
         }
         catch (Exception ex) { Feedback.Text = ex.Message; }
+    }
+
+    private void Guide(object sender, RoutedEventArgs e)
+    {
+        if (new Welcome(Window.GetWindow(this), Model).ShowDialog() != true) return;
+        Folder.Text = Model.Settings.Folder;
+        Steam.IsChecked = Model.Settings.Steam;
+        Capture.IsChecked = Model.Settings.Capture;
+        ((MainWindow)Window.GetWindow(this)).UpdateCapture();
+        Model.ScanCommand.Execute(null);
     }
 
     private void ExitApp(object sender, RoutedEventArgs e) => ((MainWindow)Window.GetWindow(this)).ExitApp();

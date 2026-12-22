@@ -38,6 +38,18 @@ public partial class MainViewModel
     });
 
     [RelayCommand]
+    private void AddPastGame() => Try(() =>
+    {
+        var search = new TitleSearch(_covers, pastGame: true);
+        if (search.ShowDialog() != true) return;
+        var title = search.Extra?.Title ?? search.NameEntered;
+        var existing = Games.FirstOrDefault(g => g.Title.Equals(title, StringComparison.OrdinalIgnoreCase));
+        if (existing != null) { Open(existing); return; }
+        Edit(new GameCard(new Game { Title = title, CoverImagePath = search.Extra?.CoverPath,
+            Status = Domain.Enums.GameStatus.Completed }));
+    });
+
+    [RelayCommand]
     private void Edit(GameCard? card) => Try(() =>
     {
         if (card == null) return;

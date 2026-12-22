@@ -62,7 +62,7 @@ public partial class MainWindow : Window
         _tray = new Forms.NotifyIcon
         {
             Text = "GameJournal", Icon = Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),
-            ContextMenuStrip = menu, Visible = true
+            ContextMenuStrip = menu, Visible = !App.Demo
         };
         _tray.DoubleClick += (_, _) => Restore();
         _tray.BalloonTipClicked += (_, _) =>
@@ -79,7 +79,7 @@ public partial class MainWindow : Window
         Closing += (_, args) =>
         {
             if (!model.FlushNote()) { args.Cancel = true; _exit = false; return; }
-            if (!_exit && model.Settings.Tray)
+            if (!_exit && !App.Demo && model.Settings.Tray)
             {
                 args.Cancel = true;
                 Hide();

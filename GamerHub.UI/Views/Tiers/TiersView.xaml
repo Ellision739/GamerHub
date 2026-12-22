@@ -6,11 +6,17 @@
         <DataTemplate x:Key="Piece">
             <Button Background="#292338" Margin="3" Padding="0" ToolTip="{Binding Title}" PreviewMouseLeftButtonDown="BeginDrag"
                     PreviewMouseMove="DragCard" PreviewMouseLeftButtonUp="EndDrag" LostMouseCapture="CancelDrag" Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
-                <Grid Width="76" Height="114" ClipToBounds="True">
+                <Grid Width="76" Height="{Binding DataContext.ActiveList.CardHeight, RelativeSource={RelativeSource AncestorType=Window}}" ClipToBounds="True">
                     <Border Background="{Binding Accent}" CornerRadius="6"/>
-                    <TextBlock Text="{Binding Initials}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Initials}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock.Style><Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers><DataTrigger Binding="{Binding Cover}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                        </Style></TextBlock.Style>
+                    </TextBlock>
+                    <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="UniformToFill" Opacity=".45"/>
                     <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="Uniform"/>
-                    <Border VerticalAlignment="Bottom" Background="#DC120E1B" Padding="4,3">
+                    <Border Visibility="{Binding DataContext.ActiveList.ShowTitles, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}" VerticalAlignment="Bottom" Background="#DC120E1B" Padding="4,3">
                         <TextBlock Text="{Binding Title}" FontSize="10" TextTrimming="CharacterEllipsis"/>
                     </Border>
                     <Border BorderBrush="#50E4CA" BorderThickness="3" IsHitTestVisible="False">
@@ -33,8 +39,8 @@
         </Style></StackPanel.Style>
         <WrapPanel>
             <Grid Width="220" Margin="0,0,10,8">
-                <TextBox x:Name="ListTitle" MaxLength="60" Text="{Binding ListName, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBlock Text="{DynamicResource UiNewTierListName}" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBox x:Name="ListTitle" MaxLength="60" Text="{Binding BoardSearch, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="{DynamicResource UiBoardSearch}" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False">
                     <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
                         <Setter Property="Visibility" Value="Collapsed"/>
                         <Style.Triggers><MultiDataTrigger>
@@ -47,9 +53,9 @@
                     </Style></TextBlock.Style>
                 </TextBlock>
             </Grid>
-            <Button Style="{StaticResource Primary}" Content="{DynamicResource UiCreateTierList}" Command="{Binding CreateListCommand}" Margin="0,0,18,8"/>
+            <Button Style="{StaticResource Primary}" Content="{DynamicResource UiCreateTierList}" Command="{Binding ConfigureBoardCommand}" Margin="0,0,18,8"/>
         </WrapPanel>
-        <ItemsControl ItemsSource="{Binding Boards}" Style="{StaticResource Tiles}" Margin="0,14,0,0" Tag="{DynamicResource UiCreateYourFirstTierListEach}">
+        <ItemsControl ItemsSource="{Binding Boards}" Style="{StaticResource Tiles}" Margin="0,14,0,0" Tag="{Binding BoardEmpty}">
             <ItemsControl.ItemTemplate><DataTemplate>
                 <Button Command="{Binding DataContext.OpenBoardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                         CommandParameter="{Binding List}" Padding="15" Background="#211C30" Margin="0,0,16,16" ToolTip="{Binding List.Name}">
@@ -96,9 +102,19 @@
             <TextBlock Text="{Binding ActiveList.Name}" ToolTip="{Binding ActiveList.Name}" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
         </DockPanel>
         <WrapPanel Margin="0,0,0,6">
-            <Button Content="{DynamicResource UiAddTier}" Margin="0,0,10,0" Command="{Binding EditBandCommand}"/>
-            <Button Content="{DynamicResource UiRename}" Margin="0,0,10,0" Command="{Binding RenameListCommand}"/>
-            <Button Content="{DynamicResource UiDeleteTierList}" Foreground="#FFA1B6" Command="{Binding RemoveListCommand}"/>
+            <Button Command="{Binding BoardCoverCommand}" Margin="0,0,10,6" Padding="12,4" MinHeight="38">
+                <StackPanel Orientation="Horizontal">
+                    <Image Height="40" MaxWidth="70" Stretch="Uniform" Source="{Binding BoardImage, Converter={StaticResource Thumbnail}}">
+                        <Image.Style><Style TargetType="Image"><Setter Property="Margin" Value="0,0,10,0"/><Style.Triggers>
+                            <DataTrigger Binding="{Binding BoardImage}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </Style.Triggers></Style></Image.Style>
+                    </Image>
+                    <TextBlock Text="{Binding BoardImageAction}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Content="{DynamicResource UiConfigureBoard}" Margin="0,0,10,6" Command="{Binding ConfigureBoardCommand}"/>
+            <Button Content="{DynamicResource UiRename}" Margin="0,0,10,6" Command="{Binding RenameListCommand}"/>
+            <Button Content="{DynamicResource UiDeleteTierList}" Margin="0,0,0,6" Foreground="#FFA1B6" Command="{Binding RemoveListCommand}"/>
         </WrapPanel>
         <StackPanel>
             <TextBlock Text="{Binding PickHint}" Foreground="#D1B6FE" Margin="0,10,0,16" TextWrapping="Wrap"/>
@@ -129,16 +145,7 @@
                 </ItemsControl>
                 <Border Grid.Column="1" VerticalAlignment="Top" Margin="14,0,0,6" Style="{StaticResource Panel}" Padding="12" Tag="-" AllowDrop="True">
                     <StackPanel>
-                        <Button Command="{Binding BoardCoverCommand}" Padding="0" Background="#2D2541" Margin="0,0,0,12">
-                            <DockPanel>
-                                <Image Width="78" Height="88" Margin="6" Stretch="Uniform" Source="{Binding BoardImage, Converter={StaticResource Thumbnail}}">
-                                    <Image.Style><Style TargetType="Image"><Style.Triggers>
-                                        <DataTrigger Binding="{Binding BoardImage}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                    </Style.Triggers></Style></Image.Style>
-                                </Image>
-                                <TextBlock Text="{Binding BoardImageAction}" VerticalAlignment="Center" Margin="10,12" TextWrapping="Wrap"/>
-                            </DockPanel>
-                        </Button>
+                        <Button Content="{DynamicResource UiAddTier}" Margin="0,0,0,16" Command="{Binding EditBandCommand}" Style="{StaticResource Primary}"/>
                         <TextBlock Text="{DynamicResource UiUnranked}" FontSize="16" FontWeight="Bold" Margin="0,0,0,12"/>
                         <Button Content="{DynamicResource UiGameOutsideLibrary}" Command="{Binding AddExtraCommand}" Background="#473570" Margin="0,0,0,12"/>
                         <Button Content="{DynamicResource UiEditGameAlt}" Command="{Binding EditExtraCommand}" Margin="0,0,0,8"
@@ -147,8 +154,7 @@
                                 Visibility="{Binding ExtraSelected, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                         <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource UiSearchByTitle}" Margin="0,0,0,5"/>
                         <TextBox Text="{Binding TierSearch, UpdateSourceTrigger=PropertyChanged}"/>
-                        <Button Content="{DynamicResource UiUnrankSelectedGame}" Margin="0,8" Command="{Binding AssignCommand}" CommandParameter="-"/>
-                        <ScrollViewer x:Name="Pool" VerticalScrollBarVisibility="Auto" MaxHeight="365">
+                        <ScrollViewer x:Name="Pool" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" MaxHeight="365">
                             <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding Unranked}" ItemTemplate="{StaticResource Piece}" Tag="{DynamicResource UiNoMoreGames}"/>
                         </ScrollViewer>
                     </StackPanel>

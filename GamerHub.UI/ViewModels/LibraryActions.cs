@@ -6,7 +6,7 @@ using System.Windows;
 
 namespace GamerHub.UI.ViewModels;
 
-public sealed record StatusFolder(string Label, string Accent, string Glyph, int Count);
+public sealed record StatusFolder(string Label, string Accent, string Glyph, int Count, bool Active);
 
 public partial class MainViewModel
 {
@@ -23,7 +23,7 @@ public partial class MainViewModel
                 (GameStatus.Abandoned, "#F990A6", "\uE8BB")
             })
                 yield return new StatusFolder(GameCard.Statuses[(int)value], color, icon,
-                    Games.Count(game => game.Data.Status == value));
+                    Games.Count(game => game.Data.Status == value), HomeStatus == GameCard.Statuses[(int)value]);
         }
     }
 
@@ -32,7 +32,41 @@ public partial class MainViewModel
     partial void OnHomeStatusChanged(string? value)
     {
         OnPropertyChanged(nameof(StatusGames));
-        OnPropertyChanged(nameof(HasShelf));
+        OnPropertyChanged(nameof(Categories));
+        OnPropertyChanged(nameof(EmptyShelf));
+        OnPropertyChanged(nameof(HasSuggestions));
+    }
+
+    private Guid? _spotlight;
+    private GameCard[] Carousel => Games.OrderByDescending(g => g.Installed).ToArray();
+    public IEnumerable<GameCard> Suggestions => Carousel.Where(g => g.Data.Status == GameStatus.NotStarted && g.Installed).Take(3);
+    public bool HasSuggestions => HomeStatus == GameCard.Statuses[1] && !StatusGames.Any() && Suggestions.Any();
+    public string EmptyShelf => HasSuggestions ? T("Что начнём?", "What’s next?") : T("Здесь пока нет игр", "No games here yet");
+    public bool CanCycle => !IsGameRunning && Games.Length > 1;
+    public string HeroCount => $"{Array.FindIndex(Carousel, g => g.Id == Featured?.Id) + 1:00}   /   {Games.Length:00}";
+    public string HeroInfo => Featured?.Data.LastPlayedAt != null ? Featured.Summary :
+        (string.IsNullOrEmpty(Featured?.Genres) ? Featured?.Status ?? "" : Featured.Genres);
+    private GameCard? Neighbor(int step)
+    {
+        var cards = Carousel;
+        var index = Array.FindIndex(cards, g => g.Id == Featured?.Id);
+        return cards.Length > Math.Abs(step) ? cards[(index + step + cards.Length) % cards.Length] : null;
+    }
+    public GameCard? NextPoster => Neighbor(1);
+    public GameCard? LastPoster => Neighbor(2);
+
+    [RelayCommand]
+    private void CycleGame(string direction)
+    {
+        if (!CanCycle || Neighbor(direction == "-" ? -1 : 1) is not { } game) return;
+        _spotlight = game.Id;
+        Featured = game;
+        OnPropertyChanged(nameof(Featured));
+        OnPropertyChanged(nameof(NextPoster));
+        OnPropertyChanged(nameof(LastPoster));
+        OnPropertyChanged(nameof(HeroLabel));
+        OnPropertyChanged(nameof(HeroInfo));
+        OnPropertyChanged(nameof(HeroCount));
     }
 
     [RelayCommand]
@@ -50,7 +84,15 @@ public partial class MainViewModel
     private void ToggleInstallation(GameCard card) => Try(() =>
     {
         if (Running == card.Id) throw new InvalidOperationException(T("Сначала выйдите из игры.", "Exit the game first."));
-        _store.MarkRemoved(card.Id, !card.Data.MarkedRemoved);
+        if (!card.HasFiles)
+        {
+            var path = Dialogs.PickExe();
+            if (path == null) return;
+            if (_all.Any(g => g.Id != card.Id && g.Data.ExecutablePath.Equals(path, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException(T("Этот файл уже связан с другой игрой.", "This file is already linked to another game."));
+            _store.LinkInstallation(card.Id, card.Data.ExecutablePath, path, null);
+        }
+        else _store.MarkRemoved(card.Id, !card.Data.MarkedRemoved);
         _tracker.Refresh();
         Reload();
     });

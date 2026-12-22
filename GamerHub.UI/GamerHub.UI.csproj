@@ -58,4 +58,8 @@
     </None>
   </ItemGroup>
 
+  <Target Name="PublishDemoLauncher" AfterTargets="Publish" Condition="Exists('$(PublishDir)$(AssemblyName).exe')">
+    <Copy SourceFiles="$(PublishDir)$(AssemblyName).exe" DestinationFiles="$(PublishDir)GameJournal.Demo.exe"/>
+  </Target>
+
 </Project>
