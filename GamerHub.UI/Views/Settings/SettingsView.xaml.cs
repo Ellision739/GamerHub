@@ -159,15 +159,5 @@ public partial class SettingsView : UserControl
         catch (Exception ex) { Feedback.Text = ex.Message; }
     }
 
-    private void Guide(object sender, RoutedEventArgs e)
-    {
-        if (new Welcome(Window.GetWindow(this), Model).ShowDialog() != true) return;
-        Folder.Text = Model.Settings.Folder;
-        Steam.IsChecked = Model.Settings.Steam;
-        Capture.IsChecked = Model.Settings.Capture;
-        ((MainWindow)Window.GetWindow(this)).UpdateCapture();
-        Model.ScanCommand.Execute(null);
-    }
-
     private void ExitApp(object sender, RoutedEventArgs e) => ((MainWindow)Window.GetWindow(this)).ExitApp();
 }

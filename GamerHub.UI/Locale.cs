@@ -140,7 +140,6 @@ public static class Locale
         resources["UiBoardNone"] = T("Снять выбор", "Clear selection");
         resources["UiBoardCover"] = T("Обложка списка", "List cover");
         resources["UiBoardNote"] = T("Отметь нужные игры или загрузи изображения. Подписи можно изменить в списке.", "Select games or add images. Edit imported titles directly in the list.");
-        resources["UiWelcomeGuide"] = T("Пройти знакомство с GameJournal", "Take the GameJournal tour");
         resources["UiWelcomeBack"] = T("←  Назад", "←  Back");
         resources["UiWelcomeSkip"] = T("Пропустить", "Skip");
         resources["UiWelcomeSteam"] = T("Искать игры Steam", "Search for Steam games");

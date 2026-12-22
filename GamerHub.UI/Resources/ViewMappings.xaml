@@ -87,20 +87,38 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <DockPanel Background="Transparent">
-                        <Border Name="Track" Background="#393349" BorderBrush="#5A516D" BorderThickness="1" CornerRadius="12"
-                                Width="42" Height="24" VerticalAlignment="Center">
-                            <Ellipse Name="Knob" Fill="#D3CCDF" Width="16" Height="16" HorizontalAlignment="Left" Margin="3,0"/>
-                        </Border>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="0:0:0.19">
+                                        <VisualTransition.GeneratedEasingFunction>
+                                            <QuadraticEase EasingMode="EaseOut"/>
+                                        </VisualTransition.GeneratedEasingFunction>
+                                    </VisualTransition>
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Unchecked"/>
+                                <VisualState x:Name="Checked">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="18" Duration="0"/>
+                                        <DoubleAnimation Storyboard.TargetName="ActiveTrack" Storyboard.TargetProperty="Opacity" To="1" Duration="0"/>
+                                        <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="Opacity" To="1" Duration="0"/>
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid Width="42" Height="24" VerticalAlignment="Center">
+                            <Border Background="#393349" BorderBrush="#5A516D" BorderThickness="1" CornerRadius="12"/>
+                            <Border Name="ActiveTrack" Opacity="0" Background="{StaticResource ActionSurface}"
+                                    BorderBrush="#A584FA" BorderThickness="1" CornerRadius="12"/>
+                            <Ellipse Name="Knob" Fill="White" Opacity=".76" Width="16" Height="16" HorizontalAlignment="Left" Margin="4,0">
+                                <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Border Name="Track" BorderThickness="1" CornerRadius="12"/>
+                        </Grid>
                         <ContentPresenter Name="Label" RecognizesAccessKey="True" Margin="11,0,0,0" VerticalAlignment="Center"/>
                     </DockPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="Label" Property="Margin" Value="0"/></Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Track" Property="Background" Value="{StaticResource ActionSurface}"/>
-                            <Setter TargetName="Track" Property="BorderBrush" Value="#A584FA"/>
-                            <Setter TargetName="Knob" Property="Fill" Value="White"/>
-                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
-                        </Trigger>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="#D7C8FF"/></Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="#70F3DF"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
