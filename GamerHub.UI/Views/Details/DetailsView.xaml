@@ -5,7 +5,7 @@
     <StackPanel>
         <WrapPanel Margin="0,0,0,16">
             <Button Content="{DynamicResource UiLibrary}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Library}"/>
-            <Button Margin="10,0" Content="{DynamicResource UiRestoreToLibrary}" Visibility="{Binding Selected.Data.Hidden, Converter={StaticResource BooleanToVisibilityConverter}}" Command="{Binding HideCommand}" CommandParameter="{Binding Selected}"/>
+            <Button Margin="10,0" Content="{Binding Selected.VisibilityAction}" Command="{Binding HideCommand}" CommandParameter="{Binding Selected}"/>
         </WrapPanel>
         <Grid>
             <Border CornerRadius="18" Opacity=".56">

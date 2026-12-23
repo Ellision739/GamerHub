@@ -64,13 +64,13 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _scanMessage = "";
     [ObservableProperty] private string _query = "";
     [ObservableProperty] private string _filter = T("Все игры", "All games");
-    [ObservableProperty] private string _order = T("Недавние", "Recent");
+    [ObservableProperty] private string _order = T("Сначала установленные", "Installed first");
     [ObservableProperty] private Guid? _album;
     [ObservableProperty] private bool _favoritesFirst;
     [ObservableProperty] private string _genreFilter = T("Все жанры", "All genres");
     [ObservableProperty] private DateTime _week = DateTime.Today.AddDays(-6);
-    public string[] Orders => [T("Недавние", "Recent"), T("По названию", "Title"), T("По времени", "Playtime"), T("По оценке", "Rating"), T("Новые", "Newest")];
-    public string[] Filters => [T("Все игры", "All games"), T("♥ Избранное", "♥ Favorites"), T("Установленные", "Installed"), T("Удалённые", "Uninstalled"), .. GameCard.Statuses, T("Скрытые", "Hidden"),
+    public string[] Orders => [T("Сначала установленные", "Installed first"), T("Недавние", "Recent"), T("По названию", "Title"), T("По времени", "Playtime"), T("По оценке", "Rating"), T("Новые", "Newest")];
+    public string[] Filters => [T("Все игры", "All games"), T("♥ Избранное", "♥ Favorites"), T("Установленные", "Installed"), T("Удалённые", "Uninstalled"), .. GameCard.Statuses,
         .. Games.Where(g => !string.IsNullOrWhiteSpace(g.Data.Collection)).Select(g => "• " + g.Data.Collection).Distinct().Order()];
     public string[] AvailableGenres => [T("Все жанры", "All genres"), T("Без жанра", "No genre"), .. Games.Where(g => !string.IsNullOrWhiteSpace(g.Data.Genre))
         .SelectMany(g => SteamGenres.Split(g.Data.Genre)).Select(SteamGenres.Display).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)];
@@ -94,6 +94,8 @@ public partial class MainViewModel : ObservableObject
     public string GalleryEmpty => T("Папка пуста. Добавьте снимки.", "Empty folder. Add a screenshot to get started.");
     [RelayCommand] private void ShowAlbum(AlbumFolder? folder) => Album = folder?.Owner.Id;
     private GameCard[] _all = [];
+    public IEnumerable<GameCard> HiddenGames => _all.Where(g => g.Data.Hidden)
+        .OrderBy(g => GameDiscovery.IsUtility(g.Title, g.Data.ExecutablePath)).ThenBy(g => g.Title);
     public GameCard[] Games { get; private set; } = [];
     public string CollectionLabel => $"{Games.Length} {TextFormatters.GetDeclension(Games.Length, T("игра", "game"), T("игры", "games"), T("игр", "games"))}";
     public string InstalledLabel => T("Установлено", "Installed") + $"  ·  {Games.Count(g => g.Installed)}";
@@ -111,15 +113,15 @@ public partial class MainViewModel : ObservableObject
     {
         get
         {
-            var list = _all.Where(g => g.Data.Hidden == (Filter == T("Скрытые", "Hidden"))
-                && (GenreFilter == T("Все жанры", "All genres") || (GenreFilter == T("Без жанра", "No genre") && string.IsNullOrWhiteSpace(g.Data.Genre))
+            var list = Games.Where(g => (GenreFilter == T("Все жанры", "All genres") || (GenreFilter == T("Без жанра", "No genre") && string.IsNullOrWhiteSpace(g.Data.Genre))
                     || SteamGenres.Split(g.Data.Genre).Select(SteamGenres.Display).Contains(GenreFilter, StringComparer.OrdinalIgnoreCase))
                 && g.Title.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)
-                && (Filter == T("Все игры", "All games") || Filter == T("Скрытые", "Hidden") || Filter == g.Status ||
+                && (Filter == T("Все игры", "All games") || Filter == g.Status ||
                     (Filter == T("Установленные", "Installed") && g.Installed) || (Filter == T("Удалённые", "Uninstalled") && !g.Installed) ||
                     (Filter == T("♥ Избранное", "♥ Favorites") && g.Data.IsFavorite) || Filter == "• " + g.Data.Collection));
             return Order switch
             {
+                var order when order == T("Сначала установленные", "Installed first") => list.OrderByDescending(g => g.Installed),
                 var order when order == T("По названию", "Title") => list.OrderBy(g => g.Title),
                 var order when order == T("По времени", "Playtime") => list.OrderByDescending(g => g.Data.TotalPlayTimeSeconds),
                 var order when order == T("По оценке", "Rating") => list.OrderByDescending(g => g.Data.Score),
@@ -192,7 +194,7 @@ public partial class MainViewModel : ObservableObject
         Locale.Apply(Settings.Language);
         Filter = T("Все игры", "All games");
         GenreFilter = T("Все жанры", "All genres");
-        Order = T("Недавние", "Recent");
+        Order = T("Сначала установленные", "Installed first");
         HomeStatus = GameCard.Statuses[1];
         OnPropertyChanged(string.Empty);
     }
@@ -206,10 +208,11 @@ public partial class MainViewModel : ObservableObject
         Selected = _all.FirstOrDefault(g => g.Id == Selected?.Id);
         History = _all.SelectMany(g => g.Data.Sessions.Select(s => new Play(g, s))).OrderByDescending(p => p.Entry.StartTime).ToArray();
         var folders = _store.ReadFolders();
-        _targets = [.. _all.Select(AlbumTarget.From), .. folders.Select(f => new AlbumTarget(f.Id, f.Name, Standalone: true, IsFavorite: f.IsFavorite, Picture: f.Screenshots.MaxBy(p => p.CreatedAt)?.FilePath))];
+        // Keep legacy captures from excluded utilities accessible.
+        _targets = [.. _all.Where(g => !g.Data.Hidden || GameDiscovery.IsUtility(g.Title, g.Data.ExecutablePath)).Select(AlbumTarget.From), .. folders.Select(f => new AlbumTarget(f.Id, f.Name, Standalone: true, IsFavorite: f.IsFavorite, Picture: f.Screenshots.MaxBy(p => p.CreatedAt)?.FilePath))];
         _created = [.. _all.Where(g => g.Data.HasAlbum).Select(g => g.Id), .. folders.Select(f => f.Id)];
         var owners = _targets.ToDictionary(t => t.Id);
-        Photos = _all.SelectMany(g => g.Data.Screenshots.Select(s => new Photo(owners[g.Id], s)))
+        Photos = _all.Where(g => owners.ContainsKey(g.Id)).SelectMany(g => g.Data.Screenshots.Select(s => new Photo(owners[g.Id], s)))
             .Concat(folders.SelectMany(f => f.Screenshots.Select(s => new Photo(owners[f.Id], s))))
             .OrderByDescending(p => p.Image.CreatedAt).ToArray();
         if (!AvailableGenres.Contains(GenreFilter)) GenreFilter = T("Все жанры", "All genres");

@@ -100,12 +100,15 @@ public static partial class Dialogs
         return row;
     }
 
-    public static bool ConfirmRemoval(string question)
+    public static bool ConfirmRemoval(string question) =>
+        Confirm(question, T("Подтверждение удаления", "Confirm deletion"), T("Удалить", "Delete"));
+
+    public static bool Confirm(string question, string title, string action)
     {
-        var form = new Form(T("Подтверждение удаления", "Confirm deletion")) { Width = 460, ResizeMode = ResizeMode.NoResize };
+        var form = new Form(title) { Width = 460, ResizeMode = ResizeMode.NoResize };
         form.Add(new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap, FontSize = 15, Foreground = Brushes.Lavender,
             Margin = new Thickness(0, 16, 0, 0) });
-        var remove = DialogButton(T("Удалить", "Delete"));
+        var remove = DialogButton(action);
         remove.Background = new SolidColorBrush(Color.FromRgb(175, 42, 78));
         remove.Click += (_, _) => form.DialogResult = true;
         Actions(form, remove);

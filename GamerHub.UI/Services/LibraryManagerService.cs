@@ -32,6 +32,9 @@ public sealed class LibraryManagerService(
             {
                 var matches = library.Where(g => !g.Hidden && g.ExecutablePath.Length == 0
                     && g.Title.Equals(dto.Title, StringComparison.OrdinalIgnoreCase)).ToArray();
+                // A hidden past game must not reappear as a new entry after installation.
+                if (matches.Length == 0 && library.Any(g => g.Hidden &&
+                    g.Title.Equals(dto.Title, StringComparison.OrdinalIgnoreCase))) continue;
                 if (matches.Length == 1 &&
                     found.Where(f => f.Title.Equals(dto.Title, StringComparison.OrdinalIgnoreCase))
                         .Select(f => f.ExecutablePath).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1 &&

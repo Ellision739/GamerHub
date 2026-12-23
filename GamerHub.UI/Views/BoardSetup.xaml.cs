@@ -63,27 +63,38 @@ public partial class BoardSetup : Window
 
     private void Add(Entry entry)
     {
-        entry.PropertyChanged += (_, _) => UpdateCount();
+        entry.PropertyChanged += (_, _) => { if (!_selecting) UpdateCount(); };
         _entries.Add(entry);
     }
 
+    private Entry[] _visible = [];
+    private bool _selecting;
     private IEnumerable<Entry> Matches => _entries.Where(e => e.Title.Contains(Search.Text.Trim(), StringComparison.CurrentCultureIgnoreCase));
     private void RefreshEntries()
     {
-        Choices.ItemsSource = Matches.OrderByDescending(e => e.Imported).ToArray();
+        _visible = Matches.OrderByDescending(e => e.Imported).ToArray();
+        Choices.Source = _visible;
         UpdateCount();
     }
 
     private void UpdateCount()
     {
         var count = _entries.Count(e => e.Included);
-        Feedback.Text = Choices.HasItems ? T($"Выбрано игр · {count}", $"Selected · {count}")
+        ToggleSelection.IsEnabled = _visible.Length > 0;
+        ToggleSelection.SetResourceReference(ContentControl.ContentProperty,
+            _visible.Length > 0 && _visible.All(e => e.Included) ? "UiBoardNone" : "UiBoardAll");
+        Feedback.Text = _visible.Length > 0 ? T($"Выбрано игр · {count}", $"Selected · {count}")
             : T("Нет совпадений. Можно добавить свои изображения.", "No matches. You can add your own images.");
     }
 
     private void Filter(object sender, TextChangedEventArgs e) { if (IsLoaded) RefreshEntries(); }
-    private void ClearSelection(object sender, RoutedEventArgs e) { foreach (var item in Matches) item.Included = false; }
-    private void SelectAll(object sender, RoutedEventArgs e) { foreach (var item in Matches) item.Included = true; }
+    private void ToggleAll(object sender, RoutedEventArgs e)
+    {
+        var include = _visible.Any(item => !item.Included);
+        _selecting = true;
+        try { foreach (var item in _visible) item.Included = include; }
+        finally { _selecting = false; UpdateCount(); }
+    }
 
     private static BitmapImage ReadImage(string path)
     {
@@ -131,7 +142,6 @@ public partial class BoardSetup : Window
             Add(new Entry(Guid.NewGuid(), Path.GetFileNameWithoutExtension(path), path, true, true, true));
         }
         RefreshEntries();
-        if (Choices.HasItems) Choices.ScrollIntoView(Choices.Items[0]);
     }
 
     private void Submit(object sender, RoutedEventArgs e)

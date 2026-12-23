@@ -83,15 +83,16 @@ public partial class MainViewModel
     private void Hide(GameCard card) => Try(() =>
     {
         if (Running == card.Id) throw new InvalidOperationException(T("Сначала выйдите из игры.", "Exit the game first."));
-        if (!card.Data.Hidden) return;
-        card.Data.Hidden = false;
-        GenreFilter = T("Все жанры", "All genres");
-        _store.SaveGame(card.Data);
-        Filter = T("Все игры", "All games");
-        Query = "";
-        _tracker.Refresh();
+        var hide = !card.Data.Hidden;
+        if (hide && !Dialogs.Confirm(
+            T($"Скрыть «{card.Title}» и её снимки? Учёт времени приостановится. Вернуть игру можно в настройках в разделе «Скрытые игры».",
+              $"Hide “{card.Title}” and its screenshots? Tracking will pause. Restore the game in Settings under Hidden games."),
+            T("Скрыть игру", "Hide game"), T("Скрыть", "Hide"))) return;
+        if (!FlushNote()) return;
+        _store.SetHidden(card.Id, hide);
+        _tracker.Refresh(scan: !hide && !card.Installed);
         Reload();
-        Navigate(AppSection.Library);
+        if (SelectedSection == AppSection.Details) Navigate(AppSection.Library);
     });
 
     [RelayCommand]

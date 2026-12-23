@@ -59,6 +59,8 @@ public static class Locale
         resources["UiChooseCover"] = T("Выбрать обложку", "Choose cover");
         resources["UiChangeStatus"] = T("Изменить статус", "Change status");
         resources["UiEditGame"] = T("Изменить карточку", "Edit game");
+        resources["UiHiddenGames"] = T("Скрытые игры", "Hidden games");
+        resources["UiNoHidden"] = T("Нет скрытых игр", "No hidden games");
         resources["UiRestoreToLibrary"] = T("Вернуть в библиотеку", "Restore to library");
         resources["UiBack"] = T("‹  Назад", "‹  Back");
         resources["UiLibrary"] = T("←  Библиотека", "←  Library");

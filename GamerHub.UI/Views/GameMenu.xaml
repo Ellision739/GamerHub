@@ -17,7 +17,7 @@
                         <Button Content="{DynamicResource UiChangeStatus}" Click="Statuses"/>
                         <Button Content="{Binding InstallAction}" Click="Install"/>
                         <Button Content="{DynamicResource UiEditGame}" Click="Edit"/>
-                        <Button Content="{DynamicResource UiRestoreToLibrary}" Visibility="{Binding Data.Hidden, Converter={StaticResource BooleanToVisibilityConverter}}" Click="HideGame"/>
+                        <Button Content="{Binding VisibilityAction}" Click="HideGame"/>
                     </StackPanel>
                     <StackPanel x:Name="StatusPanel" Visibility="Collapsed">
                         <Button Content="{DynamicResource UiBack}" Click="Back"/>

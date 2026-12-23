@@ -27,6 +27,7 @@ public sealed record GameCard(Game Data, string? Cache = null)
     public bool HasFiles { get; } = File.Exists(Data.ExecutablePath) &&
         (string.IsNullOrWhiteSpace(Data.LaunchPath) || File.Exists(Data.LaunchPath));
     public bool Installed => !Data.MarkedRemoved && HasFiles;
+    public string VisibilityAction => Data.Hidden ? T("Вернуть в библиотеку", "Restore to library") : T("Скрыть игру", "Hide game");
     public string Installation => Installed ? T("Установлена", "Installed") : T("Удалена", "Uninstalled");
     public string InstallIcon => Installed ? "\uE73E" : "\uE7BA";
     public string InstallColor => Installed ? "#64ECD2" : "#FFC07C";
