@@ -1,11 +1,21 @@
 using GamerHub.Domain.Entities;
 using GamerHub.UI.Helpers;
 using System.IO;
+using System.ComponentModel;
 
 namespace GamerHub.UI.ViewModels;
 
-public sealed record GameCard(Game Data, string? Cache = null)
+public sealed record GameCard(Game Data, string? Cache = null) : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void UpdateTime(long seconds)
+    {
+        Data.TotalPlayTimeSeconds = seconds;
+        PropertyChanged?.Invoke(this, new(nameof(Time)));
+        PropertyChanged?.Invoke(this, new(nameof(Summary)));
+    }
+
     public static string[] Statuses => [T("Не начата", "Not started"), T("Прохожу", "Playing"), T("Пройдена", "Completed"), T("Заброшена", "Dropped"), T("На паузе", "On hold")];
     public override string ToString() => Title;
     public Guid Id => Data.Id;
@@ -36,8 +46,18 @@ public sealed record GameCard(Game Data, string? Cache = null)
     public string Summary => $"{Time}   ·   {Data.TotalSessionsCount} {TextFormatters.GetDeclension(Data.TotalSessionsCount, T("сеанс", "session"), T("сеанса", "sessions"), T("сеансов", "sessions"))}";
 }
 
-public sealed record Play(GameCard Game, Session Entry)
+public sealed record Play(GameCard Game, Session Entry) : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void UpdateTime(DateTime end, long totalSeconds)
+    {
+        Entry.EndTime = end;
+        Entry.DurationSeconds = (int)(end - Entry.StartTime).TotalSeconds;
+        Game.UpdateTime(totalSeconds);
+        PropertyChanged?.Invoke(this, new(nameof(Time)));
+    }
+
     public string Date => Entry.StartTime.ToLocalTime().ToString("dd.MM.yyyy  ·  HH:mm");
     public string Time => TextFormatters.FormatTimeSpan(TimeSpan.FromSeconds(Entry.DurationSeconds));
     public string Rating => Entry.Rating is >= 1 and <= 5

@@ -22,6 +22,7 @@ public sealed class LibraryManagerService(
         if (settings.Folder is { Length: > 0 } folder)
             Scan(() => local.ScanDirectory(folder));
 
+        bool changed = false;
         foreach (var dto in found)
         {
             token.ThrowIfCancellationRequested();
@@ -40,6 +41,7 @@ public sealed class LibraryManagerService(
                         .Select(f => f.ExecutablePath).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1 &&
                     store.LinkInstallation(matches[0].Id, "", dto.ExecutablePath, dto.LaunchPath))
                 {
+                    changed = true;
                     matches[0].ExecutablePath = dto.ExecutablePath;
                     known.Add(dto.ExecutablePath, matches[0]);
                     continue;
@@ -55,11 +57,12 @@ public sealed class LibraryManagerService(
                 await repository.AddAsync(game);
                 known.Add(dto.ExecutablePath, game);
                 library.Add(game);
+                changed = true;
             }
         }
 
         // Tracking can begin even when the artwork provider is offline or slow.
-        onImported?.Invoke();
+        if (changed) onImported?.Invoke();
         await Task.WhenAll(FillGenresAsync(), FillCoversAsync());
 
         async Task FillGenresAsync()

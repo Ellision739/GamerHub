@@ -300,7 +300,9 @@
             </Style></StackPanel.Style>
             <Grid>
                 <Button Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="0" Content="{Binding}" ContentTemplate="{StaticResource Poster}" ToolTip="{Binding Title}"/>
-                <views:GameMenu HorizontalAlignment="Left" VerticalAlignment="Top" Margin="9"/>
+                <views:GameMenuButton HorizontalAlignment="Left" VerticalAlignment="Top" Margin="9"
+                        Style="{StaticResource {x:Type Button}}" Content="•••" Width="32" Height="28" Background="#E51A122D"
+                        Padding="7,5" ToolTip="{DynamicResource UiGameActions}" AutomationProperties.Name="{DynamicResource UiGameActions}"/>
                 <Button Command="{Binding DataContext.FavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                         CommandParameter="{Binding}" Content="{Binding}" ContentTemplate="{StaticResource GameHeart}"
                         Width="32" Height="28" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Top"

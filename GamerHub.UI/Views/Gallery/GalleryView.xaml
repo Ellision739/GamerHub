@@ -50,7 +50,7 @@
             </WrapPanel>
         </Grid>
         </Border>
-        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="244" Source="{Binding Albums}" Tag="{DynamicResource UiYourFoldersWillAppearWhenYou}"
+        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="272" Source="{Binding Albums}" Tag="{DynamicResource UiYourFoldersWillAppearWhenYou}"
                         Visibility="{Binding AtGalleryRoot, Converter={StaticResource BooleanToVisibilityConverter}}">
             <views:TileList.TileTemplate>
                 <DataTemplate>
@@ -95,7 +95,16 @@
             </views:TileList.TileTemplate>
         </views:TileList>
         <TextBlock Grid.Row="1" Text="{DynamicResource UiDropPictures}" Style="{StaticResource Muted}" Margin="0,0,0,14" Visibility="{Binding InsideAlbum, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="210" Source="{Binding Gallery}" TileTemplate="{StaticResource Photo}" Tag="{Binding GalleryEmpty}"
-                        Visibility="{Binding InsideAlbum, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="224" PrepareEmptySlots="True" Source="{Binding Gallery}" TileTemplate="{StaticResource Photo}" Tag="{Binding GalleryEmpty}">
+            <views:TileList.Style>
+                <Style TargetType="views:TileList">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding InsideAlbum}" Value="False">
+                            <Setter Property="Visibility" Value="Hidden"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </views:TileList.Style>
+        </views:TileList>
     </Grid>
 </UserControl>

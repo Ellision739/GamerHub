@@ -1,17 +1,30 @@
 using GamerHub.UI.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 
 namespace GamerHub.UI.Views;
 
-public partial class GameMenu : UserControl
+// Create a popup only for the card that was clicked. A recycled tile can change owners.
+public sealed class GameMenuButton : Button
+{
+    protected override void OnClick()
+    {
+        base.OnClick();
+        if (DataContext is not GameCard game) return;
+        var menu = new GameMenu { PlacementTarget = this, DataContext = game };
+        DataContextChanged += CloseMenu;
+        menu.Closed += (_, _) => DataContextChanged -= CloseMenu;
+        menu.IsOpen = true;
+
+        void CloseMenu(object sender, DependencyPropertyChangedEventArgs args) => menu.IsOpen = false;
+    }
+}
+
+public partial class GameMenu : Popup
 {
     public GameMenu() => InitializeComponent();
-    private void Toggle(object sender, RoutedEventArgs e)
-    {
-        Back(sender, e);
-        Actions.IsOpen = !Actions.IsOpen;
-    }
+
     private void Back(object sender, RoutedEventArgs e)
     {
         MenuPanel.Visibility = Visibility.Visible;
@@ -24,8 +37,8 @@ public partial class GameMenu : UserControl
     }
     private void Invoke(Action<MainViewModel,GameCard> action)
     {
-        Actions.IsOpen = false;
-        if (Window.GetWindow(this)?.DataContext is MainViewModel model && DataContext is GameCard card) action(model,card);
+        IsOpen = false;
+        if (Window.GetWindow(PlacementTarget)?.DataContext is MainViewModel model && DataContext is GameCard card) action(model,card);
     }
     private void ChangeStatus(object sender, RoutedEventArgs e) => Invoke((model,card) =>
         model.ChangeStatus(card, (string)((Button)sender).Content));

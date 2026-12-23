@@ -1,54 +1,120 @@
 using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace GamerHub.UI.Views;
 
-// Recycle whole rows so a wide collection can wrap without realizing offscreen cards.
+// A viewport-sized pool keeps templates alive when scrolling or opening another album.
 public partial class TileList : UserControl
 {
     public static readonly DependencyProperty SourceProperty = DependencyProperty.Register(
         nameof(Source), typeof(IEnumerable), typeof(TileList), new PropertyMetadata(null, OnSourceChanged));
     public static readonly DependencyProperty TileTemplateProperty = DependencyProperty.Register(
         nameof(TileTemplate), typeof(DataTemplate), typeof(TileList));
-    public static readonly DependencyProperty ColumnsProperty = DependencyProperty.Register(
-        nameof(Columns), typeof(int), typeof(TileList), new PropertyMetadata(1));
 
     public IEnumerable? Source { get => (IEnumerable?)GetValue(SourceProperty); set => SetValue(SourceProperty, value); }
     public DataTemplate TileTemplate { get => (DataTemplate)GetValue(TileTemplateProperty); set => SetValue(TileTemplateProperty, value); }
-    public int Columns { get => (int)GetValue(ColumnsProperty); private set => SetValue(ColumnsProperty, value); }
     public double TileWidth { get; set; } = 184;
-    public double RowHeight { get; set; } = 310;
+    public double RowHeight { get; set; } = 316;
+    public bool PrepareEmptySlots { get; set; }
+    public int Columns { get; private set; } = 1;
+
+    private object[] _items = [];
+    private DispatcherOperation? _pending;
+    private int _first;
+    private int _capacity;
+    private double _width;
+    private int _next;
 
     public TileList()
     {
         InitializeComponent();
-    }
-
-    protected override Size MeasureOverride(Size constraint)
-    {
-        if (double.IsFinite(constraint.Width))
+        Loaded += (_, _) => UpdateViewport(true);
+        Scroller.SizeChanged += (_, _) => UpdateViewport();
+        Scroller.ScrollChanged += (_, e) =>
         {
-            // Reserve scrollbar width even for a short result to prevent layout oscillation.
-            var columns = Math.Max(1, (int)((constraint.Width - SystemParameters.VerticalScrollBarWidth) / TileWidth));
-            if (Rows.ItemContainerStyle == null)
-            {
-                // Give virtualization a useful estimate even before nested templates are bound.
-                var row = new Style(typeof(ContentPresenter));
-                row.Setters.Add(new Setter(MinHeightProperty, RowHeight));
-                Rows.ItemContainerStyle = row;
-            }
-            if (Columns != columns)
-            {
-                Columns = columns;
-                Refresh();
-            }
-        }
-        return base.MeasureOverride(constraint);
+            if (e.OriginalSource == Scroller) UpdateViewport();
+        };
+        IsVisibleChanged += (_, _) => QueueTiles();
     }
 
-    private static void OnSourceChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args) =>
-        ((TileList)sender).Refresh();
+    private static void OnSourceChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        var list = (TileList)sender;
+        var items = list.Source?.Cast<object>().ToArray() ?? [];
+        if (items.Length != list._items.Length) list.Scroller.ScrollToTop();
+        list._items = items;
+        list.Empty.Visibility = list._items.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        list.UpdateViewport(true);
+    }
 
-    private void Refresh() => Rows.ItemsSource = Source?.Cast<object>().Chunk(Columns).ToArray();
+    private void UpdateViewport(bool changed = false)
+    {
+        if (!IsLoaded || Scroller.ActualWidth <= 0 || Scroller.ActualHeight <= 0) return;
+        var width = Math.Max(1, Scroller.ActualWidth - SystemParameters.VerticalScrollBarWidth);
+        var columns = Math.Max(1, (int)(width / TileWidth));
+        var height = Math.Ceiling((double)_items.Length / columns) * RowHeight;
+        Surface.Height = height;
+        var offset = Math.Clamp(Scroller.VerticalOffset, 0, Math.Max(0, height - Scroller.ActualHeight));
+        var first = (int)(offset / RowHeight) * columns;
+        var capacity = ((int)Math.Ceiling(Scroller.ActualHeight / RowHeight) + 1) * columns;
+        if (!changed && _first == first && _capacity == capacity && Columns == columns && _width == width) return;
+        _width = width;
+        _first = first;
+        _capacity = capacity;
+        Columns = columns;
+        if (Surface.Children.Count > capacity)
+            Surface.Children.RemoveRange(capacity, Surface.Children.Count - capacity);
+        if (changed)
+        {
+            // Don't leave a previous search or album clickable while the new batch is binding.
+            foreach (ContentPresenter tile in Surface.Children)
+                tile.IsHitTestVisible = false;
+        }
+        _next = 0;
+        QueueTiles();
+    }
+
+    private void QueueTiles()
+    {
+        if (!IsLoaded || _next >= _capacity) return;
+        var priority = IsVisible ? DispatcherPriority.Background : DispatcherPriority.ContextIdle;
+        if (_pending?.Status == DispatcherOperationStatus.Pending)
+            _pending.Priority = priority;
+        else
+            _pending = Dispatcher.InvokeAsync(Realize, priority);
+    }
+
+    private void Realize()
+    {
+        if (!IsLoaded) return;
+        // Move only rows crossing the viewport edge. Yield between batches to service input.
+        int budget = 6;
+        while (_next < _capacity && budget > 0)
+        {
+            int index = _first + _next++;
+            int slot = index % _capacity;
+            if (slot >= Surface.Children.Count)
+            {
+                if (index >= _items.Length && !PrepareEmptySlots) continue;
+                while (Surface.Children.Count <= slot)
+                    Surface.Children.Add(new ContentPresenter { ContentTemplate = TileTemplate });
+                budget -= 2;
+            }
+            var tile = (ContentPresenter)Surface.Children[slot];
+            var item = index < _items.Length ? _items[index] : null;
+            if (!ReferenceEquals(tile.Content, item))
+            {
+                tile.Content = item;
+                budget--;
+            }
+            tile.Visibility = item != null ? Visibility.Visible : PrepareEmptySlots ? Visibility.Hidden : Visibility.Collapsed;
+            tile.IsHitTestVisible = item != null;
+            tile.Width = _width / Columns;
+            Canvas.SetLeft(tile, index % Columns * tile.Width);
+            Canvas.SetTop(tile, index / Columns * RowHeight);
+        }
+        QueueTiles();
+    }
 }

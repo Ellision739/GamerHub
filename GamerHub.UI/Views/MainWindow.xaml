@@ -229,23 +229,23 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Column="1" Margin="32,25,20,12">
-            <Grid.Style>
-                <Style TargetType="Grid">
-                    <Setter Property="MaxWidth" Value="1440"/>
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Library}"><Setter Property="MaxWidth" Value="2400"/></DataTrigger>
-                        <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Gallery}"><Setter Property="MaxWidth" Value="2400"/></DataTrigger>
-                        <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Statistics}"><Setter Property="MaxWidth" Value="1680"/></DataTrigger>
-                        <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Settings}"><Setter Property="MaxWidth" Value="900"/></DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Grid.Style>
+        <Grid Grid.Column="1" Margin="32,25,20,12" MaxWidth="2400">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition/>
             </Grid.RowDefinitions>
-            <DockPanel Margin="0,0,14,20">
+            <DockPanel x:Name="PageTitle" Margin="0,0,14,20">
+                <DockPanel.Style>
+                    <Style TargetType="DockPanel">
+                        <Setter Property="MaxWidth" Value="1440"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Library}"><Setter Property="MaxWidth" Value="2400"/></DataTrigger>
+                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Gallery}"><Setter Property="MaxWidth" Value="2400"/></DataTrigger>
+                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Statistics}"><Setter Property="MaxWidth" Value="1680"/></DataTrigger>
+                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Settings}"><Setter Property="MaxWidth" Value="900"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DockPanel.Style>
                 <Button Name="Recap" DockPanel.Dock="Right" Padding="16,10" Click="ReviewYear" Visibility="Collapsed">
                     <Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                         <GradientStop Color="#7840D7"/><GradientStop Color="#A32E83" Offset="1"/>
@@ -257,11 +257,24 @@
                 </Button>
                 <TextBlock Text="{Binding Title}" FontSize="29" FontWeight="Bold" VerticalAlignment="Center"/>
             </DockPanel>
-            <!-- Keep the realized library rows and scroll position across tab changes. -->
+            <!-- Reuse the main pages. Their tile pools are sized to the viewport, not to the library. -->
+            <ScrollViewer Grid.Row="1" MaxWidth="1440" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,16">
+                <ScrollViewer.Style>
+                    <Style TargetType="ScrollViewer">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Home}">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ScrollViewer.Style>
+                <Home:HomeView/>
+            </ScrollViewer>
             <Library:LibraryView Grid.Row="1" Margin="0,0,12,16">
                 <Library:LibraryView.Style>
                     <Style TargetType="Library:LibraryView">
-                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Setter Property="Visibility" Value="Hidden"/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Library}">
                                 <Setter Property="Visibility" Value="Visible"/>
@@ -270,16 +283,31 @@
                     </Style>
                 </Library:LibraryView.Style>
             </Library:LibraryView>
-            <ScrollViewer Grid.Row="1" x:Name="PageScroll" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,16">
+            <Gallery:GalleryView Grid.Row="1" Margin="0,0,12,16">
+                <Gallery:GalleryView.Style>
+                    <Style TargetType="Gallery:GalleryView">
+                        <Setter Property="Visibility" Value="Hidden"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Gallery}">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Gallery:GalleryView.Style>
+            </Gallery:GalleryView>
+            <ScrollViewer Grid.Row="1" x:Name="PageScroll" MaxWidth="{Binding MaxWidth, ElementName=PageTitle}" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,16">
                 <ScrollViewer.Style>
                     <Style TargetType="ScrollViewer">
                         <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
                         <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Home}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Library}">
                                 <Setter Property="Visibility" Value="Collapsed"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Gallery}">
-                                <Setter Property="VerticalScrollBarVisibility" Value="Disabled"/>
+                                <Setter Property="Visibility" Value="Collapsed"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
@@ -288,16 +316,6 @@
                     <ContentControl.Style>
                         <Style TargetType="ContentControl">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Home}">
-                                    <Setter Property="ContentTemplate">
-                                        <Setter.Value><DataTemplate><Home:HomeView/></DataTemplate></Setter.Value>
-                                    </Setter>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Gallery}">
-                                    <Setter Property="ContentTemplate">
-                                        <Setter.Value><DataTemplate><Gallery:GalleryView/></DataTemplate></Setter.Value>
-                                    </Setter>
-                                </DataTrigger>
                                 <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Statistics}">
                                     <Setter Property="ContentTemplate">
                                         <Setter.Value><DataTemplate><Statistics:StatisticsView/></DataTemplate></Setter.Value>
