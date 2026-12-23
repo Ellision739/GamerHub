@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel model, JournalStore store)
     {
         InitializeComponent();
+        _ = new Views.MiddleScroll(this);
         var icon = new IconBitmapDecoder(new Uri("pack://application:,,,/GameJournal;component/Resources/Icons/app_icon.ico"),
             BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
         Brand.Source = icon.Frames.MaxBy(frame => frame.PixelWidth);
@@ -43,7 +44,7 @@ public partial class MainWindow : Window
         };
         _timer.Tick += (_, _) =>
         {
-            if (_reviewDate != DateTime.Today) UpdateReviewButton();
+            if (_reviewDate != DateTime.Today) { UpdateReviewButton(); model.RefreshDay(); }
             if (model.Started is not { } start) return;
             if (model.Settings.Capture && !_recording && GetForegroundWindow() != _foreground)
                 UpdateCapture();

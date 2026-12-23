@@ -96,6 +96,9 @@ namespace GamerHub.Infrastructure.Migrations
                     b.Property<string>("Review")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ReviewScores")
+                        .HasColumnType("TEXT");
+
                     b.Property<byte?>("Score")
                         .HasColumnType("INTEGER");
 
@@ -184,6 +187,17 @@ namespace GamerHub.Infrastructure.Migrations
                     b.HasIndex("GameId");
 
                     b.ToTable("Sessions");
+                });
+
+            modelBuilder.Entity("GamerHub.Infrastructure.Persistence.ExcludedExecutable", b =>
+                {
+                    b.Property<string>("Path")
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.HasKey("Path");
+
+                    b.ToTable("ExcludedExecutables");
                 });
 
             modelBuilder.Entity("GamerHub.Domain.Entities.Screenshot", b =>

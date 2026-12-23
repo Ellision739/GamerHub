@@ -8,9 +8,10 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Border Style="{StaticResource ToolbarPanel}" Padding="12">
-        <Grid>
+        <Grid SizeChanged="ArrangeToolbar">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <DockPanel>
+            <DockPanel x:Name="AlbumHeader">
             <Button Content="{DynamicResource UiAllFolders}" Margin="0,0,12,0" Command="{Binding ShowAlbumCommand}">
                 <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers>
                     <DataTrigger Binding="{Binding Album}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
@@ -20,7 +21,9 @@
                     Visibility="{Binding InsideAlbum, Converter={StaticResource BooleanToVisibilityConverter}}" ToolTip="{DynamicResource UiRename}"/>
             <TextBlock Text="{Binding AlbumTitle}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentAlbum.Title}"/>
             </DockPanel>
-            <WrapPanel Grid.Column="1" HorizontalAlignment="Right">
+            <WrapPanel x:Name="Tools" Grid.Column="1" HorizontalAlignment="Right">
+            <ComboBox Width="94" VerticalAlignment="Center" ItemsSource="{Binding Sizes}" SelectedValuePath="Percent"
+                      SelectedValue="{Binding GalleryScale, Mode=TwoWay}" ToolTip="{DynamicResource UiScale}" AutomationProperties.Name="{DynamicResource UiScale}" Margin="0,0,3,0"/>
             <ToggleButton IsChecked="{Binding FavoritesFirst}" Margin="8,0,16,0" Cursor="Hand"
                           ToolTip="{DynamicResource UiShowFavoriteFoldersAndScreenshotsFirst}" AutomationProperties.Name="{DynamicResource UiFavoritesFirst}">
                 <ToggleButton.Template>
@@ -50,7 +53,7 @@
             </WrapPanel>
         </Grid>
         </Border>
-        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="272" Source="{Binding Albums}" Tag="{DynamicResource UiYourFoldersWillAppearWhenYou}"
+        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="272" Scale="{Binding AlbumScale}" Source="{Binding Albums}" Tag="{DynamicResource UiYourFoldersWillAppearWhenYou}"
                         Visibility="{Binding AtGalleryRoot, Converter={StaticResource BooleanToVisibilityConverter}}">
             <views:TileList.TileTemplate>
                 <DataTemplate>
@@ -95,7 +98,7 @@
             </views:TileList.TileTemplate>
         </views:TileList>
         <TextBlock Grid.Row="1" Text="{DynamicResource UiDropPictures}" Style="{StaticResource Muted}" Margin="0,0,0,14" Visibility="{Binding InsideAlbum, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="224" PrepareEmptySlots="True" Source="{Binding Gallery}" TileTemplate="{StaticResource Photo}" Tag="{Binding GalleryEmpty}">
+        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="224" Scale="{Binding PhotoScale}" PrepareEmptySlots="True" Source="{Binding Gallery}" TileTemplate="{StaticResource Photo}" Tag="{Binding GalleryEmpty}">
             <views:TileList.Style>
                 <Style TargetType="views:TileList">
                     <Style.Triggers>

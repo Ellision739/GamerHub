@@ -66,8 +66,16 @@ public partial class MainViewModel
     [RelayCommand]
     private void Favorite(GameCard card) => Try(() =>
     {
-        _store.SetFavorite(card.Id, !card.IsFavorite);
-        Reload();
+        var favorite = !card.IsFavorite;
+        var genre = _store.SetFavorite(card.Id, favorite);
+        card.SetFavorite(favorite);
+        if (card.Data.Genre != genre)
+        {
+            card.SetGenre(genre);
+            OnPropertyChanged(nameof(AvailableGenres));
+            OnPropertyChanged(nameof(Library));
+        }
+        else if (Filter == T("♥ Избранное", "♥ Favorites")) OnPropertyChanged(nameof(Library));
     });
 
     [RelayCommand]
@@ -78,6 +86,21 @@ public partial class MainViewModel
             url = $"https://store.steampowered.com/app/{id}/";
         Try(() => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }));
     }
+
+    [RelayCommand]
+    private void DeleteGame(GameCard card) => Try(() =>
+    {
+        if (Importing || Running == card.Id)
+            throw new InvalidOperationException(T("Дождитесь окончания импорта или выйдите из игры.", "Finish importing or exit the game first."));
+        if (!Dialogs.ConfirmRemoval(T(
+            $"Удалить «{card.Title}» из библиотеки? История, оценки и заметки будут удалены безвозвратно. Игра исчезнет из тир-листов. Файлы игры и снимки останутся.",
+            $"Remove “{card.Title}” from the library? Its history, ratings and notes will be permanently deleted. It will disappear from tier lists. Game files and screenshots will be kept."))) return;
+        if (Running == card.Id || !FlushNote()) return;
+        _store.DeleteGame(card.Id);
+        _tracker.Refresh();
+        if (SelectedSection == AppSection.Details) Navigate(AppSection.Library);
+        Reload();
+    });
 
     [RelayCommand]
     private void Hide(GameCard card) => Try(() =>
@@ -117,7 +140,8 @@ public partial class MainViewModel
     });
 
     [RelayCommand]
-    private void ViewPhoto(Photo photo) => Try(() => Dialogs.Preview(photo));
+    private void ViewPhoto(Photo photo) => Try(() => new PhotoViewer((SelectedSection == AppSection.Details ? DetailPhotos : Gallery).ToArray(), photo)
+        { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog());
 
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private bool _importing;
     private CancellationTokenSource? _importStop;

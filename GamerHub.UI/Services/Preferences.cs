@@ -15,6 +15,9 @@ public sealed class Preferences
     public bool Rate { get; set; } = true;
     public CaptureShortcut Shortcut { get; set; } = CaptureShortcut.Default;
     public bool Capture { get; set; }
+    public int CoverScale { get; set; } = 100;
+    public int AlbumScale { get; set; } = 100;
+    public int PhotoScale { get; set; } = 100;
     public bool FavoritesFirst { get; set; }
     public int ShortcutVersion { get; set; }
     public bool Covers { get; set; } = true;

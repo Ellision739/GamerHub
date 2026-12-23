@@ -45,5 +45,6 @@ public partial class GameMenu : Popup
     private void Cover(object sender, RoutedEventArgs e) => Invoke((m,c) => m.ChooseCoverCommand.Execute(c));
     private void Install(object sender, RoutedEventArgs e) => Invoke((m,c) => m.ToggleInstallationCommand.Execute(c));
     private void Edit(object sender, RoutedEventArgs e) => Invoke((m,c) => m.EditCommand.Execute(c));
+    private void DeleteGame(object sender, RoutedEventArgs e) => Invoke((m,c) => m.DeleteGameCommand.Execute(c));
     private void HideGame(object sender, RoutedEventArgs e) => Invoke((m,c) => m.HideCommand.Execute(c));
 }

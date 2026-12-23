@@ -42,7 +42,7 @@ public static class PreviewImage
                 return;
             }
 
-            var width = target switch { Image { Width: <= 32 } => 48, Border { Width: 276 } => 320, _ => 224 };
+            var width = target switch { Tiers.TierPiece => 112, Image { Width: <= 32 } => 48, Border { Width: 276 } => 320, _ => 224 };
             var image = await LoadAsync(path, width, request.Token);
             if (!request.IsCancellationRequested) Apply(target, image);
         }
@@ -102,6 +102,7 @@ public static class PreviewImage
 
     private static void Apply(DependencyObject target, ImageSource? source)
     {
+        if (target is Tiers.TierPiece piece) piece.SetThumbnail(source);
         if (target is Image image) image.Source = source;
         if (target is Border border)
             border.Background = source == null ? null : new ImageBrush(source) { Stretch = Stretch.UniformToFill };

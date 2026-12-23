@@ -47,6 +47,89 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
+    public async Task DeletingGamePreservesAlbumAndExcludesFileUntilManualAdd()
+    {
+        var dir = _root.CreateSubdirectory("TestGame");
+        File.WriteAllText(Path.Combine(dir.FullName, "unins000.exe"), "");
+        var path = Path.Combine(dir.CreateSubdirectory("Binaries/Win64").FullName, "game.exe");
+        File.WriteAllText(path, "");
+        var scanner = _services.GetRequiredService<LibraryManagerService>();
+        var store = _services.GetRequiredService<JournalStore>();
+        await scanner.ScanAndSyncLibraryAsync(default);
+        var game = Assert.Single(store.Read());
+        store.AddPhoto(game.Id, "first.png");
+        await _repository.SaveSessionAsync(Guid.NewGuid(), game.Id, DateTime.UtcNow.AddMinutes(-3), DateTime.UtcNow);
+        store.DeleteGame(game.Id);
+        await scanner.ScanAndSyncLibraryAsync(default);
+        Assert.Empty(store.Read());
+        Assert.True(File.Exists(path));
+        var album = Assert.Single(store.ReadFolders());
+        Assert.Equal(game.Title, album.Name);
+        Assert.Equal("first.png", Assert.Single(album.Screenshots).FilePath);
+        using var db = _factory.CreateDbContext();
+        Assert.Empty(db.Sessions);
+        store.SaveGame(new Game { Title = "Readded", ExecutablePath = path });
+        Assert.Empty(store.ExcludedPaths());
+        Assert.Single(store.Read());
+    }
+
+    [Fact]
+    public void RatingsSurviveEditingAndCanBeClearedIndependently()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Story", Score = 7 };
+        store.SaveGame(game);
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.OpenCommand.Execute(vm.Games.Single());
+        vm.ReviewRows.First().Options[9].Command.Execute(null);
+        vm.ReviewRows.Last().Options[0].Command.Execute(null);
+        game.Title = "Another title";
+        store.SaveGame(game);
+        vm.Reload();
+        Assert.Equal(10, vm.ReviewRows.First().Score);
+        Assert.Equal(1, vm.ReviewRows.Last().Score);
+        vm.ReviewRows.First().Options[9].Command.Execute(null);
+        vm.Reload();
+        Assert.Null(vm.ReviewRows.First().Score);
+        Assert.Equal(1, vm.ReviewRows.Last().Score);
+        Assert.Equal((byte)7, vm.Games.Single().Data.Score);
+    }
+
+    [Fact]
+    public void TodaySplitsSessionsAtLocalMidnightAndGroupsEachGame()
+    {
+        var today = new DateTime(2026, 12, 24, 0, 0, 0, DateTimeKind.Local);
+        var first = new GameCard(new Game { Title = "First" });
+        var other = new GameCard(new Game { Title = "Second" });
+        Play Run(GameCard game, int start, int end) => new(game, new Session
+        {
+            StartTime = today.AddMinutes(start).ToUniversalTime(), EndTime = today.AddMinutes(end).ToUniversalTime()
+        });
+        var bars = MainViewModel.DailyBreakdown([Run(first, -10, 5), Run(other, 24, 26),
+            Run(first, 30, 40), Run(other, -10, -5)], today);
+        Assert.Equal(2, bars.Length);
+        Assert.Equal(900, bars[0].Seconds);
+        Assert.Equal(120, bars[1].Seconds);
+        Assert.Equal(1020, bars[0].Max);
+    }
+
+    [Fact]
+    public void ZoomPersistsSeparatelyForLibraryFoldersAndPhotos()
+    {
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.CoverScale = 115;
+        vm.GalleryScale = 75;
+        vm.Album = Guid.NewGuid();
+        vm.GalleryScale = 130;
+        vm.Album = null;
+        Assert.Equal(75, vm.GalleryScale);
+        var prefs = Preferences.Load(new ConfigurationBuilder().Build(), vm.DataFolder);
+        Assert.Equal(115, prefs.CoverScale);
+        Assert.Equal(75, prefs.AlbumScale);
+        Assert.Equal(130, prefs.PhotoScale);
+    }
+
+    [Fact]
     public async Task RescanKeepsDistinctGamesWithIdenticalExecutableNames()
     {
         foreach (var title in new[] { "First", "Second" })
@@ -823,7 +906,10 @@ public sealed class JournalTests : IDisposable
         var vm = _services.GetRequiredService<MainViewModel>();
         var stale = vm.Games.Single(game => game.Title == "Story");
         Assert.True(store.FillGenre(story.Id, story.Title, "RPG"));
+        var photos = vm.Photos;
         vm.FavoriteCommand.Execute(stale);
+        Assert.Same(stale, vm.Games.Single(game => game.Title == "Story"));
+        Assert.Same(photos, vm.Photos);
         Assert.Contains("RPG", vm.AvailableGenres);
         Assert.DoesNotContain("Жанр · RPG", vm.Filters);
         vm.Filter = "♥ Избранное";

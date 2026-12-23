@@ -11,11 +11,18 @@ namespace GamerHub.UI.Views.Details;
 public partial class DetailsView : UserControl
 {
     private bool _ready;
+    private readonly System.Windows.Threading.DispatcherTimer _autosave = new() { Interval = TimeSpan.FromMilliseconds(350) };
     private const string Prefix = "gj-rtf:1:";
 
     public DetailsView()
     {
         InitializeComponent();
+        _autosave.Tick += (_, _) =>
+        {
+            _autosave.Stop();
+            if (DataContext is MainViewModel model) model.FlushNote();
+        };
+        Unloaded += (_, _) => _autosave.Stop();
         Loaded += (_, _) =>
         {
             if (_ready || DataContext is not MainViewModel model) return;
@@ -68,7 +75,10 @@ public partial class DetailsView : UserControl
 
     private void Changed(object sender, TextChangedEventArgs e)
     {
-        if (_ready && DataContext is MainViewModel model) model.NoteChanged(() => SerializeNote(Editor.Document));
+        if (!_ready || DataContext is not MainViewModel model) return;
+        model.NoteChanged(() => SerializeNote(Editor.Document));
+        _autosave.Stop();
+        _autosave.Start();
     }
 
     private void Format(object sender, RoutedEventArgs e)

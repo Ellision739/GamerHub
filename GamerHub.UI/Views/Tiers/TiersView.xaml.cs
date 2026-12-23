@@ -2,21 +2,10 @@ using GamerHub.UI.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Data;
-using System.Globalization;
 using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace GamerHub.UI.Views.Tiers;
-
-public sealed class SelectedPiece : IMultiValueConverter
-{
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
-        values[0] is Guid id && values[1] is Guid selected && id == selected ? Visibility.Visible : Visibility.Collapsed;
-
-    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
-        throw new NotSupportedException();
-}
 
 public partial class TiersView : UserControl
 {
@@ -31,6 +20,13 @@ public partial class TiersView : UserControl
     public TiersView()
     {
         InitializeComponent();
+        PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (e.OriginalSource is TierPiece piece) BeginDrag(piece, e);
+        };
+        PreviewMouseMove += (_, e) => { if (_source != null) DragCard(_source, e); };
+        PreviewMouseLeftButtonUp += (_, e) => { if (_source != null) EndDrag(_source, e); };
+        LostMouseCapture += (_, e) => { if (e.OriginalSource == _source) ResetDrag(); };
         _scroll.Tick += (_, _) => AutoScroll();
         Unloaded += (_, _) => ResetDrag();
         PreviewKeyDown += (_, e) =>
@@ -64,7 +60,7 @@ public partial class TiersView : UserControl
                 Math.Abs(offset.Y) < SystemParameters.MinimumVerticalDragDistance) return;
             Ghost.Height = _source.ActualHeight + 4;
             Marker.Height = Math.Max(12, _source.ActualHeight - 6);
-            Ghost.Background = new VisualBrush((Visual)_source.Content);
+            Ghost.Background = new VisualBrush(_source);
             Overlay.Visibility = Visibility.Visible;
             _source.Opacity = .32;
             _viewer = ParentOf<ScrollViewer>(this);
@@ -113,19 +109,10 @@ public partial class TiersView : UserControl
         Canvas.SetTop(Highlight, corner.Y);
         Highlight.Width = row.ActualWidth;
         Highlight.Height = row.ActualHeight;
-        if (!items.HasItems) return;
-
-        var marker = new Point();
-        for (var i = 0; i < items.Items.Count; i++)
-        {
-            if (items.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement item) continue;
-            var start = item.TranslatePoint(new Point(), this);
-            if (i > 0 && point.Y < start.Y && start.Y > marker.Y) break;
-            var before = point.Y < start.Y || (point.Y <= start.Y + item.ActualHeight && point.X < start.X + item.ActualWidth / 2);
-            marker = new Point(start.X + (before ? 0 : item.ActualWidth), start.Y);
-            _slot = before ? i : i + 1;
-            if (before) break;
-        }
+        if (items.Count == 0) return;
+        var insertion = items.Insertion(TranslatePoint(point, items));
+        _slot = insertion.Slot;
+        var marker = items.TranslatePoint(insertion.Marker, this);
         Marker.Visibility = Visibility.Visible;
         Canvas.SetLeft(Marker, marker.X - 2);
         Canvas.SetTop(Marker, marker.Y + 6);
@@ -138,9 +125,9 @@ public partial class TiersView : UserControl
         return null;
     }
 
-    private static ItemsControl? FindItems(DependencyObject node)
+    private static TierStrip? FindItems(DependencyObject node)
     {
-        if (node is ItemsControl items) return items;
+        if (node is TierStrip items) return items;
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
             if (FindItems(VisualTreeHelper.GetChild(node, i)) is { } child) return child;
         return null;
@@ -157,11 +144,6 @@ public partial class TiersView : UserControl
         if (DataContext is not MainViewModel model) return;
         if (!dragged) model.PickCommand.Execute(game);
         else if (key != null) model.MoveCard(game, key, _slot);
-    }
-
-    private void CancelDrag(object sender, MouseEventArgs e)
-    {
-        if (_source == sender) ResetDrag();
     }
 
     private void ResetDrag()

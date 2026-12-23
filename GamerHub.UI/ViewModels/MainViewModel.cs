@@ -139,8 +139,37 @@ public partial class MainViewModel : ObservableObject
     public string WeekLabel => $"{Week:dd.MM.yyyy}  —  {Week.AddDays(6):dd.MM.yyyy}";
     public string WeekTime => Time(Days.Sum(d => d.Seconds));
     public Bar[] Days => WeekBars(Week);
-    public Bar[] LastWeek => WeekBars(DateTime.Today.AddDays(-6));
-    public string LastWeekTime => Time(LastWeek.Sum(d => d.Seconds));
+    private DateTime? _homeDay;
+    private DateTime HomeDay => _homeDay ?? DateTime.Today;
+    public string DayTitle => HomeDay == DateTime.Today ? T("Сегодня", "Today") : HomeDay.ToString("d MMM yyyy", Locale.Culture);
+    public bool CanAdvanceDay => HomeDay < DateTime.Today;
+    public Bar[] DayGames => DailyBreakdown(VisibleHistory, HomeDay);
+    public string DayTime => Time(DayGames.Sum(item => item.Seconds));
+
+    [RelayCommand]
+    private void ChangeDay(string direction)
+    {
+        var next = HomeDay.AddDays(direction == "-" ? -1 : 1);
+        _homeDay = next < DateTime.Today ? next : null;
+        RefreshDay();
+    }
+
+    public static Bar[] DailyBreakdown(IEnumerable<Play> entries, DateTime day)
+    {
+        var games = entries.GroupBy(p => p.Game.Id)
+            .Select(g => (g.First().Game.Title, Seconds: Activity.Seconds(g, day)))
+            .Where(item => item.Seconds > 0).OrderByDescending(item => item.Seconds).ToArray();
+        var total = games.Sum(g => g.Seconds);
+        return games.Select(g => new Bar(g.Title, g.Seconds, total)).ToArray();
+    }
+
+    public void RefreshDay()
+    {
+        OnPropertyChanged(nameof(DayGames));
+        OnPropertyChanged(nameof(DayTime));
+        OnPropertyChanged(nameof(DayTitle));
+        OnPropertyChanged(nameof(CanAdvanceDay));
+    }
     private Bar[] WeekBars(DateTime first)
     {
         var entries = VisibleHistory.ToArray();
@@ -186,8 +215,7 @@ public partial class MainViewModel : ObservableObject
             var play = History.FirstOrDefault(p => p.Entry.Id == id);
             play?.UpdateTime(end, game.TotalPlayTimeSeconds);
             OnPropertyChanged(nameof(HeroInfo));
-            OnPropertyChanged(nameof(LastWeek));
-            OnPropertyChanged(nameof(LastWeekTime));
+            RefreshDay();
             if (SelectedSection == AppSection.Statistics)
             {
                 foreach (var name in new[] { nameof(Total), nameof(Average), nameof(WeekTime), nameof(Days),
@@ -248,6 +276,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CurrentAlbum));
         OnPropertyChanged(nameof(AlbumTitle));
         OnPropertyChanged(nameof(InsideAlbum));
+        OnPropertyChanged(nameof(GalleryScale));
         OnPropertyChanged(nameof(AtGalleryRoot));
     }
     partial void OnFavoritesFirstChanged(bool value)
@@ -263,7 +292,12 @@ public partial class MainViewModel : ObservableObject
         if (value != AppSection.Details && FlushNote()) _editing = null;
         if (value != AppSection.Gallery) Album = null;
         if (value != AppSection.Tiers) ActiveList = null;
-        if (value == AppSection.Home) HomeStatus = GameCard.Statuses[1];
+        if (value == AppSection.Home)
+        {
+            HomeStatus = GameCard.Statuses[1];
+            _homeDay = null;
+            RefreshDay();
+        }
         OnPropertyChanged(nameof(Title));
     }
 
@@ -293,6 +327,7 @@ public partial class MainViewModel : ObservableObject
         _note = game.Data.Review ?? "";
         NoteDirty = false;
         OnPropertyChanged(nameof(Note));
+        OnPropertyChanged(nameof(ReviewRows));
         SelectedSection = AppSection.Details;
         OnPropertyChanged(nameof(Selected));
         OnPropertyChanged(nameof(SelectedAlbum));

@@ -17,6 +17,17 @@ public partial class TileList : UserControl
     public DataTemplate TileTemplate { get => (DataTemplate)GetValue(TileTemplateProperty); set => SetValue(TileTemplateProperty, value); }
     public double TileWidth { get; set; } = 184;
     public double RowHeight { get; set; } = 316;
+    public static readonly DependencyProperty ScaleProperty = DependencyProperty.Register(
+        nameof(Scale), typeof(int), typeof(TileList), new PropertyMetadata(100, (sender, _) =>
+        {
+            var list = (TileList)sender;
+            var anchor = list._first;
+            list.Surface.LayoutTransform = new System.Windows.Media.ScaleTransform(list.Zoom, list.Zoom);
+            list.UpdateViewport(true);
+            if (list.IsLoaded) list.Scroller.ScrollToVerticalOffset(anchor / list.Columns * list.RowHeight * list.Zoom);
+        }));
+    public int Scale { get => (int)GetValue(ScaleProperty); set => SetValue(ScaleProperty, value); }
+    private double Zoom => Math.Clamp(Scale, 75, 150) / 100d;
     public bool PrepareEmptySlots { get; set; }
     public int Columns { get; private set; } = 1;
 
@@ -52,13 +63,14 @@ public partial class TileList : UserControl
     private void UpdateViewport(bool changed = false)
     {
         if (!IsLoaded || Scroller.ActualWidth <= 0 || Scroller.ActualHeight <= 0) return;
-        var width = Math.Max(1, Scroller.ActualWidth - SystemParameters.VerticalScrollBarWidth);
+        var width = Math.Max(1, Scroller.ActualWidth - SystemParameters.VerticalScrollBarWidth) / Zoom;
+        var viewport = Scroller.ActualHeight / Zoom;
         var columns = Math.Max(1, (int)(width / TileWidth));
         var height = Math.Ceiling((double)_items.Length / columns) * RowHeight;
         Surface.Height = height;
-        var offset = Math.Clamp(Scroller.VerticalOffset, 0, Math.Max(0, height - Scroller.ActualHeight));
+        var offset = Math.Clamp(Scroller.VerticalOffset / Zoom, 0, Math.Max(0, height - viewport));
         var first = (int)(offset / RowHeight) * columns;
-        var capacity = ((int)Math.Ceiling(Scroller.ActualHeight / RowHeight) + 1) * columns;
+        var capacity = ((int)Math.Ceiling(viewport / RowHeight) + 1) * columns;
         if (!changed && _first == first && _capacity == capacity && Columns == columns && _width == width) return;
         _width = width;
         _first = first;
