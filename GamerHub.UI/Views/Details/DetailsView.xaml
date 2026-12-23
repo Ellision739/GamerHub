@@ -6,6 +6,7 @@
         <WrapPanel Margin="0,0,0,16">
             <Button Content="{DynamicResource UiLibrary}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Library}"/>
             <Button Margin="10,0" Content="{Binding Selected.VisibilityAction}" Command="{Binding HideCommand}" CommandParameter="{Binding Selected}"/>
+            <Button Content="{DynamicResource UiDeleteGame}" Foreground="#FF95AD" Command="{Binding DeleteGameCommand}" CommandParameter="{Binding Selected}"/>
         </WrapPanel>
         <Grid>
             <Border CornerRadius="18" Opacity=".56">
@@ -59,9 +60,39 @@
             </Border>
         </Grid>
         <DockPanel Margin="0,22,0,12">
-            <Button DockPanel.Dock="Right" Content="{DynamicResource UiSaveNote}" Style="{StaticResource Primary}" IsEnabled="{Binding NoteDirty}" Click="SaveNote"/>
             <TextBlock Text="{DynamicResource UiReviewAndNotes}" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
         </DockPanel>
+        <Border Style="{StaticResource Panel}" Margin="0,0,0,12" Padding="16,14,0,0">
+            <StackPanel>
+                <TextBlock Text="{DynamicResource UiBreakdown}" Foreground="#CBB7FD" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <ItemsControl ItemsSource="{Binding ReviewRows}" Style="{StaticResource Tiles}">
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                        <StackPanel Width="296" Margin="0,0,18,14">
+                            <DockPanel Margin="0,0,4,6">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Score, TargetNullValue=—}" Foreground="#68E7D1" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Options}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate><DataTemplate>
+                                    <Button Content="{Binding Number}" Padding="0" Margin="0,0,3,0" Height="29" FontSize="12" Command="{Binding Command}">
+                                        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Filled}" Value="True"><Setter Property="Background" Value="#573C8C"/></DataTrigger>
+                                                <DataTrigger Binding="{Binding Selected}" Value="True">
+                                                    <Setter Property="Background" Value="#68E7D1"/><Setter Property="Foreground" Value="#10172A"/>
+                                                    <Setter Property="ToolTip" Value="{DynamicResource UiResetRating}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style></Button.Style>
+                                    </Button>
+                                </DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
         <Border Background="#1B1828" CornerRadius="12" BorderBrush="#39324D" BorderThickness="1" Padding="12">
             <StackPanel>
                 <WrapPanel Margin="0,0,0,10">
@@ -92,7 +123,6 @@
             </StackPanel>
         </Border>
         <DockPanel Margin="0,24,0,12">
-            <Button Content="{DynamicResource UiScreenshotsAlt}" DockPanel.Dock="Right" Command="{Binding ImportCommand}" CommandParameter="{Binding SelectedAlbum}"/>
             <TextBlock Text="{DynamicResource UiGallery}" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
         </DockPanel>
         <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding DetailPhotos}" ItemTemplate="{StaticResource Photo}" Tag="{DynamicResource UiNoScreenshotsYet}"/>

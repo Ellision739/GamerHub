@@ -69,6 +69,8 @@ public sealed class GameTrackerService(
 
                 var paths = games.Select(g => GameDiscovery.Key(g.ExecutablePath)).ToArray();
                 var path = App.Demo ? null : await Task.Run(() => processes.FindRunningGame(paths), token);
+                // A manual removal may have happened while checking the running processes.
+                if (Volatile.Read(ref _libraryChanged) != 0) continue;
                 var running = games.FirstOrDefault(g => string.Equals(GameDiscovery.Key(g.ExecutablePath), path, StringComparison.OrdinalIgnoreCase));
                 await UpdateAsync(running, DateTime.UtcNow);
             }

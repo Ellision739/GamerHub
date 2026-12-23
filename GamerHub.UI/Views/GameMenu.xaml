@@ -16,6 +16,7 @@
                 <Button Content="{Binding InstallAction}" Click="Install"/>
                 <Button Content="{DynamicResource UiEditGame}" Click="Edit"/>
                 <Button Content="{Binding VisibilityAction}" Click="HideGame"/>
+                <Button Content="{DynamicResource UiDeleteGame}" Foreground="#FF95AD" Click="DeleteGame"/>
             </StackPanel>
             <StackPanel x:Name="StatusPanel" Visibility="Collapsed">
                 <Button Content="{DynamicResource UiBack}" Click="Back"/>

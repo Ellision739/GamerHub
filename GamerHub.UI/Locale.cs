@@ -15,6 +15,15 @@ public static class Locale
         English = language == "en";
         if (System.Windows.Application.Current?.Resources is not { } resources) return;
         resources["UiSaveNote"] = T("Сохранить", "Save");
+        resources["UiDeleteGame"] = T("Удалить из библиотеки", "Remove from library");
+        resources["UiDayBefore"] = T("Предыдущий день", "Previous day");
+        resources["UiDayAfter"] = T("Следующий день", "Next day");
+        resources["UiDailyEmpty"] = T("За этот день сеансов нет", "No sessions on this day");
+        resources["UiResetRating"] = T("Убрать оценку", "Clear rating");
+        resources["UiBreakdown"] = T("Оценки по категориям", "Category ratings");
+        resources["UiScale"] = T("Размер карточек", "Tile size");
+        resources["UiPrevPhoto"] = T("Предыдущий снимок (←)", "Previous screenshot (←)");
+        resources["UiNextPhoto"] = T("Следующий снимок (→)", "Next screenshot (→)");
         resources["UiBold"] = T("Жирный (Ctrl+B)", "Bold (Ctrl+B)");
         resources["UiItalic"] = T("Курсив (Ctrl+I)", "Italic (Ctrl+I)");
         resources["UiUnderline"] = T("Подчеркнуть (Ctrl+U)", "Underline (Ctrl+U)");
@@ -83,7 +92,6 @@ public static class Locale
         resources["UiFullLibrary"] = T("Вся библиотека  →", "Full library  →");
         resources["UiGamingJournal"] = T("Игровой дневник", "Gaming journal");
         resources["UiYourSessionsAndNotesWillAppear"] = T("Здесь появятся ваши сеансы и заметки.", "Your sessions and notes will appear here.");
-        resources["UiLast7Days"] = T("За последние 7 дней", "Last 7 days");
         resources["UiAllStatistics"] = T("Вся статистика  →", "All statistics  →");
         resources["UiAllFolders"] = T("←  Все папки", "←  All folders");
         resources["UiShowFavoriteFoldersAndScreenshotsFirst"] = T("Показывать любимые папки и снимки первыми", "Show favorite folders and screenshots first");

@@ -201,21 +201,23 @@
             <Border Grid.Column="1" Style="{StaticResource Panel}" Padding="18,16" VerticalAlignment="Top">
                 <StackPanel>
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding LastWeekTime}" FontSize="18" FontWeight="Bold" Foreground="#63E2CB"/>
-                        <TextBlock Text="{DynamicResource UiLast7Days}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding DayTime}" FontSize="18" FontWeight="Bold" Foreground="#63E2CB"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="‹" Command="{Binding ChangeDayCommand}" CommandParameter="-" Padding="8,2" ToolTip="{DynamicResource UiDayBefore}"/>
+                            <TextBlock Text="{Binding DayTitle}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="9,0"/>
+                            <Button Content="›" Command="{Binding ChangeDayCommand}" CommandParameter="+" IsEnabled="{Binding CanAdvanceDay}" Padding="8,2" ToolTip="{DynamicResource UiDayAfter}"/>
+                        </StackPanel>
                     </DockPanel>
-                    <ItemsControl ItemsSource="{Binding LastWeek}" Margin="0,16,0,12">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl ItemsSource="{Binding DayGames}" Style="{StaticResource List}" Tag="{DynamicResource UiDailyEmpty}" Margin="0,14,0,6" MinHeight="64">
                         <ItemsControl.ItemTemplate><DataTemplate>
-                            <StackPanel ToolTip="{Binding Time}">
-                                <Grid Height="72" MaxWidth="32" Margin="3,0">
-                                    <Border Background="#282439" CornerRadius="5"/>
-                                    <Border CornerRadius="4" Height="{Binding ColumnHeight}" VerticalAlignment="Bottom">
-                                        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint=".2,1"><GradientStop Color="#58E3D0"/><GradientStop Color="#9760E9" Offset="1"/></LinearGradientBrush></Border.Background>
-                                        <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Seconds}" Value="0"><Setter Property="Opacity" Value=".23"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                    </Border>
-                                </Grid>
-                                <TextBlock Text="{Binding Weekday}" Style="{StaticResource Muted}" Margin="0,6,0,0" HorizontalAlignment="Center"/>
+                            <StackPanel Margin="0,0,0,12">
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Foreground="#DED1FB" Margin="12,0,0,0"/>
+                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}"/>
+                                </DockPanel>
+                                <ProgressBar Height="6" Maximum="100" Value="{Binding Percent, Mode=OneWay}" Background="#322944" BorderThickness="0">
+                                    <ProgressBar.Foreground><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#9965F1"/><GradientStop Color="#58E3D0" Offset="1"/></LinearGradientBrush></ProgressBar.Foreground>
+                                </ProgressBar>
                             </StackPanel>
                         </DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>

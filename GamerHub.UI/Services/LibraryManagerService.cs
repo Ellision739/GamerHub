@@ -22,6 +22,7 @@ public sealed class LibraryManagerService(
         if (settings.Folder is { Length: > 0 } folder)
             Scan(() => local.ScanDirectory(folder));
 
+        var excluded = store.ExcludedPaths();
         bool changed = false;
         foreach (var dto in found)
         {
@@ -29,6 +30,7 @@ public sealed class LibraryManagerService(
             if (string.IsNullOrWhiteSpace(dto.ExecutablePath)) continue;
             if (GameDiscovery.IsUtility(dto.Title, dto.ExecutablePath)) continue;
             dto.ExecutablePath = GameDiscovery.Key(dto.ExecutablePath);
+            if (excluded.Contains(dto.ExecutablePath)) continue;
             if (!known.ContainsKey(dto.ExecutablePath))
             {
                 var matches = library.Where(g => !g.Hidden && g.ExecutablePath.Length == 0

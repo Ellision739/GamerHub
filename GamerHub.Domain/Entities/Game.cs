@@ -22,6 +22,7 @@ public class Game
     public string? Collection { get; set; }
     public byte? Score { get; set; }
     public string? Review { get; set; }
+    public string? ReviewScores { get; set; }
     public GameStatus Status { get; set; } = GameStatus.NotStarted;
     public long TotalPlayTimeSeconds { get; set; }
     public DateTime? LastPlayedAt { get; set; }

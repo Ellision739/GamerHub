@@ -32,6 +32,18 @@ public sealed record GameCard(Game Data, string? Cache = null) : INotifyProperty
     public string Played => Data.LastPlayedAt?.ToLocalTime().ToString("dd.MM.yyyy  HH:mm") ?? (Installed ? T("Ещё не запускалась", "Never played") : T("Нет записанных сеансов", "No recorded sessions"));
     public string Score => Data.Score is null ? T("Без оценки", "Unrated") : $"★  {Data.Score} / 10";
     public bool IsFavorite => Data.IsFavorite;
+    internal void SetGenre(string? genre)
+    {
+        Data.Genre = genre;
+        PropertyChanged?.Invoke(this, new(nameof(Genres)));
+    }
+
+    internal void SetFavorite(bool favorite)
+    {
+        Data.IsFavorite = favorite;
+        PropertyChanged?.Invoke(this, new(nameof(IsFavorite)));
+        PropertyChanged?.Invoke(this, new(nameof(FavoriteHint)));
+    }
     public string FavoriteHint => Data.IsFavorite ? T("Убрать из избранного", "Remove from favorites") : T("В избранное", "Add to favorites");
     public string Genres => string.Join(", ", Services.SteamGenres.Split(Data.Genre).Select(Services.SteamGenres.Display));
     public bool HasFiles { get; } = File.Exists(Data.ExecutablePath) &&

@@ -4,8 +4,14 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace GamerHub.Infrastructure.Persistence;
 
+public sealed class ExcludedExecutable
+{
+    public required string Path { get; set; }
+}
+
 public class AppDbContext : DbContext
 {
+    public DbSet<ExcludedExecutable> ExcludedExecutables => Set<ExcludedExecutable>();
     public DbSet<Game> Games => Set<Game>();
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<GalleryFolder> GalleryFolders => Set<GalleryFolder>();
@@ -14,6 +20,8 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<ExcludedExecutable>().HasKey(e => e.Path);
+        modelBuilder.Entity<ExcludedExecutable>().Property(e => e.Path).UseCollation("NOCASE");
         modelBuilder.Entity<Game>().Property(game => game.ExecutablePath).UseCollation("NOCASE");
         modelBuilder.Entity<Game>().HasIndex(game => game.ExecutablePath).IsUnique().HasFilter("\"ExecutablePath\" <> ''");
 

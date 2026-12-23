@@ -170,22 +170,4 @@ public static partial class Dialogs
     private static byte? Score(ComboBox score) => score.SelectedIndex > 0 ? (byte)score.SelectedIndex : null;
     public static void Rate(Play play, Action<byte?, string> save) =>
         new SessionRating(play, save) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
-
-    public static void Preview(Photo photo)
-    {
-        if (!File.Exists(photo.Image.FilePath)) throw new FileNotFoundException(T("Снимок не найден.", "Screenshot not found."));
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.UriSource = new Uri(photo.Image.FilePath);
-        bitmap.EndInit();
-        var window = new Window
-        {
-            Title = $"{photo.Name}  ·  {photo.Game.Title}", Owner = System.Windows.Application.Current.MainWindow,
-            Background = Brushes.Black, WindowState = WindowState.Maximized,
-            Content = new Image { Source = bitmap, Stretch = Stretch.Uniform }
-        };
-        window.KeyDown += (_, e) => { if (e.Key == Key.Escape) window.Close(); };
-        window.ShowDialog();
-    }
 }

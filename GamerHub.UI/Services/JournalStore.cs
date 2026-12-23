@@ -18,6 +18,43 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
         db.Games.Where(g => g.Id == id).ExecuteUpdate(s => s.SetProperty(g => g.Review, review));
     }
 
+    public void UpdateScores(Guid id, string scores)
+    {
+        using var db = factory.CreateDbContext();
+        db.Games.Where(g => g.Id == id).ExecuteUpdate(s => s.SetProperty(g => g.ReviewScores, scores));
+    }
+
+    public HashSet<string> ExcludedPaths()
+    {
+        using var db = factory.CreateDbContext();
+        return db.ExcludedExecutables.Select(e => e.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    public void DeleteGame(Guid id)
+    {
+        using var db = factory.CreateDbContext();
+        using var transaction = db.Database.BeginTransaction();
+        var game = db.Games.AsNoTracking().Single(g => g.Id == id);
+        if (game.ExecutablePath.Length > 0)
+        {
+            var path = GameDiscovery.Key(game.ExecutablePath);
+            if (!db.ExcludedExecutables.Any(e => e.Path == path))
+                db.ExcludedExecutables.Add(new ExcludedExecutable { Path = path });
+        }
+        if (db.Screenshots.Any(s => s.GameId == id))
+        {
+            var folder = new GalleryFolder { Name = game.AlbumName ?? game.Title, IsFavorite = game.AlbumFavorite };
+            db.GalleryFolders.Add(folder);
+            db.SaveChanges();
+            db.Screenshots.Where(s => s.GameId == id).ExecuteUpdate(s => s
+                .SetProperty(x => x.GameId, (Guid?)null).SetProperty(x => x.GalleryFolderId, folder.Id));
+        }
+        db.SaveChanges();
+        db.Games.Where(g => g.Id == id).ExecuteDelete();
+        transaction.Commit();
+        lock (_folders) _folders.Remove(id);
+    }
+
     public Game[] Read()
     {
         using var db = factory.CreateDbContext();
@@ -61,10 +98,11 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
         db.Games.Where(g => g.Id == id).ExecuteUpdate(s => s.SetProperty(g => g.Hidden, hidden));
     }
 
-    public void SetFavorite(Guid id, bool favorite)
+    public string? SetFavorite(Guid id, bool favorite)
     {
         using var db = factory.CreateDbContext();
         db.Games.Where(g => g.Id == id).ExecuteUpdate(s => s.SetProperty(g => g.IsFavorite, favorite));
+        return db.Games.Where(g => g.Id == id).Select(g => g.Genre).Single();
     }
 
     public bool LinkInstallation(Guid id, string previous, string path, string? launcher)
@@ -111,6 +149,9 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
             db.Games.Add(game);
         }
         // Never overwrite session totals from a stale editor.
+        if (input.ExecutablePath.Length > 0 &&
+            db.ExcludedExecutables.Find(GameDiscovery.Key(input.ExecutablePath)) is { } excluded)
+            db.ExcludedExecutables.Remove(excluded);
         game.Title = input.Title.Trim();
         game.MarkedRemoved = input.MarkedRemoved && input.ExecutablePath.Length > 0;
         var genre = input.Genre?.Trim();

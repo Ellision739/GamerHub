@@ -6,11 +6,15 @@
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="{DynamicResource UiAddGame}" Style="{StaticResource Primary}" Command="{Binding AddGameCommand}"/>
                 <Button DockPanel.Dock="Right" Content="{DynamicResource UiPastGame}" Background="#3A2D58" Command="{Binding AddPastGameCommand}" Margin="0,0,10,0"/>
+                <ComboBox Width="94" VerticalAlignment="Center" ItemsSource="{Binding Sizes}" SelectedValuePath="Percent"
+                      SelectedValue="{Binding CoverScale, Mode=TwoWay}" ToolTip="{DynamicResource UiScale}" AutomationProperties.Name="{DynamicResource UiScale}" DockPanel.Dock="Right" Margin="4,0,10,0"/>
+                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="#C3A6FF" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBlock Text="{Binding CollectionLabel}" FontWeight="SemiBold" FontSize="17" VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding InstalledLabel}" Margin="14,0,0,0" VerticalAlignment="Center" Foreground="#6AE7CE"/>
                 </StackPanel>
+                </Viewbox>
             </DockPanel>
         </Border>
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
@@ -28,6 +32,6 @@
             <Button Content="{DynamicResource UiRefresh}" Command="{Binding ScanCommand}" Margin="0,0,0,8"/>
             <TextBlock Text="{Binding ScanMessage}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,8"/>
         </WrapPanel>
-        <views:TileList Source="{Binding Library}" TileTemplate="{StaticResource Card}" Tag="{DynamicResource UiNoGamesFoundCheckTheFilters}"/>
+        <views:TileList Scale="{Binding CoverScale}" Source="{Binding Library}" TileTemplate="{StaticResource Card}" Tag="{DynamicResource UiNoGamesFoundCheckTheFilters}"/>
     </DockPanel>
 </UserControl>

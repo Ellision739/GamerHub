@@ -43,8 +43,9 @@ public partial class MainViewModel
     [ObservableProperty] private GameCard? _picked;
     public IEnumerable<BoardPreview> Boards => Lists.Where(list => list.Name.Contains(BoardSearch.Trim(), StringComparison.CurrentCultureIgnoreCase)).Select(list =>
     {
-        var ranked = RowsFor(list).SelectMany(row => row.Cards).ToArray();
-        return new BoardPreview(list, ranked.Take(4).ToArray(), ranked.Length);
+        var groups = OrderedGames(list, false).ToLookup(g => list.Ranks.GetValueOrDefault(g.Id));
+        var ranked = list.Bands.SelectMany(b => groups[b.Key]).ToArray();
+        return new BoardPreview(list, ranked.Take(4).Select(g => WithTile(list, g)).ToArray(), ranked.Length);
     });
 
     [RelayCommand] private void OpenBoard(TierList? list) => ActiveList = list;
@@ -68,11 +69,14 @@ public partial class MainViewModel
     private IEnumerable<GameCard> BoardGames => GamesFor(ActiveList);
     private IEnumerable<GameCard> GamesFor(TierList? list) => Games.Where(g => list?.LibraryIds?.Contains(g.Id) != false).Concat((list?.Extras ?? []).Select(e =>
         new GameCard(new Game { Id = e.Id, Title = e.Title, CoverImagePath = e.CoverPath })));
-    private IEnumerable<GameCard> OrderedGames(TierList? list)
+    private static GameCard WithTile(TierList list, GameCard game) =>
+        list.Sheet?.GetTile(game.Id) is { } tile ? game with { BoardTile = tile } : game;
+
+    private IEnumerable<GameCard> OrderedGames(TierList? list, bool loadTiles = true)
     {
         if (list == null) return [];
         var remaining = GamesFor(list).ToDictionary(g => g.Id,
-            g => list.Sheet?.GetTile(g.Id) is { } tile ? g with { BoardTile = tile } : g);
+            g => loadTiles ? WithTile(list, g) : g);
         var ordered = new List<GameCard>();
         foreach (var id in list.Order)
             if (remaining.Remove(id, out var card)) ordered.Add(card);
@@ -92,7 +96,12 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(PickHint));
         OnPropertyChanged(nameof(ExtraSelected));
     }
-    partial void OnTierSearchChanged(string value) => OnPropertyChanged(nameof(Unranked));
+    public bool PoolEmpty => !Unranked.Any();
+    partial void OnTierSearchChanged(string value)
+    {
+        OnPropertyChanged(nameof(Unranked));
+        OnPropertyChanged(nameof(PoolEmpty));
+    }
     partial void OnActiveListChanged(TierList? value)
     {
         Picked = null;
@@ -107,6 +116,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(BoardImageAction));
         if (ActiveList == null) OnPropertyChanged(nameof(Boards));
         OnPropertyChanged(nameof(Rows));
+        OnPropertyChanged(nameof(PoolEmpty));
         OnPropertyChanged(nameof(Unranked));
     }
 
