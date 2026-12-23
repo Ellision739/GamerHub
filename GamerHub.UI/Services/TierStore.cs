@@ -14,6 +14,8 @@ public sealed record TierList
     public string? CoverPath { get; set; }
     // Null keeps older lists linked to the entire library.
     public HashSet<Guid>? LibraryIds { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public TierSheet? Sheet { get; set; }
     public bool ShowTitles { get; set; } = true;
     public string Shape { get; set; } = "2:3";
     [System.Text.Json.Serialization.JsonIgnore]

@@ -38,7 +38,7 @@ public static class TierPoster
                 dc.DrawRoundedRectangle(panel, null, new Rect(pad, top, width - 2 * pad, rowHeight), 12, 12);
                 dc.DrawRoundedRectangle(Paint(row.Band.Color), null, new Rect(pad, top, label, rowHeight), 12, 12);
                 Caption(dc, row.Band.Name, new Rect(pad + 9, top + 8, label - 18, rowHeight - 16),
-                    row.Band.Name.Length <= 2 ? 62 : 28, Paint(row.Ink));
+                    row.Band.Name.Length <= 2 ? 62 : row.Band.Name.Length > 30 ? 18 : 24, Paint(row.Ink));
                 for (int i = 0; i < row.Cards.Length; i++)
                 {
                     var game = row.Cards[i];
@@ -46,7 +46,7 @@ public static class TierPoster
                     int y = top + (i / columns) * height + 8;
                     var art = new Rect(x, y, 132, artHeight);
                     dc.PushClip(new RectangleGeometry(art, 7, 7));
-                    if (ReadCover(game.Cover) is { } image)
+                    if ((game.BoardTile ?? ReadCover(game.Cover)) is { } image)
                     {
                         dc.DrawRectangle(new ImageBrush(image) { Stretch = Stretch.UniformToFill, Opacity = .28 }, null, art);
                         dc.DrawRectangle(new ImageBrush(image) { Stretch = Stretch.Uniform }, null, art);

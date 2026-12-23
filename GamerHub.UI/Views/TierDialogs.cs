@@ -12,7 +12,7 @@ public static partial class Dialogs
     public static void EditBand(TierBand? band, Action<TierBand> save)
     {
         var form = new Form(band == null ? T("Новый тир", "New tier") : T("Изменить тир", "Edit tier"));
-        var name = form.Field(T("Название", "Title"), new TextBox { Text = band?.Name ?? "", MaxLength = 32 });
+        var name = form.Field(T("Название", "Title"), new TextBox { Text = band?.Name ?? "", MaxLength = 120 });
         var palette = form.Field(T("Цвет", "Color"), new WrapPanel());
         var selected = band?.Color ?? "#AC8AFF";
         var custom = form.Field(T("Предпросмотр", "Preview"), new Button { Content = T("Открыть палитру…", "Open palette…") });
