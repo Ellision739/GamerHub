@@ -180,6 +180,23 @@ public partial class MainViewModel : ObservableObject
             Started = start;
             Reload();
         };
+        tracker.SessionSaved += (id, game, end) =>
+        {
+            // Checkpoints only affect elapsed time, not the library or photo collections.
+            var play = History.FirstOrDefault(p => p.Entry.Id == id);
+            play?.UpdateTime(end, game.TotalPlayTimeSeconds);
+            OnPropertyChanged(nameof(HeroInfo));
+            OnPropertyChanged(nameof(LastWeek));
+            OnPropertyChanged(nameof(LastWeekTime));
+            if (SelectedSection == AppSection.Statistics)
+            {
+                foreach (var name in new[] { nameof(Total), nameof(Average), nameof(WeekTime), nameof(Days),
+                    nameof(WeeklyTrend), nameof(HasWeeklyTime), nameof(GenreShares), nameof(FavoriteGenre),
+                    nameof(Leaders), nameof(PeriodBars), nameof(BreakdownTime), nameof(Calendar) })
+                    OnPropertyChanged(name);
+            }
+            if (Order == T("По времени", "Playtime")) OnPropertyChanged(nameof(Library));
+        };
         tracker.ScanStatus += message => ScanMessage = message;
         tracker.SessionFinished += id =>
         {

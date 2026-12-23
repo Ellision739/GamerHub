@@ -158,6 +158,52 @@ public sealed class JournalTests : IDisposable
         Assert.Single(await db.Sessions.ToListAsync());
     }
 
+    private sealed class CheckpointTracker : IGameTrackerService
+    {
+        public event Action<Guid, Game, DateTime>? SessionSaved;
+        public event Action<Game?, DateTime?>? GameChanged { add { } remove { } }
+        public event Action<Guid>? SessionFinished { add { } remove { } }
+        public event Action<string>? ScanStatus { add { } remove { } }
+        public void Refresh(bool scan = false) { }
+        public Task RunAsync(CancellationToken token) => Task.CompletedTask;
+        public void Save(Guid session, Game game, DateTime time) => SessionSaved?.Invoke(session, game, time);
+    }
+
+    [Fact]
+    public async Task CheckpointUpdatesTimesWithoutRebuildingLibraryOrGallery()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Test" };
+        store.SaveGame(game);
+        store.AddPhoto(game.Id, "first.png");
+        var tracker = new CheckpointTracker();
+        var id = Guid.NewGuid();
+        var start = DateTime.UtcNow;
+        await _repository.SaveSessionAsync(id, game.Id, start, start);
+        var vm = ActivatorUtilities.CreateInstance<MainViewModel>(_services, tracker);
+        var games = vm.Games;
+        var photos = vm.Photos;
+        var play = Assert.Single(vm.History);
+        var end = start.AddSeconds(90);
+        var saved = await _repository.SaveSessionAsync(id, game.Id, start, end);
+        tracker.Save(id, saved, end);
+        Assert.Same(games, vm.Games);
+        Assert.Same(photos, vm.Photos);
+        Assert.Same(play, Assert.Single(vm.History));
+        Assert.Equal(90, play.Entry.DurationSeconds);
+        Assert.Equal(90, play.Game.Data.TotalPlayTimeSeconds);
+        Assert.Equal(end, play.Entry.EndTime);
+    }
+
+    [Fact]
+    public async Task UnchangedScanDoesNotRequestAFullReload()
+    {
+        var scanner = _services.GetRequiredService<LibraryManagerService>();
+        var notified = false;
+        await scanner.ScanAndSyncLibraryAsync(default, () => notified = true);
+        Assert.False(notified);
+    }
+
     [Fact]
     public async Task GameEditsPreserveHistoryAndRefreshLibraryFilters()
     {

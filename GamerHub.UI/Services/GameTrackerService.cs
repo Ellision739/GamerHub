@@ -14,6 +14,7 @@ public sealed class GameTrackerService(
     private DateTime _lastSave;
     private int _libraryChanged;
     private int _rescan;
+    public event Action<Guid, Game, DateTime>? SessionSaved;
     public event Action<Guid>? SessionFinished;
     public event Action<string>? ScanStatus;
     public void Refresh(bool scan = false)
@@ -32,7 +33,6 @@ public sealed class GameTrackerService(
         var games = await TrackableGames();
         var nextFileCheck = DateTime.MinValue;
         HashSet<Guid>? missing = null;
-        GameChanged?.Invoke(games.FirstOrDefault(), null);
         var nextScan = DateTime.MinValue;
         Task<bool>? scan = null;
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
@@ -44,7 +44,6 @@ public sealed class GameTrackerService(
                 {
                     ScanStatus?.Invoke(await scan ? "" : T("Ошибка сканирования", "Scan failed"));
                     scan = null;
-                    Interlocked.Exchange(ref _libraryChanged, 1);
                 }
                 if (Interlocked.Exchange(ref _libraryChanged, 0) != 0)
                 {
@@ -70,7 +69,8 @@ public sealed class GameTrackerService(
 
                 var paths = games.Select(g => GameDiscovery.Key(g.ExecutablePath)).ToArray();
                 var path = App.Demo ? null : await Task.Run(() => processes.FindRunningGame(paths), token);
-                await UpdateAsync(games.FirstOrDefault(g => string.Equals(GameDiscovery.Key(g.ExecutablePath), path, StringComparison.OrdinalIgnoreCase)), DateTime.UtcNow);
+                var running = games.FirstOrDefault(g => string.Equals(GameDiscovery.Key(g.ExecutablePath), path, StringComparison.OrdinalIgnoreCase));
+                await UpdateAsync(running, DateTime.UtcNow);
             }
             while (await timer.WaitForNextTickAsync(token));
         }
@@ -106,9 +106,14 @@ public sealed class GameTrackerService(
             if (!finished && now - _lastSave < TimeSpan.FromSeconds(30)) return;
             var saved = await repository.SaveSessionAsync(active.Id, active.Game.Id, active.Start, now);
             _lastSave = now;
-            if (finished) _active = null;
-            GameChanged?.Invoke(saved, _active?.Start);
-            if (finished) SessionFinished?.Invoke(active.Id);
+            if (!finished)
+            {
+                SessionSaved?.Invoke(active.Id, saved, now);
+                return;
+            }
+            _active = null;
+            GameChanged?.Invoke(saved, null);
+            SessionFinished?.Invoke(active.Id);
         }
 
         if (_active is null && current is not null)

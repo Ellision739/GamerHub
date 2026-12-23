@@ -3,42 +3,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:views="clr-namespace:GamerHub.UI.Views">
     <Grid>
-        <ItemsControl x:Name="Rows" VirtualizingPanel.IsVirtualizing="True"
-                      VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
-                      VirtualizingPanel.CacheLength="0.4" VirtualizingPanel.CacheLengthUnit="Page">
-            <ItemsControl.Template>
-                <ControlTemplate TargetType="ItemsControl">
-                    <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                        <ItemsPresenter/>
-                    </ScrollViewer>
-                </ControlTemplate>
-            </ItemsControl.Template>
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <ItemsControl ItemsSource="{Binding}" ItemTemplate="{Binding TileTemplate, RelativeSource={RelativeSource AncestorType=views:TileList}}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <UniformGrid Rows="1" Columns="{Binding Columns, RelativeSource={RelativeSource AncestorType=views:TileList}}"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=views:TileList}}" Margin="0,18" VerticalAlignment="Top">
-            <TextBlock.Style>
-                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-                    <Setter Property="Visibility" Value="Collapsed"/>
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding HasItems, ElementName=Rows}" Value="False">
-                            <Setter Property="Visibility" Value="Visible"/>
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </TextBlock.Style>
-        </TextBlock>
+        <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <Canvas x:Name="Surface" VerticalAlignment="Top"/>
+        </ScrollViewer>
+        <TextBlock x:Name="Empty" Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=views:TileList}}"
+                   Margin="0,18" VerticalAlignment="Top" Style="{StaticResource Muted}" IsHitTestVisible="False"/>
     </Grid>
 </UserControl>
