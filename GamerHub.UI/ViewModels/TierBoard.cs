@@ -71,7 +71,8 @@ public partial class MainViewModel
     private IEnumerable<GameCard> OrderedGames(TierList? list)
     {
         if (list == null) return [];
-        var remaining = GamesFor(list).ToDictionary(g => g.Id);
+        var remaining = GamesFor(list).ToDictionary(g => g.Id,
+            g => list.Sheet?.GetTile(g.Id) is { } tile ? g with { BoardTile = tile } : g);
         var ordered = new List<GameCard>();
         foreach (var id in list.Order)
             if (remaining.Remove(id, out var card)) ordered.Add(card);

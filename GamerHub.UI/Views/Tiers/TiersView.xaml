@@ -11,11 +11,11 @@
                     <TextBlock Text="{Binding Initials}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock.Style><Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers><DataTrigger Binding="{Binding Cover}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                            <Style.Triggers><DataTrigger Binding="{Binding TierCover}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                         </Style></TextBlock.Style>
                     </TextBlock>
-                    <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="UniformToFill" Opacity=".45"/>
-                    <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="Uniform"/>
+                    <Image Source="{Binding TierCover, TargetNullValue={x:Null}}" Stretch="UniformToFill" Opacity=".45"/>
+                    <Image Source="{Binding TierCover, TargetNullValue={x:Null}}" Stretch="Uniform"/>
                     <Border Visibility="{Binding DataContext.ActiveList.ShowTitles, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}" VerticalAlignment="Bottom" Background="#DC120E1B" Padding="4,3">
                         <TextBlock Text="{Binding Title}" FontSize="10" TextTrimming="CharacterEllipsis"/>
                     </Border>
@@ -81,7 +81,7 @@
                                     <Border Width="54" Height="81" CornerRadius="4" Margin="0,0,4,0" Background="{Binding Accent}">
                                         <Grid ClipToBounds="True">
                                             <TextBlock Text="{Binding Initials}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="UniformToFill"/>
+                                            <Image Source="{Binding TierCover, TargetNullValue={x:Null}}" Stretch="UniformToFill"/>
                                         </Grid>
                                     </Border>
                                 </DataTemplate></ItemsControl.ItemTemplate>
@@ -140,8 +140,8 @@
                                     </UniformGrid>
                                     <Button Width="112" Padding="6" Background="{Binding Band.Color}" Foreground="{Binding Ink}" FontWeight="Bold"
                                             Command="{Binding DataContext.AssignCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Band.Key}">
-                                        <Viewbox StretchDirection="DownOnly" MaxHeight="86">
-                                            <TextBlock Text="{Binding Band.Name}" FontSize="26" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="158"/>
+                                        <Viewbox StretchDirection="DownOnly" MaxHeight="210">
+                                            <TextBlock Text="{Binding Band.Name}" FontSize="24" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="172"/>
                                         </Viewbox>
                                     </Button>
                                     <ItemsControl Style="{StaticResource Tiles}" Margin="4,0" ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource Piece}"/>

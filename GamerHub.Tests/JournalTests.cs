@@ -620,6 +620,44 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
+    public void ImportedTierTilesFollowGamesAcrossRowsAndRestart()
+    {
+        var vm = _services.GetRequiredService<MainViewModel>();
+        var game = new Game { Title = "First", ExecutablePath = "game.exe" };
+        _services.GetRequiredService<JournalStore>().SaveGame(game);
+        vm.Reload();
+        var id = vm.Games.Single().Id;
+        var store = new TierStore(_root.FullName);
+        var path = Path.Combine(_root.FullName, "sheet.png");
+        Exception? error = null;
+        var worker = new Thread(() =>
+        {
+            try
+            {
+                TierPoster.Save(path, [new TierRow(new TierBand("A", "A", "#FFFFFF"), vm.Games)]);
+                var list = new TierList
+                {
+                    Name = "Imported", LibraryIds = [id],
+                    Sheet = new TierSheet { FilePath = path, Tiles = { [id] = new(12, 12, 64, 64) } }
+                }.Place(id, "A", [], 0).Place(id, "B", [], 0);
+                store.Save([list]);
+                vm.ActiveList = store.Read().Single();
+                var card = vm.Rows.Single(r => r.Band.Key == "B").Cards.Single();
+                Assert.Equal(64, card.BoardTile!.PixelWidth);
+                Assert.Null(vm.Games.Single().BoardTile);
+                Assert.Null(new TierSheet { FilePath = path, Tiles = { [id] = new(-1, 0, 20, 20) } }.GetTile(id));
+                File.Delete(path);
+                Assert.Null(store.Read().Single().Sheet!.GetTile(id));
+            }
+            catch (Exception ex) { error = ex; }
+        });
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+        worker.Join();
+        Assert.Null(error);
+    }
+
+    [Fact]
     public void TierPosterWrapsLongRowsAndSavesReadablePng()
     {
         var vm = _services.GetRequiredService<MainViewModel>();

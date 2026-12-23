@@ -14,6 +14,8 @@ public sealed record GameCard(Game Data, string? Cache = null)
     public string Initials => string.Concat(Title.Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Take(2).Select(word => char.ToUpperInvariant(word[0])));
     public string Accent => new[] { "#663DB3", "#116878", "#394EA1", "#993F60", "#885230" }[Id.ToByteArray()[0] % 5];
+    public System.Windows.Media.Imaging.BitmapSource? BoardTile { get; init; }
+    public object? TierCover => (object?)BoardTile ?? Cover;
     public string? Cover => File.Exists(Data.CoverImagePath) ? Data.CoverImagePath :
         File.Exists(Cache) ? Cache : string.IsNullOrWhiteSpace(Data.CoverUrl) ? null : Data.CoverUrl;
     public string Time => TextFormatters.FormatTimeSpan(TimeSpan.FromSeconds(Data.TotalPlayTimeSeconds));
