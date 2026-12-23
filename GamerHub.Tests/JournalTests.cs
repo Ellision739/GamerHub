@@ -188,9 +188,43 @@ public sealed class JournalTests : IDisposable
         vm.Reload();
         Assert.Empty(vm.Library);
         Assert.Empty(vm.VisibleHistory);
-        vm.Filter = "Скрытые";
-        vm.HideCommand.Execute(Assert.Single(vm.Library));
+        Assert.DoesNotContain("Скрытые", vm.Filters);
+        vm.HideCommand.Execute(Assert.Single(vm.HiddenGames));
+        Assert.Empty(vm.HiddenGames);
+        Assert.Single(vm.Library);
         Assert.Single(vm.VisibleHistory);
+    }
+
+    [Fact]
+    public void LibraryPrefersInstalledGamesUntilAnotherSortIsChosen()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var path = Path.Combine(_root.FullName, "game.exe");
+        File.WriteAllText(path, "");
+        store.SaveGame(new Game { Title = "Alpha" });
+        store.SaveGame(new Game { Title = "Zulu", ExecutablePath = path });
+        var vm = _services.GetRequiredService<MainViewModel>();
+        Assert.Equal("Zulu", vm.Library.First().Title);
+        vm.Order = "По названию";
+        Assert.Equal("Alpha", vm.Library.First().Title);
+    }
+
+    [Fact]
+    public void HiddenGameKeepsItsPhotosAndReturnsFromSettings()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Game" };
+        store.SaveGame(game);
+        store.AddPhoto(game.Id, "first.png");
+        store.SetHidden(game.Id, true);
+        var vm = _services.GetRequiredService<MainViewModel>();
+        Assert.Empty(vm.Albums);
+        Assert.Empty(vm.Library);
+        vm.SelectedSection = AppSection.Settings;
+        vm.HideCommand.Execute(Assert.Single(vm.HiddenGames));
+        Assert.Equal(AppSection.Settings, vm.SelectedSection);
+        Assert.Single(vm.Library);
+        Assert.Single(vm.Albums);
     }
 
     [Fact]
@@ -411,6 +445,23 @@ public sealed class JournalTests : IDisposable
         vm.Filter = "Все игры";
         Assert.True(vm.Library.Single().Installed);
         Assert.Equal(3600, vm.Leaders.Single().Seconds);
+    }
+
+    [Fact]
+    public async Task ScanDoesNotRecreateHiddenGames()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var story = new Game { Title = "Example Adventure", Hidden = true };
+        store.SaveGame(story);
+        var root = _root.CreateSubdirectory("Example Adventure (2024)");
+        var bin = root.CreateSubdirectory(@"Example\Binaries\Win64");
+        File.WriteAllText(Path.Combine(bin.FullName, "Example-Win64-Shipping.exe"), "");
+        var scanner = _services.GetRequiredService<LibraryManagerService>();
+        await scanner.ScanAndSyncLibraryAsync(default);
+        Assert.True(Assert.Single(store.Read()).Hidden);
+        store.SetHidden(story.Id, false);
+        await scanner.ScanAndSyncLibraryAsync(default);
+        Assert.NotEmpty(Assert.Single(store.Read()).ExecutablePath);
     }
 
     [Fact]

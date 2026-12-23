@@ -55,6 +55,12 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
             .ExecuteUpdate(s => s.SetProperty(g => g.Genre, genre).SetProperty(g => g.GenresResolved, true)) == 1;
     }
 
+    public void SetHidden(Guid id, bool hidden)
+    {
+        using var db = factory.CreateDbContext();
+        db.Games.Where(g => g.Id == id).ExecuteUpdate(s => s.SetProperty(g => g.Hidden, hidden));
+    }
+
     public void SetFavorite(Guid id, bool favorite)
     {
         using var db = factory.CreateDbContext();

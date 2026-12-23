@@ -257,19 +257,40 @@
                 </Button>
                 <TextBlock Text="{Binding Title}" FontSize="29" FontWeight="Bold" VerticalAlignment="Center"/>
             </DockPanel>
-            <ScrollViewer Grid.Row="1" x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,16">
-                <ContentControl Content="{Binding}" HorizontalContentAlignment="Stretch">
+            <!-- Keep the realized library rows and scroll position across tab changes. -->
+            <Library:LibraryView Grid.Row="1" Margin="0,0,12,16">
+                <Library:LibraryView.Style>
+                    <Style TargetType="Library:LibraryView">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Library}">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Library:LibraryView.Style>
+            </Library:LibraryView>
+            <ScrollViewer Grid.Row="1" x:Name="PageScroll" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,16">
+                <ScrollViewer.Style>
+                    <Style TargetType="ScrollViewer">
+                        <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Library}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Gallery}">
+                                <Setter Property="VerticalScrollBarVisibility" Value="Disabled"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ScrollViewer.Style>
+                <ContentControl Content="{Binding}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                     <ContentControl.Style>
                         <Style TargetType="ContentControl">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Home}">
                                     <Setter Property="ContentTemplate">
                                         <Setter.Value><DataTemplate><Home:HomeView/></DataTemplate></Setter.Value>
-                                    </Setter>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Library}">
-                                    <Setter Property="ContentTemplate">
-                                        <Setter.Value><DataTemplate><Library:LibraryView/></DataTemplate></Setter.Value>
                                     </Setter>
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding SelectedSection}" Value="{x:Static vm:AppSection.Gallery}">

@@ -1,5 +1,5 @@
 <Window x:Class="GamerHub.UI.Views.BoardSetup" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="760" Height="700" MinWidth="580" MinHeight="460"
+        xmlns:views="clr-namespace:GamerHub.UI.Views" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="840" Height="780" MinWidth="640" MinHeight="540"
         WindowStartupLocation="CenterOwner" Background="#13111D" Foreground="#F6F4FE" FontSize="14">
     <DockPanel Margin="24,18,24,20">
         <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
@@ -34,8 +34,7 @@
         </DockPanel>
         <TextBlock Text="{DynamicResource UiBoardNote}" DockPanel.Dock="Top" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,5,0,10"/>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-            <Button DockPanel.Dock="Right" Content="{DynamicResource UiBoardNone}" Click="ClearSelection" Margin="8,0,0,0"/>
-            <Button DockPanel.Dock="Right" Content="{DynamicResource UiBoardAll}" Click="SelectAll" Margin="8,0,0,0"/>
+            <Button DockPanel.Dock="Right" Name="ToggleSelection" MinWidth="120" Click="ToggleAll" Margin="8,0,0,0"/>
             <Grid>
                 <TextBox Name="Search" TextChanged="Filter"/>
                 <TextBlock Text="{DynamicResource UiSearchByTitle}" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False">
@@ -49,28 +48,27 @@
                 </TextBlock>
             </Grid>
         </DockPanel>
-        <ListBox Name="Choices" Background="#191625" BorderThickness="0" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.VirtualizationMode="Recycling">
-            <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
-                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-                    <Border Background="#211C30" CornerRadius="7" Margin="1,2,6,2" Padding="10,5"><ContentPresenter/></Border>
-                </ControlTemplate></Setter.Value></Setter>
-            </Style></ListBox.ItemContainerStyle>
-            <ListBox.ItemTemplate><DataTemplate>
-                <DockPanel>
-                    <CheckBox IsChecked="{Binding Included, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Title}"/>
-                    <Image Width="38" Height="48" Stretch="Uniform" Source="{Binding Image,Converter={StaticResource Thumbnail}}" Margin="10,0,12,0"/>
-                    <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" MaxLength="160" Width="285" VerticalAlignment="Center"
-                             Visibility="{Binding Custom, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                    <CheckBox Content="{Binding Title}" IsChecked="{Binding Included}" VerticalAlignment="Center" Foreground="White">
-                        <CheckBox.Template><ControlTemplate TargetType="CheckBox">
-                            <TextBlock Background="Transparent" Padding="0,10" Foreground="White" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Cursor="Hand"/>
-                        </ControlTemplate></CheckBox.Template>
-                        <CheckBox.Style><Style TargetType="CheckBox"><Style.Triggers>
-                            <DataTrigger Binding="{Binding Custom}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                        </Style.Triggers></Style></CheckBox.Style>
-                    </CheckBox>
-                </DockPanel>
-            </DataTemplate></ListBox.ItemTemplate>
-        </ListBox>
+        <views:TileList x:Name="Choices" TileWidth="280" RowHeight="39">
+            <views:TileList.TileTemplate><DataTemplate>
+                <Border Background="#211C30" CornerRadius="7" Margin="1,1,6,2" Padding="8,3">
+                    <DockPanel>
+                        <CheckBox IsChecked="{Binding Included, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Title}"/>
+                        <Image Width="22" Height="30" Stretch="Uniform" views:PreviewImage.Path="{Binding Image}" Margin="8,0"/>
+                        <Grid>
+                            <TextBox HorizontalAlignment="Stretch" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" MaxLength="160" Padding="4,2" VerticalAlignment="Center"
+                                     Visibility="{Binding Custom, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                            <CheckBox Content="{Binding Title}" IsChecked="{Binding Included}" VerticalAlignment="Center" Foreground="White">
+                                <CheckBox.Template><ControlTemplate TargetType="CheckBox">
+                                    <TextBlock Background="Transparent" Padding="0,5" Foreground="White" ToolTip="{Binding Title}" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Cursor="Hand"/>
+                                </ControlTemplate></CheckBox.Template>
+                                <CheckBox.Style><Style TargetType="CheckBox"><Style.Triggers>
+                                    <DataTrigger Binding="{Binding Custom}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                </Style.Triggers></Style></CheckBox.Style>
+                            </CheckBox>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+            </DataTemplate></views:TileList.TileTemplate>
+        </views:TileList>
     </DockPanel>
 </Window>

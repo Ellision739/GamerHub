@@ -269,9 +269,8 @@
             </Border>
             <Ellipse Stroke="#22FFFFFF" StrokeThickness="1" Width="190" Height="190" Margin="-85,-92,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
             <TextBlock Text="{Binding Initials}" FontSize="54" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#DDFFFFFF"/>
-            <Border CornerRadius="10" BorderBrush="#23FFFFFF" BorderThickness="1" RenderOptions.BitmapScalingMode="HighQuality">
-                <Border.Background><ImageBrush ImageSource="{Binding Cover, TargetNullValue={x:Null}}" Stretch="UniformToFill"/></Border.Background>
-            </Border>
+            <Border CornerRadius="10" BorderBrush="#23FFFFFF" BorderThickness="1" RenderOptions.BitmapScalingMode="HighQuality"
+                    views:PreviewImage.Path="{Binding Cover}"/>
             <Border CornerRadius="7" Background="#EC161125" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="9" Padding="9,5">
                 <Border.Style><Style TargetType="Border"><Style.Triggers>
                     <DataTrigger Binding="{Binding DataContext.SelectedSection, RelativeSource={RelativeSource AncestorType=Window}}" Value="Details">
@@ -338,9 +337,7 @@
     <DataTemplate x:Key="Photo">
         <StackPanel Width="278" Margin="0,0,16,18">
             <Button Command="{Binding DataContext.ViewPhotoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="0">
-                <Border Width="276" Height="155" CornerRadius="10">
-                    <Border.Background><ImageBrush Stretch="UniformToFill" ImageSource="{Binding Image.FilePath, Converter={StaticResource Thumbnail}}"/></Border.Background>
-                </Border>
+                <Border Width="276" Height="155" CornerRadius="10" views:PreviewImage.Path="{Binding Image.FilePath}"/>
             </Button>
             <DockPanel Margin="0,8,0,0">
                 <Button DockPanel.Dock="Right" Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Width="32" Padding="0" Height="32"

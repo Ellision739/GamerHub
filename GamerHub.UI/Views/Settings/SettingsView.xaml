@@ -107,6 +107,24 @@
                 <CheckBox x:Name="Rate" Content="{DynamicResource UiAskMeToRateEachSession}" Margin="0,0,0,2"/>
             </StackPanel>
         </Border>
+        <Border Style="{StaticResource Section}">
+            <Expander Header="{DynamicResource UiHiddenGames}" Foreground="#ECE6FC" FontSize="16"
+                      HorizontalContentAlignment="Stretch">
+                <ScrollViewer MaxHeight="290" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                    <ItemsControl ItemsSource="{Binding HiddenGames}" Style="{StaticResource List}" Tag="{DynamicResource UiNoHidden}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="4,2,12,2">
+                                    <Button DockPanel.Dock="Right" FontSize="13" Content="{DynamicResource UiRestoreToLibrary}"
+                                            Command="{Binding DataContext.HideCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontSize="14" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Expander>
+        </Border>
         <DockPanel Margin="0,4,0,6">
             <Button Content="{DynamicResource UiQuitGameJournal}" DockPanel.Dock="Right" Click="ExitApp"/>
             <Button Style="{StaticResource Primary}" Content="{DynamicResource UiSaveSettings}" Click="Save" Margin="0,0,12,0"/>
