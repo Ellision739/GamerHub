@@ -88,6 +88,53 @@ public partial class DetailsView : UserControl
         ((WrapPanel)sender).ItemWidth = Math.Floor(e.NewSize.Width / columns);
     }
 
+    private void ToggleOutlines(object sender, RoutedEventArgs e)
+    {
+        bool open = OutlinePanel.Visibility != Visibility.Visible;
+        OutlinePanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        OutlineChevron.Text = open ? "\uE70E" : "\uE70D";
+    }
+
+    private void InsertOutline(object sender, RoutedEventArgs e)
+    {
+        if (!_ready || sender is not Button { DataContext: ReviewOutline outline }) return;
+        ToggleOutlines(sender, e);
+        Editor.Focus();
+        AppendOutline(Editor, outline);
+    }
+
+    public static void AppendOutline(RichTextBox editor, ReviewOutline outline)
+    {
+        // Append even when the user has selected some of their existing review.
+        using (editor.DeclareChangeBlock())
+        {
+            var doc = editor.Document;
+            if (doc.Blocks.Count == 1 && doc.Blocks.FirstBlock is Paragraph first &&
+                new TextRange(first.ContentStart, first.ContentEnd).IsEmpty)
+                doc.Blocks.Clear();
+
+            Paragraph? firstAnswer = null;
+            foreach (var question in outline.Questions)
+            {
+                doc.Blocks.Add(new Paragraph(new Run(question))
+                {
+                    FontWeight = FontWeights.Bold,
+                    Foreground = Brushes.Plum,
+                    Margin = new Thickness(0, 8, 0, 4)
+                });
+                var answer = new Paragraph { Margin = new Thickness(0, 0, 0, 8) };
+                doc.Blocks.Add(answer);
+                firstAnswer ??= answer;
+            }
+
+            if (firstAnswer != null)
+            {
+                editor.CaretPosition = firstAnswer.ContentStart;
+                firstAnswer.BringIntoView();
+            }
+        }
+    }
+
     private void Format(object sender, RoutedEventArgs e)
     {
         Editor.Focus();

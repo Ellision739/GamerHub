@@ -71,87 +71,108 @@ public sealed class JournalTests : IDisposable
         vm.Reload();
         Assert.Null(Story().Score);
         Assert.Equal(7, vm.ReviewRows.ElementAt(3).Score);
-        Assert.Equal(8, vm.ReviewRows.Last().Score);
+        Assert.Contains("\"performance\":8", store.Read().Single().ReviewScores);
         Assert.All(vm.TechnicalRows.SelectMany(r => r.Choices), option => Assert.False(option.Selected));
     }
 
     [Fact]
-    public void ReviewTemplatesKeepRatingsTechnicalAnswersAndNotesSeparate()
+    public void ReviewModesRetainAllSharedRatingsAndRestoreOnlineAnswers()
     {
         var store = _services.GetRequiredService<JournalStore>();
         var game = new Game { Title = "First", Review = "Note", Score = 9 };
         store.SaveGame(game);
-        store.UpdateScores(game.Id, """{"story":11,"performance":5,"sound":0}""");
+        store.SaveGame(new Game { Title = "Second" });
+        store.UpdateScores(game.Id, """{"$template":2,"story":11,"performance":5,"sound":0,"netcode":6,"bugs":0,"optimization":0}""");
         var vm = _services.GetRequiredService<MainViewModel>();
-        vm.OpenCommand.Execute(vm.Games.Single());
-        Assert.Equal(5, vm.ReviewTemplates.Length);
-        Assert.Equal(2, vm.TechnicalRows.Length);
-        vm.TechnicalRows[0].Choices[0].Command.Execute(null);
-        vm.TechnicalRows[1].Choices[2].Command.Execute(null);
-        vm.ReviewTemplates[1].Command.Execute(null);
-        Assert.Equal(4, vm.ReviewRows.Count());
-        vm.ReviewRows.First().Options[7].Command.Execute(null);
-        vm.ReviewRows.Last().ToggleNotApplicable.Execute(null);
+        vm.OpenCommand.Execute(vm.Games.Single(g => g.Id == game.Id));
+        Assert.Equal(2, vm.ReviewModes.Length);
+        Assert.True(vm.ReviewModes[1].Selected);
+        Assert.Equal(13, vm.ReviewRows.Count());
+        Assert.Equal(6, vm.ReviewRows.Last().Score);
+        Assert.NotNull(vm.ReviewRows.Last().Hint);
+        vm.ReviewRows.ElementAt(11).ToggleNotApplicable.Execute(null);
+        vm.ReviewModes[0].Command.Execute(null);
         vm.Reload();
-        Assert.True(vm.ReviewTemplates[1].Selected);
-        Assert.Equal(8, vm.ReviewRows.First().Score);
-        vm.ReviewTemplates[2].Command.Execute(null);
-        Assert.True(vm.ReviewRows.ElementAt(2).NotApplicable);
-        vm.ReviewTemplates[3].Command.Execute(null);
-        Assert.Equal(3, vm.ReviewRows.Count());
-        vm.ReviewTemplates[0].Command.Execute(null);
-        vm.Reload();
+        Assert.True(vm.ReviewModes[0].Selected);
+        Assert.Equal(11, vm.ReviewRows.Count());
         Assert.Equal(11, vm.ReviewRows.ElementAt(1).Score);
         Assert.True(vm.ReviewRows.ElementAt(4).NotApplicable);
-        Assert.Equal(5, vm.ReviewRows.Last().Score);
+        Assert.Equal(2, vm.TechnicalRows.Length);
+        Assert.Equal(2, vm.TechnicalRows[0].Choices.Length);
+        Assert.Equal(3, vm.TechnicalRows[1].Choices.Length);
+        Assert.All(vm.TechnicalRows.SelectMany(t => t.Choices), option =>
+        {
+            Assert.NotEqual("N/A", option.Label);
+            Assert.False(option.Selected);
+        });
+        vm.TechnicalRows[0].Choices[0].Command.Execute(null);
+        vm.TechnicalRows[1].Choices[2].Command.Execute(null);
+        vm.ReviewModes[1].Command.Execute(null);
+        vm.Reload();
+        Assert.True(vm.ReviewRows.ElementAt(11).NotApplicable);
+        Assert.Equal(6, vm.ReviewRows.Last().Score);
         Assert.True(vm.TechnicalRows[0].Choices[0].Selected);
         Assert.True(vm.TechnicalRows[1].Choices[2].Selected);
-        vm.TechnicalRows[1].Choices[^1].Command.Execute(null);
-        Assert.True(vm.TechnicalRows[1].Choices[^1].Selected);
-        vm.TechnicalRows[1].Choices[^1].Command.Execute(null);
+        vm.TechnicalRows[1].Choices[2].Command.Execute(null);
         Assert.All(vm.TechnicalRows[1].Choices, item => Assert.False(item.Selected));
-        var saved = store.Read().Single();
+        var saved = store.Read().Single(g => g.Id == game.Id);
         Assert.Equal("Note", saved.Review);
         Assert.Equal((byte)9, saved.Score);
+        var stale = vm.ReviewModes[1].Command;
+        vm.OpenCommand.Execute(vm.Games.Single(g => g.Id != game.Id));
+        stale.Execute(null);
+        Assert.True(vm.ReviewModes[0].Selected);
     }
 
     [Fact]
-    public void CustomReviewCopiesCriteriaButNeverScoresAndKeepsPerGameOverrides()
+    public void TextOutlineAppendsWithoutReplacingSelectionAndUndoesAsOneEdit()
     {
-        var store = _services.GetRequiredService<JournalStore>();
-        store.SaveGame(new Game { Title = "First" });
-        store.SaveGame(new Game { Title = "Second" });
         var vm = _services.GetRequiredService<MainViewModel>();
-        void Open(string title) => vm.OpenCommand.Execute(vm.Games.Single(g => g.Title == title));
-        Open("First");
-        vm.ReviewTemplates[3].Command.Execute(null);
-        vm.ReviewTemplates[^1].Command.Execute(null);
-        Assert.True(vm.IsCustomReview);
-        Assert.Equal(3, vm.ReviewRows.Count());
-        vm.ReviewRows.First().Options[8].Command.Execute(null);
-        vm.CustomCriteria.First(c => c.Selected).Command.Execute(null);
-        vm.CustomCriteria.First(c => c.Selected).Command.Execute(null);
-        Assert.False(vm.CustomCriteria.Single(c => c.Selected).Command.CanExecute(null));
-        vm.RememberReviewSetCommand.Execute(null);
-        Assert.True(vm.IsSavedReviewSet);
-        Assert.Single(Preferences.Load(new ConfigurationBuilder().Build(), store.Root).CustomReviewCriteria);
-        var stale = vm.ReviewRows.Single().Options[9].Command;
-        Open("Second");
-        Assert.True(vm.ReviewTemplates[0].Selected);
-        vm.ReviewTemplates[^1].Command.Execute(null);
-        stale.Execute(null);
-        Assert.Null(vm.ReviewRows.Single().Score);
-        vm.CustomCriteria.First().Command.Execute(null);
-        Assert.Equal(2, vm.ReviewRows.Count());
-        Assert.Null(vm.ReviewRows.First().Score);
-        vm.Reload();
-        Open("First");
-        Assert.Single(vm.ReviewRows);
-        vm.CustomCriteria.First().Command.Execute(null);
-        Assert.Equal(9, vm.ReviewRows.First().Score);
-        vm.ReviewTemplates[1].Command.Execute(null);
-        vm.ReviewTemplates[^1].Command.Execute(null);
-        Assert.Equal(2, vm.ReviewRows.Count());
+        var outlines = vm.ReviewOutlines;
+        Assert.All(outlines, outline => Assert.NotEmpty(outline.Questions));
+        Exception? failure = null;
+        var worker = new Thread(() =>
+        {
+            try
+            {
+                var editor = new System.Windows.Controls.RichTextBox();
+                editor.ApplyTemplate();
+                editor.Measure(new System.Windows.Size(650, 400));
+                editor.Arrange(new System.Windows.Rect(0, 0, 650, 400));
+                var doc = editor.Document;
+                const string original = "Старый текст 🎮";
+                UI.Views.Details.DetailsView.LoadNote(doc, original);
+                editor.SelectAll();
+                editor.Selection.ApplyPropertyValue(System.Windows.Documents.TextElement.FontWeightProperty, System.Windows.FontWeights.Bold);
+                UI.Views.Details.DetailsView.AppendOutline(editor, outlines[0]);
+                Assert.True(editor.Selection.IsEmpty);
+                editor.Selection.Text = "Ответ";
+                var encoded = UI.Views.Details.DetailsView.SerializeNote(doc);
+                var restored = new System.Windows.Documents.FlowDocument();
+                UI.Views.Details.DetailsView.LoadNote(restored, encoded);
+                var text = new System.Windows.Documents.TextRange(restored.ContentStart, restored.ContentEnd).Text;
+                Assert.StartsWith(original, text);
+                Assert.Contains(outlines[0].Questions.Last(), text);
+                Assert.True(text.IndexOf("Ответ") > text.IndexOf(outlines[0].Questions[0]));
+                Assert.True(text.IndexOf("Ответ") < text.IndexOf(outlines[0].Questions[1]));
+                var first = restored.Blocks.FirstBlock!;
+                Assert.Equal(System.Windows.FontWeights.Bold, new System.Windows.Documents.TextRange(
+                    first.ContentStart, first.ContentEnd).GetPropertyValue(System.Windows.Documents.TextElement.FontWeightProperty));
+                Assert.True(editor.Undo(), "Undo the answer");
+                Assert.True(editor.Undo(), "Undo the outline");
+                Assert.Equal(original, new System.Windows.Documents.TextRange(doc.ContentStart, doc.ContentEnd).Text.Trim());
+                doc.Blocks.Clear();
+                UI.Views.Details.DetailsView.AppendOutline(editor, outlines[1]);
+                Assert.Equal(outlines[1].Questions.Length * 2, doc.Blocks.Count);
+                Assert.True(editor.Undo());
+                Assert.Empty(new System.Windows.Documents.TextRange(doc.ContentStart, doc.ContentEnd).Text.Trim());
+            }
+            catch (Exception ex) { failure = ex; }
+        });
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+        worker.Join();
+        Assert.Null(failure);
     }
 
     [Fact]
@@ -179,12 +200,12 @@ public sealed class JournalTests : IDisposable
         var vm = _services.GetRequiredService<MainViewModel>();
         vm.OpenCommand.Execute(vm.Games.Single());
         var rows = vm.ReviewRows.ToArray();
-        Assert.Equal(7, rows.Length);
+        Assert.Equal(11, rows.Length);
         Assert.All(rows, row => Assert.Equal("10+", row.Options.Last().Label));
         rows[^2].Options[9].Command.Execute(null);
         rows[^1].Options.Last().Command.Execute(null);
         vm.Reload();
-        Assert.Equal(10, vm.ReviewRows.ElementAt(5).Score);
+        Assert.Equal(10, vm.ReviewRows.ElementAt(9).Score);
         Assert.True(vm.ReviewRows.Last().Options.Last().Selected);
         Assert.Contains("10+", vm.Selected!.Score);
         Assert.StartsWith("10", vm.MeanScore);

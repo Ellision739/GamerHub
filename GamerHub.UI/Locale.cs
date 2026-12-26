@@ -22,11 +22,9 @@ public static class Locale
         resources["UiMasterpiece"] = T("Шедевр", "Masterpiece");
         resources["UiNotApplicable"] = T("Не применимо к этой игре", "Not applicable to this game");
         resources["UiResetRating"] = T("Убрать оценку", "Clear rating");
-        resources["UiReviewTemplate"] = T("Шаблон рецензии", "Review template");
-        resources["UiCustomReviewHelp"] = T("Выберите критерии для этой игры. Скрытые оценки сохранятся.", "Choose criteria for this game. Hidden ratings are kept.");
-        resources["UiRememberReview"] = T("Запомнить набор", "Remember selection");
-        resources["UiSavedReview"] = T("Набор сохранён", "Selection saved");
-        resources["UiRememberHelp"] = T("Использовать этот набор при первом выборе «Свой» в других играх.", "Use this selection the first time you choose Custom in other games.");
+        resources["UiReviewTemplate"] = T("Вставить шаблон", "Insert outline");
+        resources["UiReviewTemplateHint"] = T("Вопросы добавятся в конец текста. Отменить вставку можно по Ctrl+Z.", "Questions are added after your text. Press Ctrl+Z to undo.");
+        resources["UiReviewText"] = T("Текст рецензии", "Review text");
         resources["UiTechnicalReview"] = T("Техническое состояние", "Technical performance");
         resources["UiBreakdown"] = T("Оценки по категориям", "Category ratings");
         resources["UiScale"] = T("Размер карточек", "Tile size");
