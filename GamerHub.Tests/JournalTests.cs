@@ -245,6 +245,41 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
+    public async Task HistoryPagesKeepAllSessionsInTotalsAndResetWithPeriod()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "History" };
+        store.SaveGame(game);
+        for (int i = 1; i <= 7; i++)
+        {
+            var start = DateTime.Today.AddDays(-i).AddHours(12).ToUniversalTime();
+            await _repository.SaveSessionAsync(Guid.NewGuid(), game.Id, start, start.AddMinutes(5));
+        }
+        var vm = _services.GetRequiredService<MainViewModel>();
+        var all = vm.PeriodHistory.ToArray();
+        Assert.Equal(7, all.Length);
+        Assert.Equal(all.Take(3), vm.PagedHistory);
+        Assert.False(vm.HasNewerSessions);
+        vm.OlderSessionsCommand.Execute(null);
+        Assert.Equal(all.Skip(3).Take(3), vm.PagedHistory);
+        Assert.Equal(7, vm.SessionCount);
+        vm.OlderSessionsCommand.Execute(null);
+        Assert.Equal(all.Last(), Assert.Single(vm.PagedHistory));
+        Assert.False(vm.HasOlderSessions);
+        vm.NewerSessionsCommand.Execute(null);
+        Assert.Equal("2 / 3", vm.HistoryPageLabel);
+        vm.Period = 1;
+        Assert.Empty(vm.PagedHistory);
+        Assert.False(vm.HasHistoryPages);
+        vm.Period = 0;
+        Assert.Equal(all.Take(3), vm.PagedHistory);
+        store.DeleteGame(game.Id);
+        vm.Reload();
+        Assert.Empty(vm.PagedHistory);
+        Assert.False(vm.HasHistoryPages);
+    }
+
+    [Fact]
     public async Task DeletingGamePreservesAlbumAndExcludesFileUntilManualAdd()
     {
         var dir = _root.CreateSubdirectory("TestGame");

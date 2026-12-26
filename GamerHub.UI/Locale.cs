@@ -15,6 +15,14 @@ public static class Locale
         English = language == "en";
         if (System.Windows.Application.Current?.Resources is not { } resources) return;
         resources["UiSaveNote"] = T("Сохранить", "Save");
+        resources["UiDeleteFromApp"] = T("Удалить из приложения", "Remove from app");
+        resources["UiRenamePhoto"] = T("Переименовать (F2)", "Rename (F2)");
+        resources["UiNewerSessions"] = T("Более новые сеансы", "Newer sessions");
+        resources["UiOlderSessions"] = T("Более ранние сеансы", "Older sessions");
+        resources["UiMinimize"] = T("Свернуть", "Minimize");
+        resources["UiMaximize"] = T("Развернуть", "Maximize");
+        resources["UiRestoreWindow"] = T("Восстановить", "Restore");
+        resources["UiCloseWindow"] = T("Закрыть", "Close");
         resources["UiDeleteGame"] = T("Удалить из библиотеки", "Remove from library");
         resources["UiDayBefore"] = T("Предыдущий день", "Previous day");
         resources["UiDayAfter"] = T("Следующий день", "Next day");

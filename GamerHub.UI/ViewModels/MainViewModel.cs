@@ -134,7 +134,7 @@ public partial class MainViewModel : ObservableObject
     private static string Time(long seconds) => TextFormatters.FormatTimeSpan(TimeSpan.FromSeconds(seconds));
     public string Total => Time(PlayedGames().Sum(g => g.Seconds));
     public int Completed => PlayedGames().Count(g => g.Game.Data.Status == Domain.Enums.GameStatus.Completed);
-    public int SessionCount => AllTime ? Games.Sum(g => g.Data.TotalSessionsCount) : PeriodHistory.Count();
+    public int SessionCount => AllTime ? Games.Sum(g => g.Data.TotalSessionsCount) : PeriodHistory.Count;
     public string Average => Time(PlayedGames().Sum(g => g.Seconds) / Math.Max(1, SessionCount));
     public string WeekLabel => $"{Week:dd.MM.yyyy}  —  {Week.AddDays(6):dd.MM.yyyy}";
     public string WeekTime => Time(Days.Sum(d => d.Seconds));
@@ -214,6 +214,7 @@ public partial class MainViewModel : ObservableObject
             // Checkpoints only affect elapsed time, not the library or photo collections.
             var play = History.FirstOrDefault(p => p.Entry.Id == id);
             play?.UpdateTime(end, game.TotalPlayTimeSeconds);
+            _periodEntries = null;
             OnPropertyChanged(nameof(HeroInfo));
             RefreshDay();
             if (SelectedSection == AppSection.Statistics)
@@ -258,6 +259,7 @@ public partial class MainViewModel : ObservableObject
         Games = _all.Where(g => !g.Data.Hidden).ToArray();
         Featured = Games.FirstOrDefault(g => g.Id == (Running ?? _spotlight)) ?? Games.FirstOrDefault(g => g.Installed) ?? Games.FirstOrDefault();
         Selected = _all.FirstOrDefault(g => g.Id == Selected?.Id);
+        _periodEntries = null;
         History = _all.SelectMany(g => g.Data.Sessions.Select(s => new Play(g, s))).OrderByDescending(p => p.Entry.StartTime).ToArray();
         var folders = _store.ReadFolders();
         // Keep legacy captures from excluded utilities accessible.
