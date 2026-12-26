@@ -114,9 +114,9 @@ public partial class DetailsView : UserControl
                 doc.Blocks.Clear();
 
             Paragraph? firstAnswer = null;
-            foreach (var question in outline.Questions)
+            foreach (var heading in outline.Headings)
             {
-                doc.Blocks.Add(new Paragraph(new Run(question))
+                doc.Blocks.Add(new Paragraph(new Run(heading))
                 {
                     FontWeight = FontWeights.Bold,
                     Foreground = Brushes.Plum,

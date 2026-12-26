@@ -248,6 +248,13 @@ public partial class MainViewModel : ObservableObject
     public void Reload()
     {
         _all = _store.Read().Select(g => new GameCard(g, SteamGridDbService.CachePath(_store.Root, g.CoverUrl))).ToArray();
+        RebuildViews();
+    }
+
+    internal bool ContainsGame(GameCard card) => _all.Contains(card);
+
+    private void RebuildViews()
+    {
         Games = _all.Where(g => !g.Data.Hidden).ToArray();
         Featured = Games.FirstOrDefault(g => g.Id == (Running ?? _spotlight)) ?? Games.FirstOrDefault(g => g.Installed) ?? Games.FirstOrDefault();
         Selected = _all.FirstOrDefault(g => g.Id == Selected?.Id);
