@@ -148,7 +148,13 @@ public partial class MainViewModel
     [RelayCommand]
     private void ViewPhoto(Photo photo) => Try(() =>
     {
-        var photos = (SelectedSection == AppSection.Details ? DetailPhotos : Gallery).ToArray();
+        if (photo.IsVideo)
+        {
+            if (!File.Exists(photo.Image.FilePath)) throw new FileNotFoundException(T("Видеофайл не найден.", "Video file not found."));
+            Process.Start(new ProcessStartInfo(photo.Image.FilePath) { UseShellExecute = true });
+            return;
+        }
+        var photos = (SelectedSection == AppSection.Details ? DetailPhotos : Gallery).Where(p => !p.IsVideo).ToArray();
         var viewer = new PhotoViewer(photos, photo, Importing ? null : _store.RenamePhoto)
             { Owner = System.Windows.Application.Current.MainWindow };
         viewer.ShowDialog();
@@ -190,7 +196,7 @@ public partial class MainViewModel
     private void RenamePhoto(Photo photo)
     {
         if (Importing) return;
-        Dialogs.NameItem(T("Переименовать снимок", "Rename screenshot"), photo.Name, name =>
+        Dialogs.NameItem(photo.IsVideo ? T("Переименовать видео", "Rename video") : T("Переименовать снимок", "Rename screenshot"), photo.Name, name =>
         {
             _store.RenamePhoto(photo.Image.Id, name);
             Reload();

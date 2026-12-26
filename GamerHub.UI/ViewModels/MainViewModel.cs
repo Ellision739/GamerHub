@@ -263,7 +263,7 @@ public partial class MainViewModel : ObservableObject
         History = _all.SelectMany(g => g.Data.Sessions.Select(s => new Play(g, s))).OrderByDescending(p => p.Entry.StartTime).ToArray();
         var folders = _store.ReadFolders();
         // Keep legacy captures from excluded utilities accessible.
-        _targets = [.. _all.Where(g => !g.Data.Hidden || GameDiscovery.IsUtility(g.Title, g.Data.ExecutablePath)).Select(AlbumTarget.From), .. folders.Select(f => new AlbumTarget(f.Id, f.Name, Standalone: true, IsFavorite: f.IsFavorite, Picture: f.Screenshots.MaxBy(p => p.CreatedAt)?.FilePath))];
+        _targets = [.. _all.Where(g => !g.Data.Hidden || GameDiscovery.IsUtility(g.Title, g.Data.ExecutablePath)).Select(AlbumTarget.From), .. folders.Select(f => new AlbumTarget(f.Id, f.Name, Standalone: true, IsFavorite: f.IsFavorite, Picture: f.Screenshots.Where(s => !s.FilePath.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)).MaxBy(p => p.CreatedAt)?.FilePath))];
         _created = [.. _all.Where(g => g.Data.HasAlbum).Select(g => g.Id), .. folders.Select(f => f.Id)];
         var owners = _targets.ToDictionary(t => t.Id);
         Photos = _all.Where(g => owners.ContainsKey(g.Id)).SelectMany(g => g.Data.Screenshots.Select(s => new Photo(owners[g.Id], s)))

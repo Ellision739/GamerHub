@@ -57,11 +57,17 @@ public static class Locale
         resources["UiConnect"] = T("Подключить", "Connect");
         resources["UiPasteYourSteamGridDBKey"] = T("Вставьте ключ SteamGridDB", "Paste your SteamGridDB key");
         resources["UiAutomaticallyDownloadCoversByGameTitle"] = T("Автоматически загружать обложки по названию игры", "Automatically download covers by game title");
-        resources["UiScreenshots"] = T("Снимки экрана", "Screenshots");
+        resources["UiScreenshots"] = T("Снимки и видео", "Screenshots and video");
+        resources["UiEndRecording"] = T("Остановить запись", "Stop recording");
+        resources["UiRecordVideo"] = T("Записывать видео по сочетанию клавиш", "Enable the video shortcut");
+        resources["UiVideoShortcut"] = T("Нажмите в игре, чтобы начать или остановить запись.", "Press in game to start or stop recording.");
+        resources["UiGameAudio"] = T("Записывать звук игры без микрофона", "Record game audio without the microphone");
+        resources["UiVideoHint"] = T("Записывается только окно игры. MP4 сохраняется в папке игры рядом со снимками. При закрытии игры запись завершится автоматически.",
+            "Only the game window is recorded. MP4 files are saved alongside the game’s screenshots. Closing the game stops the recording.");
         resources["UiEnableTheScreenshotShortcutWhilePlaying"] = T("Делать снимки по клавише во время игры", "Enable the screenshot shortcut while playing");
         resources["UiClickTheFieldThenPressA"] = T("Нажмите на поле, затем на нужную клавишу или сочетание.", "Click the field, then press a key or shortcut.");
         resources["UiCapturesTheGameAndOtherWindows"] = T("Снимок захватывает весь монитор с активной игрой. Если клавиша не срабатывает, проверьте файл запуска в карточке игры и попробуйте оконный режим без рамки.", "Captures the whole display with the active game. If the shortcut fails, check the game executable and try borderless windowed mode.");
-        resources["UiOpenFolder"] = T("Открыть снимки", "Open folder");
+        resources["UiOpenFolder"] = T("Открыть папку", "Open folder");
         resources["UiLanguage"] = T("Язык интерфейса", "Language");
         resources["UiBackgroundActivity"] = T("Работа в фоне", "Background activity");
         resources["UiKeepRunningInTheBackgroundWhen"] = T("Продолжать работу в фоне после закрытия окна", "Keep running in the background when the window closes");

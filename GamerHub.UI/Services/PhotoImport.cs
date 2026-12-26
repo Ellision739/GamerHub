@@ -28,6 +28,8 @@ public sealed partial class JournalStore
         foreach (var path in db.Screenshots.Where(s => s.GameId == gameId || s.GalleryFolderId == gameId).Select(s => s.FilePath))
         {
             token.ThrowIfCancellationRequested();
+            // Imported screenshots cannot duplicate a recording. Avoid reading multi-GB clips.
+            if (path.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)) continue;
             try
             {
                 using var input = File.OpenRead(path);

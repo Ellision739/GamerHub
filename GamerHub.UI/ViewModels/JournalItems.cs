@@ -104,11 +104,13 @@ public sealed record AlbumFolder(AlbumTarget Owner, Photo? Preview, int Count)
     public string LastPhoto => Preview == null ? T("Пока пусто", "Empty folder") : Preview.Date;
     public bool IsFavorite => Owner.IsFavorite;
     public string FavoriteHint => IsFavorite ? T("Убрать папку из избранного", "Remove folder from favorites") : T("Добавить папку в избранное", "Add folder to favorites");
-    public string Summary => $"{Count} {TextFormatters.GetDeclension(Count, T("снимок", "screenshot"), T("снимка", "screenshots"), T("снимков", "screenshots"))}";
+    public string Summary => $"{Count} {TextFormatters.GetDeclension(Count, T("файл", "file"), T("файла", "files"), T("файлов", "files"))}";
 }
 
 public sealed record Photo(AlbumTarget Game, Screenshot Image)
 {
+    public bool IsVideo => string.Equals(Path.GetExtension(Image.FilePath), ".mp4", StringComparison.OrdinalIgnoreCase);
+    public string? PreviewPath => IsVideo ? Game.Picture : Image.FilePath;
     public string Name => Path.GetFileNameWithoutExtension(Image.FilePath);
     public string Date => Image.CreatedAt.ToLocalTime().ToString("dd.MM.yy  HH:mm");
     public bool IsFavorite => Image.IsFavorite;

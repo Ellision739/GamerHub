@@ -11,6 +11,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <RecorderArchitecture>x64</RecorderArchitecture>
+    <RecorderArchitecture Condition="'$(RuntimeIdentifier)' == 'win-arm64' Or '$(Platform)' == 'ARM64'">ARM64</RecorderArchitecture>
+    <RecorderArchitecture Condition="'$(RuntimeIdentifier)' == 'win-x86' Or '$(Platform)' == 'x86'">x86</RecorderArchitecture>
     <UseWindowsForms>true</UseWindowsForms>
 	<NoWarn>$(NoWarn);NU1701</NoWarn>
 	<ApplicationIcon>Resources\Icons\app_icon.ico</ApplicationIcon>
@@ -40,6 +43,14 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.10" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.10" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.10" />
+    <!-- Select the mixed-mode DLL explicitly so the solution can still build as Any CPU. -->
+    <PackageReference Include="ScreenRecorderLib" Version="7.0.1" GeneratePathProperty="true" ExcludeAssets="build" />
+    <None Include="$(PkgScreenRecorderLib)\LICENSE" Link="ScreenRecorderLib.LICENSE.txt"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Reference Include="ScreenRecorderLib">
+      <HintPath>$(PkgScreenRecorderLib)\build\$(RecorderArchitecture)\ScreenRecorderLib.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
     <PackageReference Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>
 

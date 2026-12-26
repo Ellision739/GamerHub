@@ -73,6 +73,15 @@
                     <TextBlock Text="{DynamicResource UiClickTheFieldThenPressA}" Style="{StaticResource Help}" VerticalAlignment="Center"/>
                 </WrapPanel>
                 <TextBlock Text="{DynamicResource UiCapturesTheGameAndOtherWindows}" Style="{StaticResource Help}"/>
+                <Border Height="1" Background="#382F50" Margin="0,16"/>
+                <CheckBox x:Name="VideoCapture" Content="{DynamicResource UiRecordVideo}" Margin="0,0,0,10"/>
+                <WrapPanel Margin="0,2,0,10">
+                    <TextBox x:Name="VideoShortcut" Margin="0,0,12,0" Width="175" IsReadOnly="True" TextAlignment="Center"
+                             PreviewKeyDown="RecordKey" GotKeyboardFocus="BeginRecording" LostKeyboardFocus="EndRecording"/>
+                    <TextBlock Text="{DynamicResource UiVideoShortcut}" Style="{StaticResource Help}" VerticalAlignment="Center"/>
+                </WrapPanel>
+                <CheckBox x:Name="GameAudio" Content="{DynamicResource UiGameAudio}" Margin="0,0,0,10"/>
+                <TextBlock Text="{DynamicResource UiVideoHint}" Style="{StaticResource Help}"/>
                 <DockPanel Margin="0,12,0,0">
                     <Button DockPanel.Dock="Right" Content="{DynamicResource UiOpenFolder}" Command="{Binding OpenScreenshotsCommand}" Margin="12,0,0,0"/>
                     <Button Content="{DynamicResource UiBrowse}" Click="BrowseShots" DockPanel.Dock="Right" Margin="8,0,0,0"/>
