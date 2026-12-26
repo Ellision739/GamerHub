@@ -82,41 +82,63 @@
         <DockPanel Margin="0,22,0,12">
             <TextBlock Text="{DynamicResource UiReviewAndNotes}" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
         </DockPanel>
-        <Border Style="{StaticResource Panel}" Margin="0,0,0,12" Padding="16,14,0,0">
+        <Border Background="#1B1828" CornerRadius="12" BorderBrush="#39324D" BorderThickness="1" Padding="12" Margin="0,0,0,12">
             <StackPanel>
-                <WrapPanel Margin="0,0,16,6">
-                    <TextBlock Text="{DynamicResource UiReviewTemplate}" FontWeight="SemiBold" Foreground="#CBB7FD"
-                               Margin="0,0,18,6" VerticalAlignment="Center"/>
-                    <ItemsControl ItemsSource="{Binding ReviewTemplates}" Style="{StaticResource Tiles}"
-                                  ItemTemplate="{StaticResource ReviewChoice}"/>
+                <WrapPanel Margin="0,0,0,10">
+                    <WrapPanel.Resources>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="Focusable" Value="False"/><Setter Property="Height" Value="38"/>
+                            <Setter Property="MinWidth" Value="38"/><Setter Property="Margin" Value="0,0,6,0"/>
+                            <Setter Property="Padding" Value="9,4"/>
+                        </Style>
+                    </WrapPanel.Resources>
+                    <Button Content="B" FontWeight="Bold" Tag="{x:Static EditingCommands.ToggleBold}" Click="Format" ToolTip="{DynamicResource UiBold}"/>
+                    <Button Content="I" FontStyle="Italic" Tag="{x:Static EditingCommands.ToggleItalic}" Click="Format" ToolTip="{DynamicResource UiItalic}"/>
+                    <Button Tag="{x:Static EditingCommands.ToggleUnderline}" Click="Format" ToolTip="{DynamicResource UiUnderline}"><TextBlock Text="U" TextDecorations="Underline"/></Button>
+                    <Button Content="• ≡" Tag="{x:Static EditingCommands.ToggleBullets}" Click="Format" ToolTip="{DynamicResource UiBullets}"/>
+                    <ComboBox x:Name="Typeface" MinWidth="130" Width="136" SelectedIndex="0" Margin="4,0,6,0" SelectionChanged="ChangeFont" ToolTip="{DynamicResource UiFont}">
+                        <ComboBoxItem Content="Segoe UI"/><ComboBoxItem Content="Georgia"/><ComboBoxItem Content="Calibri"/>
+                        <ComboBoxItem Content="Arial"/><ComboBoxItem Content="Consolas"/><ComboBoxItem Content="Times New Roman"/>
+                    </ComboBox>
+                    <ComboBox x:Name="PointSize" MinWidth="70" Width="70" Margin="0,0,6,0" SelectedIndex="1" SelectionChanged="ChangeFont" ToolTip="{DynamicResource UiFontSize}">
+                        <ComboBoxItem Content="12"/><ComboBoxItem Content="15"/><ComboBoxItem Content="18"/>
+                        <ComboBoxItem Content="22"/><ComboBoxItem Content="26"/><ComboBoxItem Content="32"/>
+                    </ComboBox>
+                    <views:EmojiPicker x:Name="Picker"/>
+                    <Button Name="OutlineButton" Click="ToggleOutlines" Margin="6,0,0,0" Background="#493578"
+                            AutomationProperties.Name="{DynamicResource UiReviewTemplate}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{DynamicResource UiReviewTemplate}"/>
+                            <TextBlock x:Name="OutlineChevron" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" Margin="10,0,3,0" FontSize="11" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                 </WrapPanel>
-                <Border Background="#201B30" Padding="12,10,5,5" Margin="0,0,16,12" CornerRadius="10"
-                        Visibility="{Binding IsCustomReview, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Border Name="OutlinePanel" Visibility="Collapsed" Background="#241F36" CornerRadius="10" Padding="12,10,5,5" Margin="0,0,0,8">
                     <StackPanel>
-                        <DockPanel Margin="0,0,7,8">
-                            <Button DockPanel.Dock="Right" Command="{Binding RememberReviewSetCommand}" ToolTip="{DynamicResource UiRememberHelp}"
-                                    Padding="12,6" Margin="12,0,0,0" ToolTipService.ShowOnDisabled="True">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                        <Setter Property="Content" Value="{DynamicResource UiRememberReview}"/>
-                                        <Setter Property="Background" Value="#584084"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsSavedReviewSet}" Value="True">
-                                                <Setter Property="Content" Value="{DynamicResource UiSavedReview}"/>
-                                                <Setter Property="IsEnabled" Value="False"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <TextBlock Text="{DynamicResource UiCustomReviewHelp}" Style="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <ItemsControl ItemsSource="{Binding CustomCriteria}" Style="{StaticResource Tiles}"
-                                      ItemTemplate="{StaticResource ReviewChoice}"/>
+                        <TextBlock Text="{DynamicResource UiReviewTemplateHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,9"/>
+                        <ItemsControl ItemsSource="{Binding ReviewOutlines}" Style="{StaticResource Tiles}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Title}" Click="InsertOutline" ToolTip="{Binding Preview}"
+                                            Background="#41345E" Margin="0,0,7,6" Padding="12,6"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Border>
-                <Border Height="1" Background="#363047" Margin="0,0,16,12"/>
-                <TextBlock Text="{DynamicResource UiBreakdown}" Foreground="#CBB7FD" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <RichTextBox AutomationProperties.Name="{DynamicResource UiReviewText}" x:Name="Editor" MinHeight="130" MaxHeight="390" Padding="6" Background="Transparent" BorderThickness="0"
+                             Foreground="#F3F0FB" FontFamily="Segoe UI" FontSize="15" CaretBrush="White" SelectionBrush="#9966F0"
+                             VerticalScrollBarVisibility="Auto" TextChanged="Changed" IsInactiveSelectionHighlightEnabled="True"/>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Panel}" Margin="0,0,0,12" Padding="16,14,0,0">
+            <StackPanel>
+                <WrapPanel Margin="0,0,16,8">
+                    <TextBlock Text="{DynamicResource UiBreakdown}" FontWeight="SemiBold" Foreground="#CBB7FD"
+                               Margin="0,0,18,6" VerticalAlignment="Center"/>
+                    <ItemsControl ItemsSource="{Binding ReviewModes}" Style="{StaticResource Tiles}"
+                                  ItemTemplate="{StaticResource ReviewChoice}"/>
+                </WrapPanel>
                 <ItemsControl ItemsSource="{Binding ReviewRows}" Style="{StaticResource Tiles}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel SizeChanged="ResizeRatingGrid"/></ItemsPanelTemplate>
@@ -140,7 +162,7 @@
                                         </Style>
                                     </Button.Style>
                                 </Button>
-                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Label}" ToolTip="{Binding Hint}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                             </DockPanel>
                             <ItemsControl ItemsSource="{Binding Options}">
                                 <ItemsControl.Style>
@@ -194,35 +216,6 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </StackPanel>
-        </Border>
-        <Border Background="#1B1828" CornerRadius="12" BorderBrush="#39324D" BorderThickness="1" Padding="12">
-            <StackPanel>
-                <WrapPanel Margin="0,0,0,10">
-                    <WrapPanel.Resources>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Focusable" Value="False"/><Setter Property="Height" Value="38"/>
-                            <Setter Property="MinWidth" Value="38"/><Setter Property="Margin" Value="0,0,6,0"/>
-                            <Setter Property="Padding" Value="9,4"/>
-                        </Style>
-                    </WrapPanel.Resources>
-                    <Button Content="B" FontWeight="Bold" Tag="{x:Static EditingCommands.ToggleBold}" Click="Format" ToolTip="{DynamicResource UiBold}"/>
-                    <Button Content="I" FontStyle="Italic" Tag="{x:Static EditingCommands.ToggleItalic}" Click="Format" ToolTip="{DynamicResource UiItalic}"/>
-                    <Button Tag="{x:Static EditingCommands.ToggleUnderline}" Click="Format" ToolTip="{DynamicResource UiUnderline}"><TextBlock Text="U" TextDecorations="Underline"/></Button>
-                    <Button Content="• ≡" Tag="{x:Static EditingCommands.ToggleBullets}" Click="Format" ToolTip="{DynamicResource UiBullets}"/>
-                    <ComboBox x:Name="Typeface" Width="155" SelectedIndex="0" Margin="4,0,6,0" SelectionChanged="ChangeFont" ToolTip="{DynamicResource UiFont}">
-                        <ComboBoxItem Content="Segoe UI"/><ComboBoxItem Content="Georgia"/><ComboBoxItem Content="Calibri"/>
-                        <ComboBoxItem Content="Arial"/><ComboBoxItem Content="Consolas"/><ComboBoxItem Content="Times New Roman"/>
-                    </ComboBox>
-                    <ComboBox x:Name="PointSize" MinWidth="74" Width="74" Margin="0,0,6,0" SelectedIndex="1" SelectionChanged="ChangeFont" ToolTip="{DynamicResource UiFontSize}">
-                        <ComboBoxItem Content="12"/><ComboBoxItem Content="15"/><ComboBoxItem Content="18"/>
-                        <ComboBoxItem Content="22"/><ComboBoxItem Content="26"/><ComboBoxItem Content="32"/>
-                    </ComboBox>
-                    <views:EmojiPicker x:Name="Picker"/>
-                </WrapPanel>
-                <RichTextBox x:Name="Editor" MinHeight="130" MaxHeight="390" Padding="6" Background="Transparent" BorderThickness="0"
-                             Foreground="#F3F0FB" FontFamily="Segoe UI" FontSize="15" CaretBrush="White" SelectionBrush="#9966F0"
-                             VerticalScrollBarVisibility="Auto" TextChanged="Changed" IsInactiveSelectionHighlightEnabled="True"/>
             </StackPanel>
         </Border>
         <DockPanel Margin="0,24,0,12">
