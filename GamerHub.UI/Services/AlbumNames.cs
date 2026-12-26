@@ -17,7 +17,7 @@ public sealed partial class JournalStore
             throw new IOException(T("Такое имя уже занято.", "This name is already in use."));
     }
 
-    public void RenamePhoto(Guid id, string name)
+    public string RenamePhoto(Guid id, string name)
     {
         lock (_folders)
         {
@@ -29,11 +29,12 @@ public sealed partial class JournalStore
                 name = name[..^extension.Length];
             CheckName(name);
             var target = Path.Combine(Path.GetDirectoryName(old)!, name + extension);
-            if (target == old) return;
+            if (target == old) return old;
             if (!old.Equals(target, StringComparison.OrdinalIgnoreCase)) CheckDestination(target);
             File.Move(old, target);
             try { shot.FilePath = target; db.SaveChanges(); }
             catch { File.Move(target, old); throw; }
+            return target;
         }
     }
 

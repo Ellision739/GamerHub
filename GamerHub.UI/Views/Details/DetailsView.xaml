@@ -68,8 +68,35 @@
                 <ItemsControl ItemsSource="{Binding ReviewRows}" Style="{StaticResource Tiles}">
                     <ItemsControl.ItemTemplate><DataTemplate>
                         <StackPanel Width="326" Margin="0,0,16,14">
-                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <DockPanel Margin="0,0,3,6">
+                                <Button DockPanel.Dock="Right" Content="N/A" Command="{Binding ToggleNotApplicable}"
+                                        AutomationProperties.Name="{DynamicResource UiNotApplicable}" Padding="9,2" FontSize="11">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Setter Property="Foreground" Value="#C6BADA"/>
+                                            <Setter Property="ToolTip" Value="{DynamicResource UiNotApplicable}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding NotApplicable}" Value="True">
+                                                    <Setter Property="Background" Value="#CBB7FD"/>
+                                                    <Setter Property="Foreground" Value="#191329"/>
+                                                    <Setter Property="ToolTip" Value="{DynamicResource UiResetRating}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            </DockPanel>
                             <ItemsControl ItemsSource="{Binding Options}">
+                                <ItemsControl.Style>
+                                    <Style TargetType="ItemsControl">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding NotApplicable}" Value="True">
+                                                <Setter Property="Opacity" Value="0.5"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ItemsControl.Style>
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate><DataTemplate>
                                     <Button Content="{Binding Label}" Padding="0" Margin="0,0,3,0" Height="29" FontSize="12" Command="{Binding Command}">

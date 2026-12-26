@@ -1,8 +1,5 @@
 using GamerHub.UI.Services;
 using GamerHub.UI.ViewModels;
-using GamerHub.Infrastructure.Services;
-using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
@@ -19,11 +16,7 @@ public partial class MainWindow : Window
     private readonly Forms.NotifyIcon _tray;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private IntPtr _handle;
-    private CaptureShortcut? _registered;
     private bool _exit;
-    private IntPtr _foreground;
-    private Guid? _lastGame;
-    private bool _recording;
     private Play? _pending;
 
     public MainWindow(MainViewModel model, JournalStore store)
@@ -46,8 +39,6 @@ public partial class MainWindow : Window
         {
             if (_reviewDate != DateTime.Today) { UpdateReviewButton(); model.RefreshDay(); }
             if (model.Started is not { } start) return;
-            if (model.Settings.Capture && !_recording && GetForegroundWindow() != _foreground)
-                UpdateCapture();
             var elapsed = DateTime.UtcNow - start;
             model.ActiveGameTimerText = $"{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}";
         };
@@ -93,7 +84,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _exit = true;
-            EnableCapture(false);
+            StopCapture();
             _timer.Stop();
             _tray.Visible = false;
             var icon = _tray.Icon;
@@ -127,11 +118,7 @@ public partial class MainWindow : Window
     {
         _handle = new WindowInteropHelper(this).EnsureHandle();
         HwndSource.FromHwnd(_handle)?.AddHook(OnMessage);
-        UpdateCapture();
-        _model.PropertyChanged += (_, e) =>
-        {
-            if (!_exit && _lastGame != _model.Running) UpdateCapture();
-        };
+        StartCapture();
         if (!hidden) Show();
     }
 
@@ -144,74 +131,4 @@ public partial class MainWindow : Window
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
     }
-
-    public void BeginShortcutEdit()
-    {
-        _recording = true;
-        EnableCapture(false);
-    }
-
-    private bool IsGameWindow(IntPtr handle)
-    {
-        if (handle == IntPtr.Zero || _model.Running == null || _model.Featured is not { } active) return false;
-        GetWindowThreadProcessId(handle, out var pid);
-        return ProcessTracker.MatchesPath(pid, GameDiscovery.Key(active.Data.ExecutablePath));
-    }
-
-    public void UpdateCapture()
-    {
-        _recording = false;
-        _lastGame = _model.Running;
-        _foreground = GetForegroundWindow();
-        if (!EnableCapture(_model.Settings.Capture && IsGameWindow(_foreground), _model.Settings.Shortcut))
-            _tray.ShowBalloonTip(3000, "GameJournal", (Locale.English ? $"{_model.Settings.Shortcut} is in use" : $"Клавиша {_model.Settings.Shortcut} занята"), Forms.ToolTipIcon.Warning);
-    }
-
-    public bool EnableCapture(bool enable, CaptureShortcut shortcut = default)
-    {
-        if (enable && _registered == shortcut) return true;
-        if (_registered != null) UnregisterHotKey(_handle, 1);
-        _registered = null;
-        if (!enable) return true;
-        if (!RegisterHotKey(_handle, 1, 0x4000 | (uint)shortcut.Modifiers, (uint)shortcut.VirtualKey)) return false;
-        _registered = shortcut;
-        return true;
-    }
-
-    private IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
-    {
-        if (msg == 0x0312 && wParam == 1 && _model.Running is { } game)
-        {
-            handled = true;
-            try
-            {
-                var foreground = GetForegroundWindow();
-                if (!IsGameWindow(foreground)) { UpdateCapture(); return 0; }
-                var area = Forms.Screen.FromHandle(foreground).Bounds;
-                using var image = new Drawing.Bitmap(area.Width, area.Height);
-                using (var graphics = Drawing.Graphics.FromImage(image))
-                    graphics.CopyFromScreen(area.Location, Drawing.Point.Empty, area.Size);
-                var path = Path.Combine(_store.ImageFolder(game), $"{DateTime.Now:yyyyMMdd-HHmmss-fff}.png");
-                image.Save(path, Drawing.Imaging.ImageFormat.Png);
-                var id = _store.AddPhoto(game, path);
-                _model.Reload();
-                Dispatcher.InvokeAsync(() =>
-                {
-                    if (_exit) return;
-                    Views.Dialogs.NameItem(T("Название снимка", "Name your screenshot"), Path.GetFileNameWithoutExtension(path), name =>
-                    {
-                        _store.RenamePhoto(id, name);
-                        _model.Reload();
-                    }, capture: true);
-                });
-            }
-            catch (Exception ex) { _tray.ShowBalloonTip(3000, "GameJournal", ex.Message, Forms.ToolTipIcon.Error); }
-        }
-        return 0;
-    }
-
-    [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint key);
-    [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hwnd, int id);
-    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
 }

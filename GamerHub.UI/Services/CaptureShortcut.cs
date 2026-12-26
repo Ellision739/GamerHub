@@ -1,3 +1,5 @@
+using GamerHub.UI.ViewModels;
+using System.IO;
 using System.Windows.Input;
 
 namespace GamerHub.UI.Services;
@@ -13,6 +15,19 @@ public readonly record struct CaptureShortcut(int VirtualKey = 0x77, ModifierKey
             return null;
         var vk = KeyInterop.VirtualKeyFromKey(key);
         return vk == 0 ? null : new CaptureShortcut(vk, modifiers);
+    }
+
+    public static Guid? FindGame(IEnumerable<GameCard> games, string? foregroundPath)
+    {
+        if (string.IsNullOrEmpty(foregroundPath)) return null;
+        foreach (var card in games)
+        {
+            var game = card.Data;
+            if (game.Hidden || game.MarkedRemoved || !Path.IsPathFullyQualified(game.ExecutablePath)) continue;
+            if (string.Equals(game.ExecutablePath, foregroundPath, StringComparison.OrdinalIgnoreCase)
+                && !GameDiscovery.IsUtility(game.Title, game.ExecutablePath)) return game.Id;
+        }
+        return null;
     }
 
     public override string ToString()
