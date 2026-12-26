@@ -16,14 +16,6 @@ public record ReviewRow(string Label, RatingOption[] Options, int? Score, IRelay
 
 public partial class MainViewModel
 {
-    private static readonly (string Key, string Ru, string En)[] Criteria =
-    [
-        ("gameplay", "Геймплей", "Gameplay"), ("story", "Сюжет", "Story"),
-        ("visuals", "Графика", "Graphics"), ("difficulty", "Баланс сложности", "Difficulty balance"),
-        ("sound", "Звук и музыка", "Sound & music"), ("atmosphere", "Атмосфера", "Atmosphere"),
-        ("performance", "Оптимизация и баги", "Performance & bugs"), ("direction", "Режиссура", "Direction")
-    ];
-
     private static Dictionary<string, int> Scores(GameCard game) =>
         JsonSerializer.Deserialize<Dictionary<string, int>>(game.Data.ReviewScores ?? "{}") ?? [];
 
@@ -33,8 +25,9 @@ public partial class MainViewModel
         {
             if (Selected is not { } game) yield break;
             var scores = Scores(game);
-            foreach (var (key, ru, en) in Criteria)
+            foreach (var key in VisibleKeys(scores))
             {
+                var (_, ru, en) = Criteria.Single(c => c.Key == key);
                 int? value = scores.TryGetValue(key, out var saved) ? saved : null;
                 var options = Enumerable.Range(1, GameCard.Masterpiece).Select(n =>
                     new RatingOption(n, n <= value, n == value, ScoreCommand(game.Id, key, n)));
@@ -43,15 +36,23 @@ public partial class MainViewModel
         }
     }
 
-    private IRelayCommand ScoreCommand(Guid id, string key, int value) => new RelayCommand(() => Try(() =>
+    private IRelayCommand ScoreCommand(Guid id, string key, int value, string property = nameof(ReviewRows)) =>
+        new RelayCommand(() => Try(() => SetScore(id, key, value, property)));
+
+    private void SetScore(Guid id, string key, int value, string property)
     {
         if (Selected?.Id != id) return;
         var next = Scores(Selected);
         if (next.TryGetValue(key, out var current) && current == value) next.Remove(key);
         else next[key] = value;
-        var json = JsonSerializer.Serialize(next);
-        _store.UpdateScores(id, json);
-        Selected.Data.ReviewScores = json;
-        OnPropertyChanged(nameof(ReviewRows));
-    }));
+        SaveScores(Selected, next);
+        OnPropertyChanged(property);
+    }
+
+    private void SaveScores(GameCard game, Dictionary<string, int> scores)
+    {
+        var json = JsonSerializer.Serialize(scores);
+        _store.UpdateScores(game.Id, json);
+        game.Data.ReviewScores = json;
+    }
 }

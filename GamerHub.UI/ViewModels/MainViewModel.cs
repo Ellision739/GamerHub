@@ -327,7 +327,7 @@ public partial class MainViewModel : ObservableObject
         _note = game.Data.Review ?? "";
         NoteDirty = false;
         OnPropertyChanged(nameof(Note));
-        OnPropertyChanged(nameof(ReviewRows));
+        RefreshReview();
         SelectedSection = AppSection.Details;
         OnPropertyChanged(nameof(Selected));
         OnPropertyChanged(nameof(SelectedAlbum));

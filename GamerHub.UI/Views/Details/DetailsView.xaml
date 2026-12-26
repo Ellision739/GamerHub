@@ -2,6 +2,26 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:views="clr-namespace:GamerHub.UI.Views"
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels" Foreground="#F5F3FC">
+    <UserControl.Resources>
+        <DataTemplate x:Key="ReviewChoice" DataType="{x:Type vm:ReviewChoice}">
+            <Button Content="{Binding Label}" Command="{Binding Command}" Margin="0,0,7,6" Padding="12,6"
+                    AutomationProperties.ItemStatus="{Binding Selected}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                        <Setter Property="Background" Value="#2B253D"/>
+                        <Setter Property="BorderBrush" Value="#3D3551"/>
+                        <Setter Property="Foreground" Value="#DAD3EE"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Selected}" Value="True">
+                                <Setter Property="Background" Value="{Binding Color}"/>
+                                <Setter Property="Foreground" Value="#171126"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
     <StackPanel>
         <WrapPanel Margin="0,0,0,16">
             <Button Content="{DynamicResource UiLibrary}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Library}"/>
@@ -64,10 +84,45 @@
         </DockPanel>
         <Border Style="{StaticResource Panel}" Margin="0,0,0,12" Padding="16,14,0,0">
             <StackPanel>
+                <WrapPanel Margin="0,0,16,6">
+                    <TextBlock Text="{DynamicResource UiReviewTemplate}" FontWeight="SemiBold" Foreground="#CBB7FD"
+                               Margin="0,0,18,6" VerticalAlignment="Center"/>
+                    <ItemsControl ItemsSource="{Binding ReviewTemplates}" Style="{StaticResource Tiles}"
+                                  ItemTemplate="{StaticResource ReviewChoice}"/>
+                </WrapPanel>
+                <Border Background="#201B30" Padding="12,10,5,5" Margin="0,0,16,12" CornerRadius="10"
+                        Visibility="{Binding IsCustomReview, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,7,8">
+                            <Button DockPanel.Dock="Right" Command="{Binding RememberReviewSetCommand}" ToolTip="{DynamicResource UiRememberHelp}"
+                                    Padding="12,6" Margin="12,0,0,0" ToolTipService.ShowOnDisabled="True">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Setter Property="Content" Value="{DynamicResource UiRememberReview}"/>
+                                        <Setter Property="Background" Value="#584084"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSavedReviewSet}" Value="True">
+                                                <Setter Property="Content" Value="{DynamicResource UiSavedReview}"/>
+                                                <Setter Property="IsEnabled" Value="False"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <TextBlock Text="{DynamicResource UiCustomReviewHelp}" Style="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding CustomCriteria}" Style="{StaticResource Tiles}"
+                                      ItemTemplate="{StaticResource ReviewChoice}"/>
+                    </StackPanel>
+                </Border>
+                <Border Height="1" Background="#363047" Margin="0,0,16,12"/>
                 <TextBlock Text="{DynamicResource UiBreakdown}" Foreground="#CBB7FD" FontWeight="SemiBold" Margin="0,0,0,12"/>
                 <ItemsControl ItemsSource="{Binding ReviewRows}" Style="{StaticResource Tiles}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel SizeChanged="ResizeRatingGrid"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate><DataTemplate>
-                        <StackPanel Width="326" Margin="0,0,16,14">
+                        <StackPanel Margin="0,0,14,14">
                             <DockPanel Margin="0,0,3,6">
                                 <Button DockPanel.Dock="Right" Content="N/A" Command="{Binding ToggleNotApplicable}"
                                         AutomationProperties.Name="{DynamicResource UiNotApplicable}" Padding="9,2" FontSize="11">
@@ -125,6 +180,19 @@
                             </ItemsControl>
                         </StackPanel>
                     </DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Height="1" Background="#363047" Margin="0,0,16,12"/>
+                <TextBlock Text="{DynamicResource UiTechnicalReview}" FontWeight="SemiBold" Foreground="#CBB7FD" Margin="0,0,0,10"/>
+                <ItemsControl ItemsSource="{Binding TechnicalRows}" Style="{StaticResource Tiles}" Margin="0,0,16,4">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <WrapPanel Margin="0,0,26,4">
+                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,12,6"/>
+                                <ItemsControl ItemsSource="{Binding Choices}" Style="{StaticResource Tiles}"
+                                              ItemTemplate="{StaticResource ReviewChoice}"/>
+                            </WrapPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
         </Border>
