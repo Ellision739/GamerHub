@@ -67,22 +67,30 @@
                 <TextBlock Text="{DynamicResource UiBreakdown}" Foreground="#CBB7FD" FontWeight="SemiBold" Margin="0,0,0,12"/>
                 <ItemsControl ItemsSource="{Binding ReviewRows}" Style="{StaticResource Tiles}">
                     <ItemsControl.ItemTemplate><DataTemplate>
-                        <StackPanel Width="296" Margin="0,0,18,14">
-                            <DockPanel Margin="0,0,4,6">
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding Score, TargetNullValue=—}" Foreground="#68E7D1" FontWeight="Bold"/>
-                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
-                            </DockPanel>
+                        <StackPanel Width="326" Margin="0,0,16,14">
+                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Margin="0,0,0,6"/>
                             <ItemsControl ItemsSource="{Binding Options}">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate><DataTemplate>
-                                    <Button Content="{Binding Number}" Padding="0" Margin="0,0,3,0" Height="29" FontSize="12" Command="{Binding Command}">
+                                    <Button Content="{Binding Label}" Padding="0" Margin="0,0,3,0" Height="29" FontSize="12" Command="{Binding Command}">
                                         <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding Filled}" Value="True"><Setter Property="Background" Value="#573C8C"/></DataTrigger>
+                                                <DataTrigger Binding="{Binding IsMasterpiece}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FFD483"/>
+                                                    <Setter Property="ToolTip" Value="{DynamicResource UiMasterpiece}"/>
+                                                </DataTrigger>
                                                 <DataTrigger Binding="{Binding Selected}" Value="True">
                                                     <Setter Property="Background" Value="#68E7D1"/><Setter Property="Foreground" Value="#10172A"/>
                                                     <Setter Property="ToolTip" Value="{DynamicResource UiResetRating}"/>
                                                 </DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsMasterpiece}" Value="True"/>
+                                                        <Condition Binding="{Binding Selected}" Value="True"/>
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Background" Value="#FFD483"/>
+                                                </MultiDataTrigger>
                                             </Style.Triggers>
                                         </Style></Button.Style>
                                     </Button>

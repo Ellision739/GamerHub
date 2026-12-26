@@ -72,8 +72,8 @@ public partial class MainViewModel : ObservableObject
     public string[] Orders => [T("Сначала установленные", "Installed first"), T("Недавние", "Recent"), T("По названию", "Title"), T("По времени", "Playtime"), T("По оценке", "Rating"), T("Новые", "Newest")];
     public string[] Filters => [T("Все игры", "All games"), T("♥ Избранное", "♥ Favorites"), T("Установленные", "Installed"), T("Удалённые", "Uninstalled"), .. GameCard.Statuses,
         .. Games.Where(g => !string.IsNullOrWhiteSpace(g.Data.Collection)).Select(g => "• " + g.Data.Collection).Distinct().Order()];
-    public string[] AvailableGenres => [T("Все жанры", "All genres"), T("Без жанра", "No genre"), .. Games.Where(g => !string.IsNullOrWhiteSpace(g.Data.Genre))
-        .SelectMany(g => SteamGenres.Split(g.Data.Genre)).Select(SteamGenres.Display).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)];
+    public string[] AvailableGenres => SteamGenres.FilterOptions(Games
+        .SelectMany(g => SteamGenres.Split(g.Data.Genre)).Select(SteamGenres.Display));
     private AlbumTarget[] _targets = [];
     private HashSet<Guid> _created = [];
     public IEnumerable<AlbumFolder> Albums

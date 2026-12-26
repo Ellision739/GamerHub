@@ -35,6 +35,8 @@
         <TextBlock Text="{DynamicResource UiBoardNote}" DockPanel.Dock="Top" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,5,0,10"/>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
             <Button DockPanel.Dock="Right" Name="ToggleSelection" MinWidth="120" Click="ToggleAll" Margin="8,0,0,0"/>
+            <ComboBox DockPanel.Dock="Right" x:Name="GenreFilter" Width="200" Margin="8,0,0,0"
+                      SelectionChanged="ChangeGenre" AutomationProperties.Name="{DynamicResource UiGenre}"/>
             <Grid>
                 <TextBox Name="Search" TextChanged="Filter"/>
                 <TextBlock Text="{DynamicResource UiSearchByTitle}" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False">

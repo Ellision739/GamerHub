@@ -17,6 +17,7 @@ public partial class BoardSetup : Window
         public string Title { get; set; } = title;
         public string? Image { get; private set; } = image;
         public void SetImportedImage(string path) { Image = path; Imported = false; }
+        public string[] Genres { get; init; } = [];
         public bool Custom { get; } = custom;
         public bool Imported { get; private set; } = imported;
         private bool _included = selected;
@@ -56,7 +57,12 @@ public partial class BoardSetup : Window
         foreach (var item in _original.Extras)
             Add(new Entry(item.Id, item.Title, item.CoverPath, true, true));
         foreach (var game in games.OrderBy(g => g.Title))
-            Add(new Entry(game.Id, game.Title, game.Cover, current != null && current.LibraryIds?.Contains(game.Id) != false));
+            Add(new Entry(game.Id, game.Title, game.Cover, current != null && current.LibraryIds?.Contains(game.Id) != false)
+            {
+                Genres = SteamGenres.Split(game.Data.Genre).Select(SteamGenres.Display).ToArray()
+            });
+        GenreFilter.ItemsSource = SteamGenres.FilterOptions(_entries.SelectMany(e => e.Genres));
+        GenreFilter.SelectedIndex = 0;
         RefreshEntries();
         Loaded += (_, _) => { BoardName.Focus(); BoardName.SelectAll(); };
     }
@@ -69,10 +75,19 @@ public partial class BoardSetup : Window
 
     private Entry[] _visible = [];
     private bool _selecting;
-    private IEnumerable<Entry> Matches => _entries.Where(e => e.Title.Contains(Search.Text.Trim(), StringComparison.CurrentCultureIgnoreCase));
+    private void ChangeGenre(object sender, SelectionChangedEventArgs e) { if (IsLoaded) RefreshEntries(); }
+
     private void RefreshEntries()
     {
-        _visible = Matches.OrderByDescending(e => e.Imported).ToArray();
+        var query = Search.Text.Trim();
+        _visible = _entries.Where(e => e.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase)
+                && (GenreFilter.SelectedIndex switch
+                {
+                    0 => true,
+                    1 => e.Genres.Length == 0,
+                    _ => e.Genres.Contains((string)GenreFilter.SelectedItem, StringComparer.OrdinalIgnoreCase)
+                }))
+            .OrderByDescending(e => e.Imported).ToArray();
         Choices.Source = _visible;
         UpdateCount();
     }
@@ -83,7 +98,7 @@ public partial class BoardSetup : Window
         ToggleSelection.IsEnabled = _visible.Length > 0;
         ToggleSelection.SetResourceReference(ContentControl.ContentProperty,
             _visible.Length > 0 && _visible.All(e => e.Included) ? "UiBoardNone" : "UiBoardAll");
-        Feedback.Text = _visible.Length > 0 ? T($"Выбрано игр · {count}", $"Selected · {count}")
+        Feedback.Text = _visible.Length > 0 ? T($"Найдено · {_visible.Length}    Выбрано игр · {count}", $"Matches · {_visible.Length}    Selected · {count}")
             : T("Нет совпадений. Можно добавить свои изображения.", "No matches. You can add your own images.");
     }
 
@@ -136,6 +151,7 @@ public partial class BoardSetup : Window
         var picker = new OpenFileDialog { Filter = Dialogs.Images, Multiselect = true };
         if (picker.ShowDialog(this) != true) return;
         Search.Clear();
+        GenreFilter.SelectedIndex = 0;
         foreach (var path in picker.FileNames)
         {
             if (_entries.Any(e => string.Equals(e.Image, path, StringComparison.OrdinalIgnoreCase))) continue;

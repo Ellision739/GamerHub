@@ -155,8 +155,10 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
         game.Title = input.Title.Trim();
         game.MarkedRemoved = input.MarkedRemoved && input.ExecutablePath.Length > 0;
         var genre = input.Genre?.Trim();
+        if (db.Entry(game).State == EntityState.Added && SteamGenres.ExplicitTitle(game.Title))
+            genre = string.Join(", ", SteamGenres.Split(SteamGenres.Adult + ", " + genre));
         if (game.Genre != genre || string.IsNullOrWhiteSpace(genre))
-            game.GenresResolved = !string.IsNullOrWhiteSpace(genre);
+            game.GenresResolved = !string.IsNullOrWhiteSpace(input.Genre);
         game.Genre = genre;
         game.ExecutablePath = input.ExecutablePath;
         game.ExecutableName = Path.GetFileNameWithoutExtension(input.ExecutablePath);
