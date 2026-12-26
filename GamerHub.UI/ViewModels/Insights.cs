@@ -24,7 +24,10 @@ public partial class MainViewModel
     [ObservableProperty] private int _period;
     partial void OnPeriodChanged(int value)
     {
-        if (value >= 0) OnPropertyChanged(string.Empty);
+        if (value < 0) return;
+        _periodEntries = null;
+        _historyPage = 0;
+        OnPropertyChanged(string.Empty);
     }
     private DateTime Until => DateTime.Today.AddDays(1);
     public DateTime Since => Period switch
@@ -56,8 +59,46 @@ public partial class MainViewModel
     }
     public string BreakdownTitle => AllTime ? WeekLabel : RangeTitle;
     public string BreakdownTime => AllTime ? WeekTime : Total;
-    public IEnumerable<Play> PeriodHistory => AllTime ? VisibleHistory :
-        VisibleHistory.Where(p => p.Entry.EndTime > Since.ToUniversalTime() && p.Entry.StartTime < Until.ToUniversalTime());
+    private Play[]? _periodEntries;
+    private DateTime _historyDate;
+
+    // Charts and the pager share one snapshot until the period, day or session data changes.
+    public IReadOnlyList<Play> PeriodHistory
+    {
+        get
+        {
+            var today = DateTime.Today;
+            if (_periodEntries != null && today == _historyDate) return _periodEntries;
+            _historyDate = today;
+            if (AllTime) return _periodEntries = VisibleHistory.ToArray();
+            var start = Since.ToUniversalTime();
+            var end = Until.ToUniversalTime();
+            return _periodEntries = VisibleHistory.Where(p => p.Entry.EndTime > start && p.Entry.StartTime < end).ToArray();
+        }
+    }
+
+    private const int SessionsPerPage = 3;
+    private int _historyPage;
+    private int HistoryPageCount => (PeriodHistory.Count + SessionsPerPage - 1) / SessionsPerPage;
+    private int CurrentPage => Math.Clamp(_historyPage, 0, Math.Max(0, HistoryPageCount - 1));
+    public IEnumerable<Play> PagedHistory => PeriodHistory.Skip(CurrentPage * SessionsPerPage).Take(SessionsPerPage);
+    public bool HasHistoryPages => HistoryPageCount > 1;
+    public string HistoryPageLabel => $"{CurrentPage + 1} / {Math.Max(1, HistoryPageCount)}";
+    public bool HasNewerSessions => CurrentPage > 0;
+    public bool HasOlderSessions => CurrentPage + 1 < HistoryPageCount;
+
+    [RelayCommand] private void NewerSessions() => MoveHistory(-1);
+    [RelayCommand] private void OlderSessions() => MoveHistory(1);
+
+    private void MoveHistory(int delta)
+    {
+        _historyPage = Math.Clamp(CurrentPage + delta, 0, Math.Max(0, HistoryPageCount - 1));
+        OnPropertyChanged(nameof(PagedHistory));
+        OnPropertyChanged(nameof(HistoryPageLabel));
+        OnPropertyChanged(nameof(HasNewerSessions));
+        OnPropertyChanged(nameof(HasOlderSessions));
+    }
+
     private IEnumerable<(GameCard Game, long Seconds)> PlayedGames()
     {
         if (AllTime) return Games.Select(g => (g, g.Data.TotalPlayTimeSeconds));

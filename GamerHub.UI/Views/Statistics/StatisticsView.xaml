@@ -188,10 +188,63 @@
         </Grid>
         <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <StackPanel Margin="0,0,14,0">
-                <TextBlock Text="{DynamicResource UiSessionHistory}" Style="{StaticResource Heading}" Margin="0,10,0,14"/>
-                <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding PeriodHistory}" ItemTemplate="{StaticResource Session}" Tag="{DynamicResource UiNoEntriesYet}"/>
-            </StackPanel>
+            <Border Style="{StaticResource Block}" MinHeight="280">
+                <StackPanel>
+                    <DockPanel Height="28" Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
+                                    Visibility="{Binding HasHistoryPages, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Button Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="11" Width="28" Padding="0"
+                                    ToolTip="{DynamicResource UiNewerSessions}" AutomationProperties.Name="{DynamicResource UiNewerSessions}"
+                                    Command="{Binding NewerSessionsCommand}" IsEnabled="{Binding HasNewerSessions}"/>
+                            <TextBlock Text="{Binding HistoryPageLabel}" Foreground="#CBB6FA" FontSize="13" VerticalAlignment="Center" Margin="10,0"/>
+                            <Button Content="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="11" Width="28" Padding="0"
+                                    ToolTip="{DynamicResource UiOlderSessions}" AutomationProperties.Name="{DynamicResource UiOlderSessions}"
+                                    Command="{Binding OlderSessionsCommand}" IsEnabled="{Binding HasOlderSessions}"/>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource UiSessionHistory}" Style="{StaticResource Subtitle}" Margin="0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                    <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding PagedHistory}" Tag="{DynamicResource UiNoEntriesYet}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button HorizontalContentAlignment="Stretch" Height="66" Margin="0,2" Padding="10,0" Background="#242033"
+                                        FontWeight="Normal" Command="{Binding DataContext.RateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border CornerRadius="10" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#342A4E"/></Trigger>
+                                                <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="#413260"/></Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0">
+                                            <TextBlock Text="{Binding Time}" HorizontalAlignment="Right" FontSize="13"/>
+                                            <TextBlock Text="{Binding Rating}" Foreground="{Binding RatingColor}" HorizontalAlignment="Right" FontSize="13" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Game.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Date}" Style="{StaticResource Muted}" Margin="0,2"/>
+                                            <TextBlock Text="{Binding CommentPreview}" TextTrimming="CharacterEllipsis" Foreground="#D2BCFF" FontSize="13"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Button.ToolTip>
+                                        <ToolTip MaxWidth="420" Background="#241F35" Foreground="#F6F4FF" BorderBrush="#52436F" Padding="12,9">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Game.Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Entry.Comment}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </ToolTip>
+                                    </Button.ToolTip>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
             <Border Grid.Column="1" Style="{StaticResource Block}" VerticalAlignment="Top">
                 <StackPanel>
                     <DockPanel>

@@ -1,4 +1,4 @@
-<Window x:Class="GamerHub.UI.Views.YearStories"
+<Window Style="{StaticResource JournalWindow}" x:Class="GamerHub.UI.Views.YearStories"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize" Background="#13101F" Foreground="White"

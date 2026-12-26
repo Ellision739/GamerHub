@@ -25,6 +25,7 @@ public static partial class Dialogs
         private readonly StackPanel _fields = new() { Margin = new Thickness(26, 18, 26, 20) };
         public Form(string title)
         {
+            Style = (Style)FindResource("JournalWindow");
             Title = title;
             Owner = System.Windows.Application.Current.MainWindow;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;

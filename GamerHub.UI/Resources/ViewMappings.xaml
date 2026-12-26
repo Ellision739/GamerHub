@@ -1,6 +1,9 @@
 <ResourceDictionary xmlns:views="clr-namespace:GamerHub.UI.Views" xmlns:conv="clr-namespace:GamerHub.UI.Converters" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels">
+    <ResourceDictionary.MergedDictionaries>
+        <frame:WindowFrame xmlns:frame="clr-namespace:GamerHub.UI.Resources"/>
+    </ResourceDictionary.MergedDictionaries>
     <conv:ThumbnailConverter x:Key="Thumbnail"/>
     <LinearGradientBrush x:Key="ActionSurface" StartPoint="0,0" EndPoint=".95,1">
         <GradientStop Color="#8A56F5"/><GradientStop Color="#6732CE" Offset="1"/>

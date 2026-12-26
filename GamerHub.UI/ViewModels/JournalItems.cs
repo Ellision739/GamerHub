@@ -77,6 +77,7 @@ public sealed record Play(GameCard Game, Session Entry) : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new(nameof(Time)));
     }
 
+    public string? CommentPreview => Entry.Comment?.ReplaceLineEndings(" ");
     public string Date => Entry.StartTime.ToLocalTime().ToString("dd.MM.yyyy  ·  HH:mm");
     public string Time => TextFormatters.FormatTimeSpan(TimeSpan.FromSeconds(Entry.DurationSeconds));
     public string Rating => Entry.Rating is >= 1 and <= 5
