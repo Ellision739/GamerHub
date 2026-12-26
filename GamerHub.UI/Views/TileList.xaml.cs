@@ -1,3 +1,4 @@
+using GamerHub.UI.ViewModels;
 using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
@@ -31,6 +32,7 @@ public partial class TileList : UserControl
     public bool PrepareEmptySlots { get; set; }
     public int Columns { get; private set; } = 1;
 
+    private readonly List<ContentPresenter> _slots = [];
     private object[] _items = [];
     private DispatcherOperation? _pending;
     private int _first;
@@ -54,10 +56,25 @@ public partial class TileList : UserControl
     {
         var list = (TileList)sender;
         var items = list.Source?.Cast<object>().ToArray() ?? [];
-        if (items.Length != list._items.Length) list.Scroller.ScrollToTop();
+        bool removed = list.IsLibraryRemoval(items);
+        if (!removed && items.Length != list._items.Length) list.Scroller.ScrollToTop();
         list._items = items;
         list.Empty.Visibility = list._items.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         list.UpdateViewport(true);
+        if (removed && list.IsLoaded)
+        {
+            list._pending?.Abort();
+            list._pending = null;
+            list.Realize(reuseCards: true);
+        }
+    }
+
+    private bool IsLibraryRemoval(object[] next)
+    {
+        if (_items.Length != next.Length + 1 || DataContext is not MainViewModel model) return false;
+        int i = 0;
+        while (i < next.Length && ReferenceEquals(_items[i], next[i])) i++;
+        return _items[i] is GameCard card && !model.ContainsGame(card);
     }
 
     private void UpdateViewport(bool changed = false)
@@ -76,8 +93,11 @@ public partial class TileList : UserControl
         _first = first;
         _capacity = capacity;
         Columns = columns;
-        if (Surface.Children.Count > capacity)
-            Surface.Children.RemoveRange(capacity, Surface.Children.Count - capacity);
+        while (_slots.Count > capacity)
+        {
+            Surface.Children.Remove(_slots[^1]);
+            _slots.RemoveAt(_slots.Count - 1);
+        }
         if (changed)
         {
             // Don't leave a previous search or album clickable while the new batch is binding.
@@ -95,10 +115,10 @@ public partial class TileList : UserControl
         if (_pending?.Status == DispatcherOperationStatus.Pending)
             _pending.Priority = priority;
         else
-            _pending = Dispatcher.InvokeAsync(Realize, priority);
+            _pending = Dispatcher.InvokeAsync(() => Realize(), priority);
     }
 
-    private void Realize()
+    private void Realize(bool reuseCards = false)
     {
         if (!IsLoaded) return;
         // Move only rows crossing the viewport edge. Yield between batches to service input.
@@ -107,15 +127,25 @@ public partial class TileList : UserControl
         {
             int index = _first + _next++;
             int slot = index % _capacity;
-            if (slot >= Surface.Children.Count)
+            if (slot >= _slots.Count)
             {
                 if (index >= _items.Length && !PrepareEmptySlots) continue;
-                while (Surface.Children.Count <= slot)
-                    Surface.Children.Add(new ContentPresenter { ContentTemplate = TileTemplate });
+                while (_slots.Count <= slot)
+                {
+                    var presenter = new ContentPresenter { ContentTemplate = TileTemplate };
+                    _slots.Add(presenter);
+                    Surface.Children.Add(presenter);
+                }
                 budget -= 2;
             }
-            var tile = (ContentPresenter)Surface.Children[slot];
             var item = index < _items.Length ? _items[index] : null;
+            // Shift the visible presenters with their games, keeping decoded covers attached.
+            if (reuseCards && item != null && !ReferenceEquals(_slots[slot].Content, item))
+            {
+                int old = _slots.FindIndex(p => ReferenceEquals(p.Content, item));
+                if (old >= 0) (_slots[slot], _slots[old]) = (_slots[old], _slots[slot]);
+            }
+            var tile = _slots[slot];
             if (!ReferenceEquals(tile.Content, item))
             {
                 tile.Content = item;

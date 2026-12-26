@@ -12,14 +12,16 @@ public sealed class GameTrackerService(
     private sealed record PlaySession(Guid Id, Game Game, DateTime Start);
     private PlaySession? _active;
     private DateTime _lastSave;
+    private const int RefreshAndNotify = 1, RefreshOnly = 2;
     private int _libraryChanged;
     private int _rescan;
     public event Action<Guid, Game, DateTime>? SessionSaved;
     public event Action<Guid>? SessionFinished;
     public event Action<string>? ScanStatus;
-    public void Refresh(bool scan = false)
+    public void Refresh(bool scan = false, bool notify = true)
     {
-        Interlocked.Exchange(ref _libraryChanged, 1);
+        if (notify) Interlocked.Exchange(ref _libraryChanged, RefreshAndNotify);
+        else Interlocked.CompareExchange(ref _libraryChanged, RefreshOnly, 0);
         if (scan) Interlocked.Exchange(ref _rescan, 1);
     }
     public event Action<Game?, DateTime?>? GameChanged;
@@ -45,10 +47,11 @@ public sealed class GameTrackerService(
                     ScanStatus?.Invoke(await scan ? "" : T("Ошибка сканирования", "Scan failed"));
                     scan = null;
                 }
-                if (Interlocked.Exchange(ref _libraryChanged, 0) != 0)
+                var refresh = Interlocked.Exchange(ref _libraryChanged, 0);
+                if (refresh != 0)
                 {
                     games = await TrackableGames();
-                    GameChanged?.Invoke(_active?.Game ?? games.FirstOrDefault(), _active?.Start);
+                    if (refresh == RefreshAndNotify) GameChanged?.Invoke(_active?.Game ?? games.FirstOrDefault(), _active?.Start);
                 }
                 if (scan is null && (Interlocked.Exchange(ref _rescan, 0) != 0 || DateTime.UtcNow >= nextScan))
                 {
@@ -89,7 +92,7 @@ public sealed class GameTrackerService(
     {
         try
         {
-            await library.ScanAndSyncLibraryAsync(token, () => Interlocked.Exchange(ref _libraryChanged, 1));
+            await library.ScanAndSyncLibraryAsync(token, () => Interlocked.Exchange(ref _libraryChanged, RefreshAndNotify));
             return true;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }

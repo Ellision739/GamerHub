@@ -8,6 +8,6 @@ public interface IGameTrackerService
     event Action<Guid, Game, DateTime>? SessionSaved;
     event Action<Guid>? SessionFinished;
     event Action<string>? ScanStatus;
-    void Refresh(bool scan = false);
+    void Refresh(bool scan = false, bool notify = true);
     Task RunAsync(CancellationToken token);
 }

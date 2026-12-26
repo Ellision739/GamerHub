@@ -23,7 +23,7 @@ public static class Locale
         resources["UiNotApplicable"] = T("Не применимо к этой игре", "Not applicable to this game");
         resources["UiResetRating"] = T("Убрать оценку", "Clear rating");
         resources["UiReviewTemplate"] = T("Вставить шаблон", "Insert outline");
-        resources["UiReviewTemplateHint"] = T("Вопросы добавятся в конец текста. Отменить вставку можно по Ctrl+Z.", "Questions are added after your text. Press Ctrl+Z to undo.");
+        resources["UiReviewTemplateHint"] = T("Заголовки добавятся в конец текста. Отменить вставку можно по Ctrl+Z.", "Headings are added after your text. Press Ctrl+Z to undo.");
         resources["UiReviewText"] = T("Текст рецензии", "Review text");
         resources["UiTechnicalReview"] = T("Техническое состояние", "Technical performance");
         resources["UiBreakdown"] = T("Оценки по категориям", "Category ratings");

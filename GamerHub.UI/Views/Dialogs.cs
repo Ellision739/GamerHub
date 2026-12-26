@@ -151,7 +151,6 @@ public static partial class Dialogs
         var cover = form.FileField(T("Своя обложка", "Custom cover"), game.CoverImagePath, true);
         var status = form.Field(T("Статус", "Status"), new ComboBox { ItemsSource = GameCard.Statuses, SelectedIndex = (int)game.Status });
         var genre = form.Field(T("Жанры через запятую · оставьте пустым для автоподбора", "Genres separated by commas · leave blank for automatic lookup"), new TextBox { Text = card.Genres, MaxLength = 240 });
-        var score = form.Field(T("Оценка игры", "Game rating"), new ComboBox { ItemsSource = Scores(10).Append(GameCard.MasterpieceLabel).ToArray(), SelectedIndex = game.Score ?? 0 });
         form.Submit(T("Сохранить", "Save"), () =>
         {
             if (string.IsNullOrWhiteSpace(name.Text)) throw new InvalidOperationException(T("Укажите название.", "Enter a title."));
@@ -159,15 +158,13 @@ public static partial class Dialogs
             {
                 Id = game.Id, Title = name.Text, ExecutablePath = file.Text, LaunchPath = file.Text == game.ExecutablePath ? game.LaunchPath : null,
                 CoverImagePath = cover.Text, Collection = game.Collection, Review = game.Review,
-                Status = (GameStatus)status.SelectedIndex, Score = Score(score),
+                Status = (GameStatus)status.SelectedIndex, Score = game.Score,
                 Genre = genre.Text == card.Genres ? game.Genre : genre.Text, MarkedRemoved = game.MarkedRemoved && game.ExecutablePath == file.Text,
                 Hidden = game.Hidden, IsFavorite = game.IsFavorite
             });
         });
     }
 
-    private static string[] Scores(int max) => [T("Без оценки", "Unrated"), .. Enumerable.Range(1, max).Select(i => $"{i} / {max}")];
-    private static byte? Score(ComboBox score) => score.SelectedIndex > 0 ? (byte)score.SelectedIndex : null;
     public static void Rate(Play play, Action<byte?, string> save) =>
         new SessionRating(play, save) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
 }

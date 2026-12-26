@@ -76,52 +76,27 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
-    public void ReviewModesRetainAllSharedRatingsAndRestoreOnlineAnswers()
+    public void OlderOnlineReviewsUseSharedCriteriaAndPreserveStoredAnswers()
     {
         var store = _services.GetRequiredService<JournalStore>();
         var game = new Game { Title = "First", Review = "Note", Score = 9 };
         store.SaveGame(game);
-        store.SaveGame(new Game { Title = "Second" });
-        store.UpdateScores(game.Id, """{"$template":2,"story":11,"performance":5,"sound":0,"netcode":6,"bugs":0,"optimization":0}""");
+        store.UpdateScores(game.Id, """{"$online":1,"balance":4,"difficulty":7,"teamwork":8,"netcode":6,"sound":0}""");
         var vm = _services.GetRequiredService<MainViewModel>();
-        vm.OpenCommand.Execute(vm.Games.Single(g => g.Id == game.Id));
-        Assert.Equal(2, vm.ReviewModes.Length);
-        Assert.True(vm.ReviewModes[1].Selected);
-        Assert.Equal(13, vm.ReviewRows.Count());
-        Assert.Equal(6, vm.ReviewRows.Last().Score);
-        Assert.NotNull(vm.ReviewRows.Last().Hint);
-        vm.ReviewRows.ElementAt(11).ToggleNotApplicable.Execute(null);
-        vm.ReviewModes[0].Command.Execute(null);
-        vm.Reload();
-        Assert.True(vm.ReviewModes[0].Selected);
-        Assert.Equal(11, vm.ReviewRows.Count());
-        Assert.Equal(11, vm.ReviewRows.ElementAt(1).Score);
+        vm.OpenCommand.Execute(vm.Games.Single());
+        Assert.Equal(10, vm.ReviewRows.Count());
+        Assert.Equal(7, vm.ReviewRows.ElementAt(3).Score);
         Assert.True(vm.ReviewRows.ElementAt(4).NotApplicable);
-        Assert.Equal(2, vm.TechnicalRows.Length);
         Assert.Equal(2, vm.TechnicalRows[0].Choices.Length);
         Assert.Equal(3, vm.TechnicalRows[1].Choices.Length);
-        Assert.All(vm.TechnicalRows.SelectMany(t => t.Choices), option =>
-        {
-            Assert.NotEqual("N/A", option.Label);
-            Assert.False(option.Selected);
-        });
-        vm.TechnicalRows[0].Choices[0].Command.Execute(null);
-        vm.TechnicalRows[1].Choices[2].Command.Execute(null);
-        vm.ReviewModes[1].Command.Execute(null);
+        Assert.Equal("Нет", vm.TechnicalRows[1].Choices[0].Label);
+        vm.TechnicalRows[1].Choices[0].Command.Execute(null);
         vm.Reload();
-        Assert.True(vm.ReviewRows.ElementAt(11).NotApplicable);
-        Assert.Equal(6, vm.ReviewRows.Last().Score);
-        Assert.True(vm.TechnicalRows[0].Choices[0].Selected);
-        Assert.True(vm.TechnicalRows[1].Choices[2].Selected);
-        vm.TechnicalRows[1].Choices[2].Command.Execute(null);
-        Assert.All(vm.TechnicalRows[1].Choices, item => Assert.False(item.Selected));
-        var saved = store.Read().Single(g => g.Id == game.Id);
+        Assert.True(vm.TechnicalRows[1].Choices[0].Selected);
+        var saved = store.Read().Single();
+        Assert.Contains("netcode", saved.ReviewScores);
         Assert.Equal("Note", saved.Review);
         Assert.Equal((byte)9, saved.Score);
-        var stale = vm.ReviewModes[1].Command;
-        vm.OpenCommand.Execute(vm.Games.Single(g => g.Id != game.Id));
-        stale.Execute(null);
-        Assert.True(vm.ReviewModes[0].Selected);
     }
 
     [Fact]
@@ -129,7 +104,7 @@ public sealed class JournalTests : IDisposable
     {
         var vm = _services.GetRequiredService<MainViewModel>();
         var outlines = vm.ReviewOutlines;
-        Assert.All(outlines, outline => Assert.NotEmpty(outline.Questions));
+        Assert.All(outlines, outline => Assert.DoesNotContain("?", outline.Preview));
         Exception? failure = null;
         var worker = new Thread(() =>
         {
@@ -152,9 +127,9 @@ public sealed class JournalTests : IDisposable
                 UI.Views.Details.DetailsView.LoadNote(restored, encoded);
                 var text = new System.Windows.Documents.TextRange(restored.ContentStart, restored.ContentEnd).Text;
                 Assert.StartsWith(original, text);
-                Assert.Contains(outlines[0].Questions.Last(), text);
-                Assert.True(text.IndexOf("Ответ") > text.IndexOf(outlines[0].Questions[0]));
-                Assert.True(text.IndexOf("Ответ") < text.IndexOf(outlines[0].Questions[1]));
+                Assert.Contains(outlines[0].Headings.Last(), text);
+                Assert.True(text.IndexOf("Ответ") > text.IndexOf(outlines[0].Headings[0]));
+                Assert.True(text.IndexOf("Ответ") < text.IndexOf(outlines[0].Headings[1]));
                 var first = restored.Blocks.FirstBlock!;
                 Assert.Equal(System.Windows.FontWeights.Bold, new System.Windows.Documents.TextRange(
                     first.ContentStart, first.ContentEnd).GetPropertyValue(System.Windows.Documents.TextElement.FontWeightProperty));
@@ -163,7 +138,7 @@ public sealed class JournalTests : IDisposable
                 Assert.Equal(original, new System.Windows.Documents.TextRange(doc.ContentStart, doc.ContentEnd).Text.Trim());
                 doc.Blocks.Clear();
                 UI.Views.Details.DetailsView.AppendOutline(editor, outlines[1]);
-                Assert.Equal(outlines[1].Questions.Length * 2, doc.Blocks.Count);
+                Assert.Equal(outlines[1].Headings.Length * 2, doc.Blocks.Count);
                 Assert.True(editor.Undo());
                 Assert.Empty(new System.Windows.Documents.TextRange(doc.ContentStart, doc.ContentEnd).Text.Trim());
             }
@@ -200,12 +175,12 @@ public sealed class JournalTests : IDisposable
         var vm = _services.GetRequiredService<MainViewModel>();
         vm.OpenCommand.Execute(vm.Games.Single());
         var rows = vm.ReviewRows.ToArray();
-        Assert.Equal(11, rows.Length);
+        Assert.Equal(10, rows.Length);
         Assert.All(rows, row => Assert.Equal("10+", row.Options.Last().Label));
         rows[^2].Options[9].Command.Execute(null);
         rows[^1].Options.Last().Command.Execute(null);
         vm.Reload();
-        Assert.Equal(10, vm.ReviewRows.ElementAt(9).Score);
+        Assert.Equal(10, vm.ReviewRows.ElementAt(8).Score);
         Assert.True(vm.ReviewRows.Last().Options.Last().Selected);
         Assert.Contains("10+", vm.Selected!.Score);
         Assert.StartsWith("10", vm.MeanScore);
@@ -470,7 +445,7 @@ public sealed class JournalTests : IDisposable
         public event Action<Game?, DateTime?>? GameChanged { add { } remove { } }
         public event Action<Guid>? SessionFinished { add { } remove { } }
         public event Action<string>? ScanStatus { add { } remove { } }
-        public void Refresh(bool scan = false) { }
+        public void Refresh(bool scan = false, bool notify = true) { }
         public Task RunAsync(CancellationToken token) => Task.CompletedTask;
         public void Save(Guid session, Game game, DateTime time) => SessionSaved?.Invoke(session, game, time);
     }

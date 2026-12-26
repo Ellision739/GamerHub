@@ -96,11 +96,17 @@ public partial class MainViewModel
             $"Удалить «{card.Title}» из библиотеки? История, оценки и заметки будут удалены безвозвратно. Игра исчезнет из тир-листов. Файлы игры и снимки останутся.",
             $"Remove “{card.Title}” from the library? Its history, ratings and notes will be permanently deleted. It will disappear from tier lists. Game files and screenshots will be kept."))) return;
         if (Running == card.Id || !FlushNote()) return;
-        _store.DeleteGame(card.Id);
-        _tracker.Refresh();
-        if (SelectedSection == AppSection.Details) Navigate(AppSection.Library);
-        Reload();
+        RemoveFromLibrary(card);
     });
+
+    private void RemoveFromLibrary(GameCard card)
+    {
+        _store.DeleteGame(card.Id);
+        _tracker.Refresh(notify: false);
+        if (SelectedSection == AppSection.Details) Navigate(AppSection.Library);
+        _all = _all.Where(g => g.Id != card.Id).ToArray();
+        RebuildViews();
+    }
 
     [RelayCommand]
     private void Hide(GameCard card) => Try(() =>
