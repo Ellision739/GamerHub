@@ -39,8 +39,10 @@ public sealed class ProcessTracker : IProcessTracker
     }
 
     // Screenshots always require the full path, even if a game was identified by its window.
+    public static string? ExecutablePath(uint pid) => ImagePath(pid, out _);
+
     public static bool MatchesPath(uint pid, string expected) =>
-        string.Equals(ImagePath(pid, out _), expected, StringComparison.OrdinalIgnoreCase);
+        string.Equals(ExecutablePath(pid), expected, StringComparison.OrdinalIgnoreCase);
 
     internal static string? Match(string[] candidates, string? actual, bool denied, bool hasWindow)
     {

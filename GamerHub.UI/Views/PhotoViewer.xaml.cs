@@ -12,10 +12,14 @@ public partial class PhotoViewer : Window
     private readonly SemaphoreSlim _decoder = new(1);
     private int _index;
     private int _request;
+    private readonly Func<Guid, string, string>? _rename;
+    public bool Renamed { get; private set; }
 
-    public PhotoViewer(Photo[] photos, Photo start)
+    public PhotoViewer(Photo[] photos, Photo start, Func<Guid, string, string>? rename)
     {
         InitializeComponent();
+        _rename = rename;
+        if (rename == null) Edit.Visibility = Visibility.Collapsed;
         _index = Array.FindIndex(photos, p => p.Image.Id == start.Image.Id);
         _photos = _index < 0 ? [start] : photos;
         if (_index < 0) _index = 0;
@@ -27,9 +31,58 @@ public partial class PhotoViewer : Window
     private void Previous(object sender, RoutedEventArgs e) => Step(-1);
     private void Forward(object sender, RoutedEventArgs e) => Step(1);
 
+    private void BeginRename(object sender, RoutedEventArgs e)
+    {
+        if (_rename == null) return;
+        TitleBar.Visibility = Visibility.Collapsed;
+        Editor.Visibility = Visibility.Visible;
+        Prev.IsEnabled = Next.IsEnabled = false;
+        NewName.Text = _photos[_index].Name;
+        NewName.Focus();
+        NewName.SelectAll();
+    }
+
+    private void CancelRename(object sender, RoutedEventArgs e)
+    {
+        NameError.Text = "";
+        Editor.Visibility = Visibility.Collapsed;
+        TitleBar.Visibility = Visibility.Visible;
+        Prev.IsEnabled = Next.IsEnabled = true;
+        Focus();
+    }
+
+    private void SaveRename(object sender, RoutedEventArgs e)
+    {
+        if (_rename == null) return;
+        var photo = _photos[_index];
+        try
+        {
+            if (photo.Name != NewName.Text.Trim())
+            {
+                photo.Image.FilePath = _rename(photo.Image.Id, NewName.Text.Trim());
+                Title = Caption.Text = photo.Name;
+                Renamed = true;
+                if (Picture.Source == null) Step(0);
+            }
+            CancelRename(sender, e);
+        }
+        catch (Exception ex)
+        {
+            NameError.Text = ex.GetBaseException().Message;
+            NewName.Focus();
+        }
+    }
+
     private void KeyPressed(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape) Close();
+        if (Editor.Visibility == Visibility.Visible)
+        {
+            if (e.Key == Key.Escape) CancelRename(sender, e);
+            else if (e.Key == Key.Enter && NewName.IsKeyboardFocused) SaveRename(sender, e);
+            else return;
+        }
+        else if (e.Key == Key.F2) BeginRename(sender, e);
+        else if (e.Key == Key.Escape) Close();
         else if (e.Key is Key.Left or Key.Right && _photos.Length > 1) Step(e.Key == Key.Left ? -1 : 1);
         else return;
         e.Handled = true;
@@ -51,7 +104,7 @@ public partial class PhotoViewer : Window
             if (request != _request) return;
             var bitmap = await Task.Run(() =>
             {
-                using var stream = File.OpenRead(photo.Image.FilePath);
+                using var stream = File.Open(photo.Image.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
                 var result = new BitmapImage();
                 result.BeginInit();
                 result.CacheOption = BitmapCacheOption.OnLoad;

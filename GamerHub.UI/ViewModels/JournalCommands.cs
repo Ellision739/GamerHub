@@ -140,8 +140,14 @@ public partial class MainViewModel
     });
 
     [RelayCommand]
-    private void ViewPhoto(Photo photo) => Try(() => new PhotoViewer((SelectedSection == AppSection.Details ? DetailPhotos : Gallery).ToArray(), photo)
-        { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog());
+    private void ViewPhoto(Photo photo) => Try(() =>
+    {
+        var photos = (SelectedSection == AppSection.Details ? DetailPhotos : Gallery).ToArray();
+        var viewer = new PhotoViewer(photos, photo, Importing ? null : _store.RenamePhoto)
+            { Owner = System.Windows.Application.Current.MainWindow };
+        viewer.ShowDialog();
+        if (viewer.Renamed) Reload();
+    });
 
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private bool _importing;
     private CancellationTokenSource? _importStop;

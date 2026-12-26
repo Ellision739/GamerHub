@@ -47,6 +47,51 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
+    public void NotApplicableIsDistinctFromMissingAndCanBeReplaced()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Example" };
+        store.SaveGame(game);
+        store.UpdateScores(game.Id, """{"difficulty":7,"performance":8}""");
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.OpenCommand.Execute(vm.Games.Single());
+        ReviewRow Story() => vm.ReviewRows.ElementAt(1);
+        Assert.Null(Story().Score);
+        Assert.False(Story().NotApplicable);
+        Story().ToggleNotApplicable.Execute(null);
+        vm.Reload();
+        Assert.True(Story().NotApplicable);
+        Assert.All(Story().Options, option => Assert.False(option.Filled || option.Selected));
+        Story().Options.Last().Command.Execute(null);
+        vm.Reload();
+        Assert.False(Story().NotApplicable);
+        Assert.True(Story().Options.Last().Selected);
+        Story().ToggleNotApplicable.Execute(null);
+        Story().ToggleNotApplicable.Execute(null);
+        vm.Reload();
+        Assert.Null(Story().Score);
+        Assert.Equal(7, vm.ReviewRows.ElementAt(3).Score);
+        Assert.Equal(8, vm.ReviewRows.ElementAt(6).Score);
+    }
+
+    [Fact]
+    public void ScreenshotTargetRequiresTheExactVisibleInstalledGameRegardlessOfOrder()
+    {
+        var first = new GameCard(new Game { Title = "First", ExecutablePath = @"C:\A\Game.exe" });
+        var second = new GameCard(new Game { Title = "Second", ExecutablePath = @"C:\B\Game.exe" });
+        var utility = new GameCard(new Game { Title = "Editor", ExecutablePath = @"C:\A\Notepad++.exe" });
+        GameCard[] library = [first, second, utility];
+        Assert.Equal(second.Id, CaptureShortcut.FindGame(library, @"c:\b\GAME.EXE"));
+        Assert.Null(CaptureShortcut.FindGame(library, @"C:\C\Game.exe"));
+        Assert.Null(CaptureShortcut.FindGame(library, utility.Data.ExecutablePath));
+        Assert.Null(CaptureShortcut.FindGame(library, null));
+        first.Data.Hidden = true;
+        second.Data.MarkedRemoved = true;
+        Assert.Null(CaptureShortcut.FindGame(library, first.Data.ExecutablePath));
+        Assert.Null(CaptureShortcut.FindGame(library, second.Data.ExecutablePath));
+    }
+
+    [Fact]
     public void MasterpiecePersistsButDoesNotInflateTheTenPointAverage()
     {
         var store = _services.GetRequiredService<JournalStore>();
@@ -1100,7 +1145,7 @@ public sealed class JournalTests : IDisposable
         File.WriteAllText(second, "other");
         store.AddPhoto(game.Id, second);
         Assert.Throws<IOException>(() => store.RenamePhoto(id, "Taken"));
-        store.RenamePhoto(id, "First flight");
+        Assert.Equal(Path.Combine(store.ImageFolder(game.Id), "First flight.png"), store.RenamePhoto(id, "First flight.png"));
         store.RenameAlbum(game.Id, "Space");
         var saved = Assert.Single(store.Read());
         Assert.Equal("Outer Wilds", saved.Title);

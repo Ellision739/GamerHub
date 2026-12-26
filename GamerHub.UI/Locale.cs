@@ -20,6 +20,7 @@ public static class Locale
         resources["UiDayAfter"] = T("Следующий день", "Next day");
         resources["UiDailyEmpty"] = T("За этот день сеансов нет", "No sessions on this day");
         resources["UiMasterpiece"] = T("Шедевр", "Masterpiece");
+        resources["UiNotApplicable"] = T("Не применимо к этой игре", "Not applicable to this game");
         resources["UiResetRating"] = T("Убрать оценку", "Clear rating");
         resources["UiBreakdown"] = T("Оценки по категориям", "Category ratings");
         resources["UiScale"] = T("Размер карточек", "Tile size");
@@ -47,7 +48,7 @@ public static class Locale
         resources["UiScreenshots"] = T("Снимки экрана", "Screenshots");
         resources["UiEnableTheScreenshotShortcutWhilePlaying"] = T("Делать снимки по клавише во время игры", "Enable the screenshot shortcut while playing");
         resources["UiClickTheFieldThenPressA"] = T("Нажмите на поле, затем на нужную клавишу или сочетание.", "Click the field, then press a key or shortcut.");
-        resources["UiCapturesTheGameAndOtherWindows"] = T("В снимок попадут игра и другие окна на том же мониторе. В полноэкранном режиме захват может быть недоступен.", "Captures the game and other windows on the same display. Exclusive fullscreen may prevent capture.");
+        resources["UiCapturesTheGameAndOtherWindows"] = T("Снимок захватывает весь монитор с активной игрой. Если клавиша не срабатывает, проверьте файл запуска в карточке игры и попробуйте оконный режим без рамки.", "Captures the whole display with the active game. If the shortcut fails, check the game executable and try borderless windowed mode.");
         resources["UiOpenFolder"] = T("Открыть снимки", "Open folder");
         resources["UiLanguage"] = T("Язык интерфейса", "Language");
         resources["UiBackgroundActivity"] = T("Работа в фоне", "Background activity");
