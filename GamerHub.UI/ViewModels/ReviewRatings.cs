@@ -3,7 +3,11 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace GamerHub.UI.ViewModels;
 
-public record RatingOption(int Number, bool Filled, bool Selected, IRelayCommand Command);
+public record RatingOption(int Number, bool Filled, bool Selected, IRelayCommand Command)
+{
+    public bool IsMasterpiece => Number == GameCard.Masterpiece;
+    public string Label => IsMasterpiece ? "10+" : Number.ToString();
+}
 public record ReviewRow(string Label, RatingOption[] Options, int? Score);
 
 public partial class MainViewModel
@@ -12,7 +16,8 @@ public partial class MainViewModel
     [
         ("gameplay", "Геймплей", "Gameplay"), ("story", "Сюжет", "Story"),
         ("visuals", "Графика", "Graphics"), ("difficulty", "Сложность", "Difficulty"),
-        ("sound", "Звук и музыка", "Sound & music"), ("atmosphere", "Атмосфера", "Atmosphere")
+        ("sound", "Звук и музыка", "Sound & music"), ("atmosphere", "Атмосфера", "Atmosphere"),
+        ("performance", "Оптимизация и баги", "Performance & bugs"), ("direction", "Режиссура", "Direction")
     ];
 
     private static Dictionary<string, int> Scores(GameCard game) =>
@@ -27,7 +32,7 @@ public partial class MainViewModel
             foreach (var (key, ru, en) in Criteria)
             {
                 var value = scores.GetValueOrDefault(key);
-                yield return new ReviewRow(T(ru, en), Enumerable.Range(1, 10).Select(n =>
+                yield return new ReviewRow(T(ru, en), Enumerable.Range(1, GameCard.Masterpiece).Select(n =>
                     new RatingOption(n, n <= value, n == value, new RelayCommand(() => Try(() =>
                     {
                         if (Selected?.Id != game.Id) return;

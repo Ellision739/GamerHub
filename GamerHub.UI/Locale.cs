@@ -19,6 +19,7 @@ public static class Locale
         resources["UiDayBefore"] = T("Предыдущий день", "Previous day");
         resources["UiDayAfter"] = T("Следующий день", "Next day");
         resources["UiDailyEmpty"] = T("За этот день сеансов нет", "No sessions on this day");
+        resources["UiMasterpiece"] = T("Шедевр", "Masterpiece");
         resources["UiResetRating"] = T("Убрать оценку", "Clear rating");
         resources["UiBreakdown"] = T("Оценки по категориям", "Category ratings");
         resources["UiScale"] = T("Размер карточек", "Tile size");
@@ -149,7 +150,7 @@ public static class Locale
         resources["UiBoardAll"] = T("Выбрать все", "Select all");
         resources["UiBoardNone"] = T("Снять выбор", "Clear selection");
         resources["UiBoardCover"] = T("Обложка списка", "List cover");
-        resources["UiBoardNote"] = T("Отметь нужные игры или загрузи изображения. Подписи можно изменить в списке.", "Select games or add images. Edit imported titles directly in the list.");
+        resources["UiBoardNote"] = T("«Выбрать все» отмечает только найденные игры. При смене жанра выбор сохраняется.", "Select all applies to matching games only. Changing genres keeps your selection.");
         resources["UiWelcomeBack"] = T("←  Назад", "←  Back");
         resources["UiWelcomeSkip"] = T("Пропустить", "Skip");
         resources["UiWelcomeSteam"] = T("Искать игры Steam", "Search for Steam games");

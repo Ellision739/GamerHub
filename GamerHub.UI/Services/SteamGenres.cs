@@ -7,6 +7,17 @@ namespace GamerHub.UI.Services;
 
 public sealed class SteamGenres(HttpClient http)
 {
+    public const string Adult = "18+";
+    private static readonly HashSet<string> AdultTags = new(StringComparer.OrdinalIgnoreCase)
+    {
+        Adult, "Hentai", "Хентай", "Adult Only", "Adults Only", "Adult Only Sexual Content",
+        "Erotica", "Эротика", "Pornographic", "NSFW"
+    };
+
+    public static bool ExplicitTitle(string title) => Regex.IsMatch(title,
+        @"(?<!\d)18\s*\+|(?<!\p{L})(?:хентай|хентайная|hentai|nsfw|эротика|porn|порно|adults? only)(?!\p{L})",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+
     private static readonly Dictionary<string, string> Genres = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Action"] = "Экшен", ["Adventure"] = "Приключения", ["Action-Adventure"] = "Экшен-приключение",
@@ -29,21 +40,28 @@ public sealed class SteamGenres(HttpClient http)
     };
 
     public static string[] Split(string? genres) => (genres ?? "").Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        .Select(g => AdultTags.Contains(g) ? Adult : g)
+        .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(g => g != Adult).ToArray();
     public static string Display(string genre) => Locale.English ? Genres.FirstOrDefault(e => e.Value == genre).Key ?? genre : genre;
+    public static string[] FilterOptions(IEnumerable<string> genres) =>
+        [T("Все жанры", "All genres"), T("Без жанра", "No genre"), .. genres.Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g != Adult).ThenBy(g => g, StringComparer.CurrentCultureIgnoreCase)];
+
     public static string? Pick(IEnumerable<string> names) => Ranked(names).FirstOrDefault();
     public static string? PickMany(IEnumerable<string> names)
     {
-        var result = string.Join(", ", Ranked(names).Distinct().Take(5));
+        var ranked = Ranked(names).Distinct().ToArray();
+        var result = string.Join(", ", ranked.Take(ranked.FirstOrDefault() == Adult ? 6 : 5));
         return result.Length == 0 ? null : result;
     }
 
     private static IEnumerable<string> Ranked(IEnumerable<string> names) => names
-        .Where(Genres.ContainsKey)
-        .OrderBy(n => n is "Action" or "Adventure" or "Casual" ? 1 : 0)
-        .Select(n => Genres[n]);
+        .Select(n => n.Trim())
+        .Where(n => AdultTags.Contains(n) || Genres.ContainsKey(n))
+        .OrderBy(n => AdultTags.Contains(n) ? -1 : n is "Action" or "Adventure" or "Casual" ? 1 : 0)
+        .Select(n => AdultTags.Contains(n) ? Adult : Genres[n]);
 
-    private static async Task<string?> Read(Func<Task<string?>> query, CancellationToken token)
+    private static async Task<TResult?> Read<TResult>(Func<Task<TResult?>> query, CancellationToken token) where TResult : class
     {
         try { return await query(); }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException
@@ -68,22 +86,42 @@ public sealed class SteamGenres(HttpClient http)
         return int.TryParse(match, out var id) ? id : null;
     }
 
-    public Task<string?> FindAsync(string title, CancellationToken token) => Read(async () =>
+    public async Task<string?> FindAsync(string title, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+        var adult = ExplicitTitle(title);
         var id = await AppIdAsync(title, token);
-        if (id == null) return null;
+        if (id == null) return adult ? Adult : null;
 
-        // A store page may be unavailable or age-gated. Fall back to the catalog genres.
-        var html = await Read(async () => await http.GetStringAsync($"app/{id}/?l=english&cc=us", token), token);
-        if (html != null)
+        var tags = await Read(async () =>
         {
-            var tags = Regex.Matches(html, "class=\"app_tag\"[^>]*>\\s*([^<]+)", RegexOptions.None, TimeSpan.FromSeconds(1))
-                .Take(10).Select(m => WebUtility.HtmlDecode(m.Groups[1].Value.Trim()));
-            if (PickMany(tags) is { } genre) return genre;
+            var html = await http.GetStringAsync($"app/{id}/?l=english&cc=us", token);
+            return Regex.Matches(html, @"class\s*=\s*[""'][^""']*\bapp_tag\b[^""']*[""'][^>]*>\s*([^<]+)",
+                RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1))
+                .Select(m => WebUtility.HtmlDecode(m.Groups[1].Value.Trim())).ToList();
+        }, token) ?? [];
+        if (adult) tags.Insert(0, Adult);
+
+        // A store page may be missing, incomplete or age-gated. Preserve its tags if the catalog fails.
+        if (!tags.Any(AdultTags.Contains) || !tags.Any(Genres.ContainsKey))
+        {
+            var catalog = await Read(async () =>
+            {
+                using var details = JsonDocument.Parse(await http.GetStringAsync($"api/appdetails?appids={id}&l=english&cc=us", token));
+                var game = details.RootElement.GetProperty(id.Value.ToString()).GetProperty("data");
+                if (game.GetProperty("type").GetString() != "game") return null;
+                var result = new List<string>();
+                // Explicit sexual content only. Violence or a general mature rating is not sufficient.
+                if (game.TryGetProperty("content_descriptors", out var descriptors) &&
+                    descriptors.TryGetProperty("ids", out var ids) &&
+                    ids.EnumerateArray().Any(i => i.TryGetInt32(out var code) && code is 3 or 4))
+                    result.Add(Adult);
+                if (game.TryGetProperty("genres", out var genres))
+                    result.AddRange(genres.EnumerateArray().Select(e => e.GetProperty("description").GetString() ?? ""));
+                return result;
+            }, token);
+            if (catalog != null) tags.AddRange(catalog);
         }
-        using var details = JsonDocument.Parse(await http.GetStringAsync($"api/appdetails?appids={id}&l=english&cc=us", token));
-        var game = details.RootElement.GetProperty(id.Value.ToString()).GetProperty("data");
-        if (game.GetProperty("type").GetString() != "game") return null;
-        return PickMany(game.GetProperty("genres").EnumerateArray().Select(e => e.GetProperty("description").GetString() ?? ""));
-    }, token);
+        return PickMany(tags);
+    }
 }

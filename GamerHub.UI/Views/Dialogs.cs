@@ -151,7 +151,7 @@ public static partial class Dialogs
         var cover = form.FileField(T("Своя обложка", "Custom cover"), game.CoverImagePath, true);
         var status = form.Field(T("Статус", "Status"), new ComboBox { ItemsSource = GameCard.Statuses, SelectedIndex = (int)game.Status });
         var genre = form.Field(T("Жанры через запятую · оставьте пустым для автоподбора", "Genres separated by commas · leave blank for automatic lookup"), new TextBox { Text = card.Genres, MaxLength = 240 });
-        var score = form.Field(T("Оценка игры", "Game rating"), new ComboBox { ItemsSource = Scores(10), SelectedIndex = game.Score ?? 0 });
+        var score = form.Field(T("Оценка игры", "Game rating"), new ComboBox { ItemsSource = Scores(10).Append(GameCard.MasterpieceLabel).ToArray(), SelectedIndex = game.Score ?? 0 });
         form.Submit(T("Сохранить", "Save"), () =>
         {
             if (string.IsNullOrWhiteSpace(name.Text)) throw new InvalidOperationException(T("Укажите название.", "Enter a title."));

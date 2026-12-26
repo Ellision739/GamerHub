@@ -69,7 +69,8 @@ public sealed class LibraryManagerService(
 
         async Task FillGenresAsync()
         {
-            var pending = library.Where(g => !g.Hidden && !g.GenresResolved && SteamGenres.Split(g.Genre).Length < 2
+            var pending = library.Where(g => !g.Hidden && !g.GenresResolved
+                && (SteamGenres.ExplicitTitle(g.Title) || SteamGenres.Split(g.Genre).Length < 2)
                 && !GameDiscovery.IsUtility(g.Title, g.ExecutablePath));
             await Parallel.ForEachAsync(pending, new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = 2 },
                 async (game, ct) =>

@@ -47,6 +47,83 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
+    public void MasterpiecePersistsButDoesNotInflateTheTenPointAverage()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        store.SaveGame(new Game { Title = "Example", Score = GameCard.Masterpiece });
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.OpenCommand.Execute(vm.Games.Single());
+        var rows = vm.ReviewRows.ToArray();
+        Assert.Equal(8, rows.Length);
+        Assert.All(rows, row => Assert.Equal("10+", row.Options.Last().Label));
+        rows[^2].Options[9].Command.Execute(null);
+        rows[^1].Options.Last().Command.Execute(null);
+        vm.Reload();
+        Assert.Equal(10, vm.ReviewRows.ElementAt(6).Score);
+        Assert.True(vm.ReviewRows.Last().Options.Last().Selected);
+        Assert.Contains("10+", vm.Selected!.Score);
+        Assert.StartsWith("10", vm.MeanScore);
+        vm.ReviewRows.Last().Options.Last().Command.Execute(null);
+        vm.Reload();
+        Assert.Null(vm.ReviewRows.Last().Score);
+    }
+
+    [Fact]
+    public void AdultTagHasPriorityAndDoesNotDisplaceOtherGenres()
+    {
+        var tags = SteamGenres.PickMany(["RPG", "FPS", "Co-op", "Horror", "Simulation", "Story Rich", "Hentai", "NSFW"]);
+        Assert.Equal(6, SteamGenres.Split(tags).Length);
+        Assert.Equal("18+", SteamGenres.Split(tags)[0]);
+        Assert.Equal(["18+", "RPG"], SteamGenres.Split("RPG; Хентай, 18+"));
+        Assert.Null(SteamGenres.PickMany(["Violent", "Mature", "Nudity"]));
+        Assert.False(SteamGenres.ExplicitTitle("2018+"));
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Example (18+)", Genre = "RPG" };
+        store.SaveGame(game);
+        Assert.Equal("18+, RPG", store.Read().Single().Genre);
+        store.SaveGame(game);
+        Assert.Equal("RPG", store.Read().Single().Genre);
+    }
+
+    [Fact]
+    public async Task RescanCatchesExplicitTitleOfflineAndKeepsExistingGenres()
+    {
+        await _repository.AddAsync(new Game { Title = "Hentai Example", Genre = "RPG, Инди" });
+        var scanner = _services.GetRequiredService<LibraryManagerService>();
+        await scanner.ScanAndSyncLibraryAsync(default);
+        var store = _services.GetRequiredService<JournalStore>();
+        Assert.Equal("18+, RPG, Инди", store.Read().Single().Genre);
+    }
+
+    private sealed class StoreHandler(int descriptor) : System.Net.Http.HttpMessageHandler
+    {
+        protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, CancellationToken token)
+        {
+            var body = request.RequestUri!.AbsolutePath switch
+            {
+                "/api/storesearch/" => """{"items":[{"type":"app","id":123,"name":"Example"}]}""",
+                "/api/appdetails" => """{"123":{"data":{"type":"game","content_descriptors":{"ids":[CODE]},"genres":[{"description":"RPG"}]}}}"""
+                    .Replace("CODE", descriptor.ToString()),
+                _ => descriptor == 0 ? string.Concat(Enumerable.Repeat("<a class='app_tag'>Action</a>", 12))
+                    + "<a class='app_tag'>Hentai</a>" : "<html>Age check</html>"
+            };
+            return Task.FromResult(new System.Net.Http.HttpResponseMessage { Content = new System.Net.Http.StringContent(body) });
+        }
+    }
+
+    [Theory]
+    [InlineData(0, "18+, Экшен")]
+    [InlineData(3, "18+, RPG")]
+    [InlineData(4, "18+, RPG")]
+    [InlineData(2, "RPG")]
+    [InlineData(5, "RPG")]
+    public async Task StoreUsesLateTagsOrCatalogDescriptors(int descriptor, string expected)
+    {
+        using var http = new System.Net.Http.HttpClient(new StoreHandler(descriptor)) { BaseAddress = new Uri("https://example.invalid/") };
+        Assert.Equal(expected, await new SteamGenres(http).FindAsync("Example", default));
+    }
+
+    [Fact]
     public async Task DeletingGamePreservesAlbumAndExcludesFileUntilManualAdd()
     {
         var dir = _root.CreateSubdirectory("TestGame");

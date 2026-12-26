@@ -30,7 +30,14 @@ public sealed record GameCard(Game Data, string? Cache = null) : INotifyProperty
         File.Exists(Cache) ? Cache : string.IsNullOrWhiteSpace(Data.CoverUrl) ? null : Data.CoverUrl;
     public string Time => TextFormatters.FormatTimeSpan(TimeSpan.FromSeconds(Data.TotalPlayTimeSeconds));
     public string Played => Data.LastPlayedAt?.ToLocalTime().ToString("dd.MM.yyyy  HH:mm") ?? (Installed ? T("Ещё не запускалась", "Never played") : T("Нет записанных сеансов", "No recorded sessions"));
-    public string Score => Data.Score is null ? T("Без оценки", "Unrated") : $"★  {Data.Score} / 10";
+    public const byte Masterpiece = 11;
+    public static string MasterpieceLabel => T("10+ · Шедевр", "10+ · Masterpiece");
+    public string Score => Data.Score switch
+    {
+        null => T("Без оценки", "Unrated"),
+        Masterpiece => $"★  {MasterpieceLabel}",
+        _ => $"★  {Data.Score} / 10"
+    };
     public bool IsFavorite => Data.IsFavorite;
     internal void SetGenre(string? genre)
     {
