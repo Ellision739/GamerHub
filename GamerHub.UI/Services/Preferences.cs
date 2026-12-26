@@ -15,6 +15,9 @@ public sealed class Preferences
     public bool Rate { get; set; } = true;
     public CaptureShortcut Shortcut { get; set; } = CaptureShortcut.Default;
     public bool Capture { get; set; }
+    public bool VideoCapture { get; set; } = true;
+    public CaptureShortcut VideoShortcut { get; set; } = CaptureShortcut.VideoDefault;
+    public bool GameAudio { get; set; } = true;
     public int CoverScale { get; set; } = 100;
     public int AlbumScale { get; set; } = 100;
     public int PhotoScale { get; set; } = 100;
@@ -29,6 +32,9 @@ public sealed class Preferences
         {
             if (saved.ShortcutVersion == 0 && saved.Shortcut == new CaptureShortcut(0x91))
                 saved.Shortcut = CaptureShortcut.Default;
+            // Preserve a previously assigned screenshot key on upgrade.
+            if (saved.Capture && saved.Shortcut == saved.VideoShortcut)
+                saved.VideoCapture = false;
             return saved;
         }
         return new Preferences

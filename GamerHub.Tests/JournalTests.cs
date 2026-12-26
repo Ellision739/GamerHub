@@ -771,10 +771,40 @@ public sealed class JournalTests : IDisposable
     {
         var settings = _services.GetRequiredService<Preferences>();
         Assert.Equal("F8", settings.Shortcut.ToString());
+        Assert.True(settings.VideoCapture);
+        Assert.Equal("Ctrl + F9", settings.VideoShortcut.ToString());
+        settings.VideoShortcut = new CaptureShortcut(0x7A);
+        settings.GameAudio = false;
         settings.Shortcut = new CaptureShortcut(0x79, System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Alt);
         settings.Save(_root.FullName);
         var loaded = Preferences.Load(new ConfigurationBuilder().Build(), _root.FullName);
         Assert.Equal("Ctrl + Alt + F10", loaded.Shortcut.ToString());
+        Assert.Equal("F11", loaded.VideoShortcut.ToString());
+        Assert.False(loaded.GameAudio);
+    }
+
+    [Fact]
+    public void RecordedClipsShareTheGameAlbumAndKeepTheirExtension()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Clips" };
+        store.SaveGame(game);
+        var folder = store.ImageFolder(game.Id);
+        var now = DateTime.Now;
+        var path = GameVideo.NewPath(folder, now);
+        File.WriteAllText(path, "test");
+        Assert.NotEqual(path, GameVideo.NewPath(folder, now));
+        var id = store.AddPhoto(game.Id, path);
+        var vm = _services.GetRequiredService<MainViewModel>();
+        var album = Assert.Single(vm.Albums);
+        Assert.Equal(game.Id, album.Owner.Id);
+        Assert.True(album.Preview!.IsVideo);
+        Assert.NotEqual(path, album.Preview.PreviewPath);
+        var name = store.RenamePhoto(id, "Final");
+        Assert.Equal(Path.Combine(folder, "Final.mp4"), name);
+        store.RenameAlbum(game.Id, "Highlights");
+        Assert.True(File.Exists(Path.Combine(store.ImageFolder(game.Id), "Final.mp4")));
+        Assert.Equal(0, new YearReview(now.Year, [], vm.Games, vm.Photos).Screenshots);
     }
 
     [Fact]

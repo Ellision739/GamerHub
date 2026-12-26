@@ -55,6 +55,9 @@ public partial class MainWindow : Window
                 menu.Items[1].Text = T("Выход", "Quit");
             }
         };
+        EndRecording.Click += (_, _) => StopVideo();
+        _stopVideo.Click += (_, _) => StopVideo();
+        menu.Items.Add(_stopVideo);
         _tray = new Forms.NotifyIcon
         {
             Text = "GameJournal", Icon = Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),
@@ -79,6 +82,11 @@ public partial class MainWindow : Window
             {
                 args.Cancel = true;
                 Hide();
+            }
+            else if (_videoStop != null)
+            {
+                args.Cancel = true;
+                FinishVideoAndExit();
             }
         };
         Closed += (_, _) =>

@@ -13,7 +13,9 @@ namespace GamerHub.UI;
 public partial class MainWindow
 {
     private CaptureShortcut? _registered;
-    private bool _recording;
+    private CaptureShortcut? _registeredVideo;
+    private bool _videoBusy;
+    private bool _editingShortcut;
     private IntPtr _foreground;
     private Guid? _captureGame;
     private bool _shortcutBusy;
@@ -33,7 +35,9 @@ public partial class MainWindow
         _timer.Tick += (_, _) =>
         {
             // Recover from missed focus events, startup races and temporary shortcut conflicts.
-            if (_model.Settings.Capture && (_foreground != GetForegroundWindow() || _shortcutBusy ||
+            CheckVideoWindow();
+            if ((_model.Settings.Capture || _model.Settings.VideoCapture) &&
+                (_foreground != GetForegroundWindow() || _shortcutBusy || _videoBusy ||
                 (_model.Running != null && _captureGame == null))) RefreshCapture();
         };
         _model.PropertyChanged += (_, e) =>
@@ -48,26 +52,26 @@ public partial class MainWindow
         if (_focusHook != IntPtr.Zero) UnhookWinEvent(_focusHook);
         _focusHook = IntPtr.Zero;
         _f8Timer.Stop();
-        EnableCapture(false);
+        ClearShortcuts();
         _handle = IntPtr.Zero;
     }
 
     public void BeginShortcutEdit()
     {
-        _recording = true;
+        _editingShortcut = true;
         _f8Timer.Stop();
-        EnableCapture(false);
+        ClearShortcuts();
     }
 
     public void UpdateCapture()
     {
-        _recording = false;
+        _editingShortcut = false;
         RefreshCapture();
     }
 
     private Guid? ForegroundGame(IntPtr window)
     {
-        if (window == IntPtr.Zero || App.Demo || !_model.Settings.Capture) return null;
+        if (window == IntPtr.Zero || App.Demo || !(_model.Settings.Capture || _model.Settings.VideoCapture)) return null;
         GetWindowThreadProcessId(window, out var pid);
         if (pid == 0 || pid == Environment.ProcessId) return null;
         return CaptureShortcut.FindGame(_model.Games, ProcessTracker.ExecutablePath(pid));
@@ -75,15 +79,14 @@ public partial class MainWindow
 
     private void RefreshCapture()
     {
-        if (_exit || _recording || _handle == IntPtr.Zero) return;
+        if (_exit || _editingShortcut || _handle == IntPtr.Zero) return;
         _foreground = GetForegroundWindow();
         _captureGame = ForegroundGame(_foreground);
-        var shortcut = _model.Settings.Shortcut;
-        var busy = !EnableCapture(_captureGame.HasValue, shortcut);
-        if (busy && !_shortcutBusy)
-            _tray.ShowBalloonTip(3000, "GameJournal", T($"Клавиша {shortcut} занята. Выберите другую в настройках.",
-                $"{shortcut} is in use. Choose another shortcut in Settings."), Forms.ToolTipIcon.Warning);
-        _shortcutBusy = busy;
+        var settings = _model.Settings;
+        var shot = settings.Capture && _captureGame.HasValue;
+        var video = settings.VideoCapture && (_captureGame.HasValue || _videoStop != null);
+        UpdateShortcut(1, ref _registered, ref _shortcutBusy, shot ? settings.Shortcut : null);
+        UpdateShortcut(2, ref _registeredVideo, ref _videoBusy, video ? settings.VideoShortcut : null);
         if (_registered == CaptureShortcut.Default)
         {
             if (!_f8Timer.IsEnabled) _f8Down = false;
@@ -92,24 +95,60 @@ public partial class MainWindow
         else _f8Timer.Stop();
     }
 
-    public bool EnableCapture(bool enable, CaptureShortcut shortcut = default)
+    private void ClearShortcuts()
     {
-        if (enable && _registered == shortcut) return true;
-        if (_registered != null) UnregisterHotKey(_handle, 1);
-        _registered = null;
-        if (!enable) return true;
-        if (!RegisterHotKey(_handle, 1, 0x4000 | (uint)shortcut.Modifiers, (uint)shortcut.VirtualKey)) return false;
-        _registered = shortcut;
+        Register(1, ref _registered, null);
+        Register(2, ref _registeredVideo, null);
+    }
+
+    private bool Register(int id, ref CaptureShortcut? current, CaptureShortcut? next)
+    {
+        if (current == next) return true;
+        if (current != null) UnregisterHotKey(_handle, id);
+        current = null;
+        if (next is not { } shortcut) return true;
+        if (!RegisterHotKey(_handle, id, 0x4000 | (uint)shortcut.Modifiers, (uint)shortcut.VirtualKey)) return false;
+        current = shortcut;
         return true;
+    }
+
+    private void UpdateShortcut(int id, ref CaptureShortcut? current, ref bool busy, CaptureShortcut? next)
+    {
+        var failed = !Register(id, ref current, next);
+        if (failed && !busy)
+        {
+            _pending = null;
+            _tray.ShowBalloonTip(3000, "GameJournal", T($"Клавиша {next} занята. Выберите другую в настройках.",
+                $"{next} is in use. Choose another shortcut in Settings."), Forms.ToolTipIcon.Warning);
+        }
+        busy = failed;
+    }
+
+    public void ValidateShortcuts(CaptureShortcut? shot, CaptureShortcut? video)
+    {
+        if (shot != null && shot == video)
+            throw new InvalidOperationException(T("Выберите разные клавиши для снимков и видео.", "Use different shortcuts for screenshots and video."));
+        if (_videoStop != null && video != _registeredVideo)
+            throw new InvalidOperationException(T("Сначала завершите запись видео.", "Stop the recording first."));
+        ClearShortcuts();
+        try
+        {
+            foreach (var key in new[] { shot, video })
+                if (!Register(1, ref _registered, key))
+                    throw new InvalidOperationException(T($"Клавиша {key} занята.", $"{key} is in use."));
+        }
+        finally { ClearShortcuts(); UpdateCapture(); }
     }
 
     private IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == 0x0312 && wParam == 1 && _registered is { } shortcut &&
+        var registered = wParam == 1 ? _registered : wParam == 2 ? _registeredVideo : null;
+        if (msg == 0x0312 && registered is { } shortcut &&
             ((lParam.ToInt64() >> 16) & 0xffff) == shortcut.VirtualKey &&
             (lParam.ToInt64() & 0x0f) == (int)shortcut.Modifiers)
         {
             handled = true;
+            if (wParam == 2) { ToggleVideo(); return 0; }
             if (shortcut == CaptureShortcut.Default) _f8Down = true;
             CaptureFrame();
         }
@@ -119,7 +158,7 @@ public partial class MainWindow
     private void CheckF8()
     {
         // Some games swallow WM_HOTKEY. Check just F8, only while registered over a verified game.
-        if (_registered != CaptureShortcut.Default || _recording || _exit) return;
+        if (_registered != CaptureShortcut.Default || _editingShortcut || _exit) return;
         if (_foreground != GetForegroundWindow()) { RefreshCapture(); return; }
         bool down = GetAsyncKeyState(CaptureShortcut.Default.VirtualKey) < 0;
         var pressed = down && !_f8Down;
@@ -129,7 +168,7 @@ public partial class MainWindow
 
     private void CaptureFrame()
     {
-        if (_exit || _recording || _captureGame is not { } game || _registered != _model.Settings.Shortcut) return;
+        if (_exit || _editingShortcut || _captureGame is not { } game || _registered != _model.Settings.Shortcut) return;
         try
         {
             var foreground = GetForegroundWindow();

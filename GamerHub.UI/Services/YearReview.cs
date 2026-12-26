@@ -36,7 +36,7 @@ public sealed class YearReview
         var until = first.AddYears(1).ToUniversalTime();
         bool InYear(DateTime utc) => utc >= from && utc < until;
         Added = library.Count(g => !g.Data.Hidden && InYear(g.Data.CreatedAt));
-        Screenshots = photos.Count(p => InYear(p.Image.CreatedAt) && !p.Game.Hidden);
+        Screenshots = photos.Count(p => !p.IsVideo && InYear(p.Image.CreatedAt) && !p.Game.Hidden);
         var days = new SortedDictionary<DateTime, long>();
         var sessions = new List<AnnualSession>();
 

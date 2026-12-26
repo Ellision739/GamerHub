@@ -10,17 +10,17 @@ namespace GamerHub.UI.Views.Settings;
 
 public partial class SettingsView : UserControl
 {
-    private CaptureShortcut _shortcut;
+    private CaptureShortcut _shortcut, _videoShortcut;
     private readonly System.Windows.Threading.DispatcherTimer _feedbackTimer = new() { Interval = TimeSpan.FromSeconds(2.5) };
     private void BeginRecording(object sender, KeyboardFocusChangedEventArgs e)
     {
         ((MainWindow)Window.GetWindow(this)).BeginShortcutEdit();
-        Shortcut.Text = T("Нажмите клавиши…", "Press a shortcut…");
+        ((TextBox)sender).Text = T("Нажмите клавиши…", "Press a shortcut…");
     }
 
     private void EndRecording(object sender, KeyboardFocusChangedEventArgs e)
     {
-        Shortcut.Text = _shortcut.ToString();
+        ((TextBox)sender).Text = (sender == Shortcut ? _shortcut : _videoShortcut).ToString();
         (Window.GetWindow(this) as MainWindow)?.UpdateCapture();
     }
 
@@ -29,17 +29,18 @@ public partial class SettingsView : UserControl
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         if (key == Key.Tab) return;
         e.Handled = true;
-        if (key == Key.Escape) { Capture.Focus(); return; }
+        var toggle = sender == Shortcut ? Capture : VideoCapture;
+        if (key == Key.Escape) { toggle.Focus(); return; }
         if (CaptureShortcut.FromKey(key, Keyboard.Modifiers) is not { } shortcut) return;
-        _shortcut = shortcut;
-        Shortcut.Text = shortcut.ToString();
-        Capture.IsChecked = true;
-        Capture.Focus();
+        if (sender == Shortcut) _shortcut = shortcut;
+        else _videoShortcut = shortcut;
+        toggle.IsChecked = true;
+        toggle.Focus();
     }
 
     private void BrowseShots(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = T("Куда сохранять снимки", "Choose a screenshot folder"), InitialDirectory = ShotPath.Text };
+        var dialog = new OpenFolderDialog { Title = T("Куда сохранять снимки и видео", "Choose a screenshot and video folder"), InitialDirectory = ShotPath.Text };
         if (dialog.ShowDialog() == true) ShotPath.Text = dialog.FolderName;
     }
 
@@ -64,6 +65,13 @@ public partial class SettingsView : UserControl
             if (App.Demo) Tray.IsChecked = false;
             Rate.IsChecked = p.Rate;
             Capture.IsChecked = p.Capture;
+            VideoCapture.IsChecked = p.VideoCapture;
+            _videoShortcut = p.VideoShortcut;
+            VideoShortcut.Text = _videoShortcut.ToString();
+            GameAudio.IsEnabled = GameVideo.SupportsAudio;
+            if (!GameAudio.IsEnabled)
+                GameAudio.Content = T("Звук отдельной игры доступен начиная с Windows 10, сборка 20348.", "Game audio requires Windows 10 build 20348 or newer.");
+            GameAudio.IsChecked = GameVideo.SupportsAudio && p.GameAudio;
             _shortcut = p.Shortcut;
             Shortcut.Text = _shortcut.ToString();
         };
@@ -130,18 +138,17 @@ public partial class SettingsView : UserControl
             if (path != Model.Settings.Folder && path.Length > 0 && (!Path.IsPathFullyQualified(path) || !Directory.Exists(path)))
                 throw new DirectoryNotFoundException(T("Укажите существующую папку или очистите поле.", "Select an existing folder or clear the path."));
             var window = (MainWindow)Window.GetWindow(this);
-            if (!window.EnableCapture(Capture.IsChecked == true, _shortcut))
-            {
-                window.UpdateCapture();
-                throw new InvalidOperationException((Locale.English ? $"{_shortcut} is in use. Choose another shortcut." : $"Клавиша {_shortcut} уже занята. Выберите другую."));
-            }
-            window.EnableCapture(false);
+            window.ValidateShortcuts(Capture.IsChecked == true ? _shortcut : null,
+                VideoCapture.IsChecked == true ? _videoShortcut : null);
             if (!App.Demo && Preferences.AutoStart != Startup.IsChecked) Preferences.AutoStart = Startup.IsChecked == true;
             var p = Model.Settings;
             p.Tray = Tray.IsChecked == true;
             p.Rate = Rate.IsChecked == true;
             p.Capture = Capture.IsChecked == true;
             p.Shortcut = _shortcut;
+            p.VideoCapture = VideoCapture.IsChecked == true;
+            p.VideoShortcut = _videoShortcut;
+            p.GameAudio = GameAudio.IsChecked == true;
             window.UpdateCapture();
             p.Folder = path;
             p.Steam = Steam.IsChecked == true;

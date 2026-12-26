@@ -342,7 +342,27 @@
     <DataTemplate x:Key="Photo">
         <StackPanel Width="278" Margin="0,0,16,18">
             <Button Command="{Binding DataContext.ViewPhotoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="0">
-                <Border Width="276" Height="155" CornerRadius="10" views:PreviewImage.Path="{Binding Image.FilePath}"/>
+                <Grid Width="276" Height="155">
+                    <Border CornerRadius="10" views:PreviewImage.Path="{Binding PreviewPath}"/>
+                    <Border Background="#88130F24" CornerRadius="10">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsVideo}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Border Width="46" Height="46" CornerRadius="23" Background="#E67F4CE4">
+                                <Path Data="M0,0 L14,9 L0,18 Z" Fill="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="3,0,0,0"/>
+                            </Border>
+                            <TextBlock Text="MP4" FontSize="12" Margin="12" VerticalAlignment="Bottom" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
+                </Grid>
             </Button>
             <DockPanel Margin="0,8,0,0">
                 <Button DockPanel.Dock="Right" Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Width="32" Padding="0" Height="32"
