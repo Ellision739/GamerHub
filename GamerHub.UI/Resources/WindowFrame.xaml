@@ -62,7 +62,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="WindowState" Value="Maximized">
-                            <Setter TargetName="Frame" Property="Margin" Value="8"/>
+                            <Setter TargetName="Frame" Property="Padding" Value="8"/>
                             <Setter TargetName="Maximize" Property="ToolTip" Value="{DynamicResource UiRestoreWindow}"/>
                             <Setter TargetName="Maximize" Property="Content" Value="M0,3 H8 V11 H0 Z M3,1 V0 H11 V8 H10"/>
                         </Trigger>
