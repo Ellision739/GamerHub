@@ -81,6 +81,13 @@ public partial class DetailsView : UserControl
         _autosave.Start();
     }
 
+    private void ResizeRatingGrid(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged || e.NewSize.Width < 1) return;
+        var columns = Math.Clamp((int)(e.NewSize.Width / 318), 1, 4);
+        ((WrapPanel)sender).ItemWidth = Math.Floor(e.NewSize.Width / columns);
+    }
+
     private void Format(object sender, RoutedEventArgs e)
     {
         Editor.Focus();
