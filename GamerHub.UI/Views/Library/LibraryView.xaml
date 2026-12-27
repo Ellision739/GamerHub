@@ -11,27 +11,24 @@
                 <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="#C3A6FF" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock Text="{Binding CollectionLabel}" FontWeight="SemiBold" FontSize="17" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding LibrarySummary}" FontWeight="SemiBold" FontSize="17" VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding InstalledLabel}" Margin="14,0,0,0" VerticalAlignment="Center" Foreground="#6AE7CE"/>
                 </StackPanel>
                 </Viewbox>
             </DockPanel>
         </Border>
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-            <Grid Width="240" Margin="0,0,10,8">
-                <TextBox x:Name="Search" Padding="38,8,10,8" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBlock Style="{StaticResource SearchGlyph}"/>
-                <TextBlock Text="{DynamicResource UiSearchByTitle}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="39,0,0,0" Foreground="#A79EBB">
-                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Text,ElementName=Search}" Value=""/><Condition Binding="{Binding IsKeyboardFocused,ElementName=Search}" Value="False"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers></Style></TextBlock.Style>
-                </TextBlock>
-            </Grid>
+            <views:QuickSearch x:Name="Search" Width="240" Margin="0,0,10,8" Text="{Binding Query}" Prompt="{DynamicResource UiSearchByTitle}"/>
             <ComboBox ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" Margin="0,0,10,8" MaxWidth="225"/>
             <ComboBox ItemsSource="{Binding AvailableGenres}" SelectedItem="{Binding GenreFilter}" Margin="0,0,10,8" MaxWidth="225" ToolTip="{DynamicResource UiGenre}"/>
             <ComboBox ItemsSource="{Binding Orders}" SelectedItem="{Binding Order}" Margin="0,0,10,8"/>
+            <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" Padding="12,10" Margin="0,0,10,8"
+                    ToolTip="{DynamicResource UiResetFilters}" AutomationProperties.Name="{DynamicResource UiResetFilters}"
+                    Visibility="{Binding HasLibraryFilters, Converter={StaticResource BooleanToVisibilityConverter}}" Command="{Binding ClearLibraryFiltersCommand}"/>
             <Button Content="{DynamicResource UiRandomGame}" ToolTip="{DynamicResource UiChooseFromMatchingGames}" Command="{Binding RandomGameCommand}" Margin="0,0,10,8"/>
             <Button Content="{DynamicResource UiRefresh}" Command="{Binding ScanCommand}" Margin="0,0,0,8"/>
             <TextBlock Text="{Binding ScanMessage}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,8"/>
         </WrapPanel>
-        <views:TileList Scale="{Binding CoverScale}" Source="{Binding Library}" TileTemplate="{StaticResource Card}" Tag="{DynamicResource UiNoGamesFoundCheckTheFilters}"/>
+        <views:TileList Scale="{Binding CoverScale}" Source="{Binding Library}" OrderKey="{Binding Order}" TileTemplate="{StaticResource Card}" Tag="{DynamicResource UiNoGamesFoundCheckTheFilters}"/>
     </DockPanel>
 </UserControl>

@@ -26,13 +26,13 @@ public partial class MainViewModel
 
     public int GalleryScale
     {
-        get => InsideAlbum ? Settings.PhotoScale : Settings.AlbumScale;
+        get => !ShowFolders ? Settings.PhotoScale : Settings.AlbumScale;
         set
         {
             if (value == GalleryScale || !Sizes.Any(s => s.Percent == value)) return;
-            if (InsideAlbum) Settings.PhotoScale = value;
+            if (!ShowFolders) Settings.PhotoScale = value;
             else Settings.AlbumScale = value;
-            OnPropertyChanged(InsideAlbum ? nameof(PhotoScale) : nameof(AlbumScale));
+            OnPropertyChanged(!ShowFolders ? nameof(PhotoScale) : nameof(AlbumScale));
             Try(() => Settings.Save(DataFolder));
             OnPropertyChanged();
         }

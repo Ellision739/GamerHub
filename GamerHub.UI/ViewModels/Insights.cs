@@ -105,7 +105,7 @@ public partial class MainViewModel
         return PeriodHistory.GroupBy(p => p.Game.Id).Select(g => (g.First().Game, Activity.Between(g, Since, Until)));
     }
     public string MeanScore => PlayedGames()
-        .Select(g => g.Game.Data.Score is { } score ? Math.Min(10d, score) : (double?)null)
+        .Select(g => g.Game.ReviewAverage)
         .Average() is { } mean ? $"{mean.ToString("0.0", Locale.Culture)} / 10" : "—";
     public string FavoriteGenre => Genres().FirstOrDefault(g => g.Label != T("Без жанра", "No genre"))?.Label ?? "—";
     private IEnumerable<ChartItem> Genres() => PlayedGames().Where(g => g.Seconds > 0)

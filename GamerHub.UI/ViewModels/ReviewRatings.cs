@@ -19,7 +19,7 @@ public record TechnicalRow(string Label, ReviewChoice[] Choices);
 
 public partial class MainViewModel
 {
-    private static readonly (string Key, string Ru, string En)[] Criteria =
+    internal static readonly (string Key, string Ru, string En)[] Criteria =
     [
         ("gameplay", "Геймплей", "Gameplay"), ("story", "Сюжет", "Story"),
         ("visuals", "Графика", "Graphics"), ("difficulty", "Баланс сложности", "Difficulty balance"),
@@ -29,15 +29,12 @@ public partial class MainViewModel
         ("fun", "Удовольствие от игры", "Fun")
     ];
 
-    private static Dictionary<string, int> Scores(GameCard game) =>
-        JsonSerializer.Deserialize<Dictionary<string, int>>(game.Data.ReviewScores ?? "{}") ?? [];
-
     public IEnumerable<ReviewRow> ReviewRows
     {
         get
         {
             if (Selected is not { } game) yield break;
-            var scores = Scores(game);
+            var scores = game.Ratings;
             foreach (var (key, ru, en) in Criteria)
             {
                 int? value = scores.TryGetValue(key, out var saved) ? saved : null;
@@ -54,7 +51,7 @@ public partial class MainViewModel
     private void SetScore(Guid id, string key, int value, string property)
     {
         if (Selected?.Id != id) return;
-        var next = Scores(Selected);
+        var next = new Dictionary<string, int>(Selected.Ratings);
         if (next.TryGetValue(key, out var current) && current == value) next.Remove(key);
         else next[key] = value;
         SaveScores(Selected, next);
@@ -66,6 +63,13 @@ public partial class MainViewModel
         var json = JsonSerializer.Serialize(scores);
         _store.UpdateScores(game.Id, json);
         game.Data.ReviewScores = json;
+        if (ByAverage || OrderedCriterion != null)
+        {
+            game.UpdateBadge(OrderedCriterion, ByAverage);
+            OnPropertyChanged(nameof(Library));
+        }
+        OnPropertyChanged(nameof(MeanScore));
+        OnPropertyChanged(nameof(ReviewProfile));
     }
 
     public TechnicalRow[] TechnicalRows
@@ -73,7 +77,7 @@ public partial class MainViewModel
         get
         {
             if (Selected is not { } game) return [];
-            var scores = Scores(game);
+            var scores = game.Ratings;
             ReviewChoice Choice(string key, int value, string label, string color = "#CBB7FD") =>
                 new(label, scores.TryGetValue(key, out var saved) && saved == value,
                     ScoreCommand(game.Id, key, value, nameof(TechnicalRows)), color);

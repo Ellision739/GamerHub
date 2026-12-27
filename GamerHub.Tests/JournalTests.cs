@@ -590,6 +590,98 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
+    public void ReviewProfileUsesOnlyLiveCriteriaAndKeepsMasterpiecesFirst()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var first = new Game { Title = "First", Score = 2 };
+        var second = new Game { Title = "Second" };
+        var hidden = new Game { Title = "Hidden" };
+        store.SaveGame(first);
+        store.SaveGame(second);
+        store.SaveGame(hidden);
+        store.SetHidden(hidden.Id, true);
+        store.UpdateScores(first.Id, """{"gameplay":6,"story":11,"sound":0,"bugs":3,"optimization":2,"netcode":3}""");
+        store.UpdateScores(second.Id, """{"story":10}""");
+        store.UpdateScores(hidden.Id, """{"story":1}""");
+        var vm = _services.GetRequiredService<MainViewModel>();
+        Assert.Equal(2, vm.ReviewProfile.Count());
+        Assert.Equal(8d, vm.Games.Single(g => g.Id == first.Id).ReviewAverage);
+        var story = vm.ReviewProfile.Single(m => m.Count == 2);
+        Assert.Equal(10, story.Mean);
+        vm.Query = "Second";
+        story.ShowGames.Execute(null);
+        Assert.False(vm.HasLibraryFilters);
+        Assert.Equal(first.Id, vm.Library.First().Id);
+        Assert.EndsWith("10+", vm.Library.First().SortBadge);
+        vm.OpenCommand.Execute(vm.Library.First());
+        vm.ReviewRows.ElementAt(1).ToggleNotApplicable.Execute(null);
+        Assert.Equal(second.Id, vm.Library.First().Id);
+        Assert.Empty(vm.Library.Last().SortBadge);
+        Assert.Equal(6d, vm.Library.Last().ReviewAverage);
+        vm.Order = vm.Orders[0];
+        Assert.All(vm.Games, g => Assert.Empty(g.SortBadge));
+        vm.Period = 1;
+        Assert.Empty(vm.ReviewProfile);
+    }
+
+    [Fact]
+    public void LibrarySearchHandlesPunctuationWordOrderAndKeyboardLayout()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        store.SaveGame(new Game { Title = "Baldur’s Gate 3" });
+        store.SaveGame(new Game { Title = "Half-Life" });
+        var vm = _services.GetRequiredService<MainViewModel>();
+        foreach (var query in new[] { "3 baldurs", "ифдвгкы", "Half Life", "halflife" })
+        {
+            vm.Query = query;
+            Assert.Single(vm.Library);
+            Assert.Contains("1 / 2", vm.LibrarySummary);
+        }
+        vm.ClearLibraryFiltersCommand.Execute(null);
+        Assert.Equal(2, vm.Library.Count());
+    }
+
+    [Fact]
+    public void GallerySearchSpansAlbumsRespectsHiddenGamesAndResetsBetweenSections()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Outer Wilds" };
+        var hidden = new Game { Title = "Hidden" };
+        store.SaveGame(game);
+        store.SaveGame(hidden);
+        store.AddPhoto(hidden.Id, "hidden.mp4");
+        store.SetHidden(hidden.Id, true);
+        for (int i = 0; i < 7; i++) store.AddPhoto(game.Id, $"moon-{i}.png");
+        store.AddPhoto(game.Id, "jump.MP4");
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.SelectedSection = AppSection.Gallery;
+        vm.GalleryQuery = "outer";
+        vm.ShowAlbumCommand.Execute(Assert.Single(vm.VisibleAlbums));
+        Assert.Empty(vm.GalleryQuery);
+        Assert.Equal(8, vm.Gallery.Count());
+        vm.MediaMode = MediaFilter.Pictures;
+        Assert.Equal(7, vm.Gallery.Count());
+        vm.GalleryQuery = "moon";
+        vm.ShowAlbumCommand.Execute(null);
+        Assert.Equal("outer", vm.GalleryQuery);
+        vm.MediaMode = MediaFilter.Videos;
+        vm.GalleryQuery = "";
+        Assert.Equal("jump", Assert.Single(vm.Gallery).Name);
+        vm.MediaMode = MediaFilter.Pictures;
+        vm.GalleryQuery = "wilds moon3";
+        Assert.Equal("moon-3", Assert.Single(vm.Gallery).Name);
+        vm.OpenCommand.Execute(vm.Games.Single());
+        Assert.Equal(4, vm.DetailPreview.Count());
+        Assert.Empty(vm.GalleryQuery);
+        vm.OpenGameAlbumCommand.Execute(null);
+        Assert.Equal(8, vm.Gallery.Count());
+        vm.OpenAlbumGameCommand.Execute(null);
+        Assert.Equal(AppSection.Details, vm.SelectedSection);
+        Assert.Equal(game.Id, vm.Selected!.Id);
+        Assert.True(vm.ShowFolders);
+    }
+
+    [Fact]
     public void AlbumAndPhotoStarsArePersisted()
     {
         var store = _services.GetRequiredService<JournalStore>();
@@ -600,7 +692,15 @@ public sealed class JournalTests : IDisposable
         var vm = _services.GetRequiredService<MainViewModel>();
         vm.Album = Assert.Single(vm.Albums).Owner.Id;
         Assert.Equal(2, vm.Gallery.Count());
-        vm.FavoritePhotoCommand.Execute(vm.Gallery.Last());
+        var photo = vm.Gallery.Last();
+        var originalGames = vm.Games;
+        var folder = Assert.Single(vm.Albums);
+        vm.FavoritePhotoCommand.Execute(photo);
+        vm.FavoriteAlbumCommand.Execute(folder);
+        Assert.True(photo.IsFavorite);
+        Assert.True(folder.IsFavorite);
+        Assert.Same(originalGames, vm.Games);
+        Assert.Same(photo, vm.Photos.Single(p => p.Image.Id == photo.Image.Id));
         vm.FavoritesFirst = true;
         Assert.True(vm.Gallery.First().Image.IsFavorite);
         Assert.Equal(2, vm.Gallery.Count());

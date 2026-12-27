@@ -278,7 +278,7 @@
                 </ScrollViewer.Style>
                 <Home:HomeView/>
             </ScrollViewer>
-            <Library:LibraryView Grid.Row="1" Margin="0,0,12,16">
+            <Library:LibraryView x:Name="LibraryPage" Grid.Row="1" Margin="0,0,12,16">
                 <Library:LibraryView.Style>
                     <Style TargetType="Library:LibraryView">
                         <Setter Property="Visibility" Value="Hidden"/>
@@ -290,7 +290,7 @@
                     </Style>
                 </Library:LibraryView.Style>
             </Library:LibraryView>
-            <Gallery:GalleryView Grid.Row="1" Margin="0,0,12,16">
+            <Gallery:GalleryView x:Name="GalleryPage" Grid.Row="1" Margin="0,0,12,16">
                 <Gallery:GalleryView.Style>
                     <Style TargetType="Gallery:GalleryView">
                         <Setter Property="Visibility" Value="Hidden"/>

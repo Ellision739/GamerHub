@@ -191,12 +191,13 @@ public sealed partial class JournalStore(IDbContextFactory<AppDbContext> factory
             db.Games.Where(g => g.Id == id).ExecuteUpdate(s => s.SetProperty(g => g.AlbumFavorite, favorite));
     }
 
-    public void TogglePhoto(Guid id)
+    public bool TogglePhoto(Guid id)
     {
         using var db = factory.CreateDbContext();
         var shot = db.Screenshots.Single(s => s.Id == id);
         shot.IsFavorite = !shot.IsFavorite;
         db.SaveChanges();
+        return shot.IsFavorite;
     }
 
     public GalleryFolder[] ReadFolders()

@@ -1,6 +1,15 @@
 <UserControl x:Class="GamerHub.UI.Views.Gallery.GalleryView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:views="clr-namespace:GamerHub.UI.Views" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels" Foreground="#F5F3FC">
+    <UserControl.Resources>
+        <Style x:Key="Tab" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="15,8"/>
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#B4AACB"/>
+            <Setter Property="Command" Value="{Binding SwitchMediaCommand}"/>
+        </Style>
+    </UserControl.Resources>
     <Grid Background="Transparent" AllowDrop="{Binding InsideAlbum}" PreviewDragOver="HoverFiles" Drop="DropFiles">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -17,6 +26,8 @@
                     <DataTrigger Binding="{Binding Album}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                 </Style.Triggers></Style></Button.Style>
             </Button>
+            <Button DockPanel.Dock="Right" Margin="0,0,8,0" Content="{DynamicResource UiOpenAlbumGame}" Command="{Binding OpenAlbumGameCommand}"
+                    Visibility="{Binding HasAlbumGame, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             <Button DockPanel.Dock="Right" Margin="6,0,12,0" Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Command="{Binding RenameAlbumCommand}" CommandParameter="{Binding CurrentAlbum}"
                     Visibility="{Binding InsideAlbum, Converter={StaticResource BooleanToVisibilityConverter}}" ToolTip="{DynamicResource UiRename}"/>
             <TextBlock Text="{Binding AlbumTitle}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentAlbum.Title}"/>
@@ -53,8 +64,8 @@
             </WrapPanel>
         </Grid>
         </Border>
-        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="272" Scale="{Binding AlbumScale}" Source="{Binding Albums}" Tag="{DynamicResource UiYourFoldersWillAppearWhenYou}"
-                        Visibility="{Binding AtGalleryRoot, Converter={StaticResource BooleanToVisibilityConverter}}">
+        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="272" Scale="{Binding AlbumScale}" Source="{Binding VisibleAlbums}" Tag="{Binding GalleryEmpty}"
+                        Visibility="{Binding ShowFolders, Converter={StaticResource BooleanToVisibilityConverter}}">
             <views:TileList.TileTemplate>
                 <DataTemplate>
                     <Grid Width="274" Margin="0,0,18,18">
@@ -97,12 +108,56 @@
                 </DataTemplate>
             </views:TileList.TileTemplate>
         </views:TileList>
-        <TextBlock Grid.Row="1" Text="{DynamicResource UiDropPictures}" Style="{StaticResource Muted}" Margin="0,0,0,14" Visibility="{Binding InsideAlbum, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="224" Scale="{Binding PhotoScale}" PrepareEmptySlots="True" Source="{Binding Gallery}" TileTemplate="{StaticResource Photo}" Tag="{Binding GalleryEmpty}">
+        <DockPanel Grid.Row="1" Margin="0,0,0,16">
+            <views:QuickSearch x:Name="Search" Width="240" VerticalAlignment="Center" Text="{Binding GalleryQuery}" Prompt="{Binding GalleryPrompt}"/>
+            <Border CornerRadius="11" Background="#1E192D" Margin="14,0">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="{Binding OverviewLabel}" CommandParameter="{x:Static vm:MediaFilter.Overview}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Tab}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding MediaMode}" Value="{x:Static vm:MediaFilter.Overview}">
+                                        <Setter Property="Background" Value="#48366D"/>
+                                        <Setter Property="Foreground" Value="#F7F1FF"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="{DynamicResource UiPicturesTab}" CommandParameter="{x:Static vm:MediaFilter.Pictures}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Tab}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding MediaMode}" Value="{x:Static vm:MediaFilter.Pictures}">
+                                        <Setter Property="Background" Value="#48366D"/>
+                                        <Setter Property="Foreground" Value="#F7F1FF"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="{DynamicResource UiVideosTab}" CommandParameter="{x:Static vm:MediaFilter.Videos}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Tab}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding MediaMode}" Value="{x:Static vm:MediaFilter.Videos}">
+                                        <Setter Property="Background" Value="#48366D"/>
+                                        <Setter Property="Foreground" Value="#F7F1FF"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+            </Border>
+            <TextBlock Text="{DynamicResource UiDropPictures}" Style="{StaticResource Muted}" VerticalAlignment="Center"
+                       TextWrapping="Wrap" Visibility="{Binding InsideAlbum, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+        </DockPanel>
+        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="224" Scale="{Binding PhotoScale}" PrepareEmptySlots="True" Source="{Binding Gallery}" OrderKey="{Binding MediaMode}" TileTemplate="{StaticResource Photo}" Tag="{Binding GalleryEmpty}">
             <views:TileList.Style>
                 <Style TargetType="views:TileList">
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding InsideAlbum}" Value="False">
+                        <DataTrigger Binding="{Binding ShowFolders}" Value="True">
                             <Setter Property="Visibility" Value="Hidden"/>
                         </DataTrigger>
                     </Style.Triggers>
