@@ -11,20 +11,45 @@
             </Style>
         </Grid.Resources>
         <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <Image x:Name="Picture" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <Grid Name="Viewport" ClipToBounds="True" Background="Transparent" SizeChanged="ResizeViewport"
+              MouseWheel="ZoomWheel" MouseLeftButtonDown="StartPan" MouseLeftButtonUp="EndPan" MouseMove="Pan">
+            <Image x:Name="Picture" Stretch="Uniform" RenderTransformOrigin=".5,.5" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Grid>
         <TextBlock Name="Message" Foreground="#D1B6FE" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18"/>
         <Button Name="Prev" Style="{StaticResource Arrow}" HorizontalAlignment="Left" Content="&#xE76B;" ToolTip="{DynamicResource UiPrevPhoto}" Click="Previous"/>
         <Button Name="Next" Style="{StaticResource Arrow}" HorizontalAlignment="Right" Content="&#xE76C;" ToolTip="{DynamicResource UiNextPhoto}" Click="Forward"/>
-        <Border Grid.Row="1" Background="#171420" Padding="30,16">
+        <Border Grid.Row="1" Background="#171420" Padding="20,14" BorderBrush="#362D4A" BorderThickness="0,1,0,0">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Right" x:Name="Counter" Foreground="#70E6CF" FontSize="18" FontWeight="SemiBold" Margin="24,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel DockPanel.Dock="Right" Margin="14,0,0,0" VerticalAlignment="Center">
+                    <Border Background="#241F32" CornerRadius="10" Padding="3" Name="ZoomTools" IsEnabled="False">
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel.Resources>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Width" Value="32"/>
+                                    <Setter Property="Height" Value="30"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="Background" Value="Transparent"/>
+                                </Style>
+                            </StackPanel.Resources>
+                            <Button Name="Minus" Click="ZoomOut" Content="−" FontSize="18" ToolTip="{DynamicResource UiZoomOut}" AutomationProperties.Name="{DynamicResource UiZoomOut}"/>
+                            <Button Name="ScaleLabel" Width="62" Click="Fit" Content="1×" Foreground="#D9C6FF" ToolTip="{DynamicResource UiZoomFit}" AutomationProperties.Name="{DynamicResource UiZoomFit}"/>
+                            <Button Name="Plus" Click="ZoomIn" Content="+" FontSize="18" ToolTip="{DynamicResource UiZoomIn}" AutomationProperties.Name="{DynamicResource UiZoomIn}"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock x:Name="Counter" Foreground="#70E6CF" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0" HorizontalAlignment="Center"/>
+                </StackPanel>
                 <StackPanel>
                     <DockPanel Name="TitleBar">
                         <Button DockPanel.Dock="Right" Name="Edit" Click="BeginRename" Padding="0" Margin="16,0,0,0"
                                 Width="32" Height="32" FontFamily="Segoe MDL2 Assets" FontSize="15" Content="&#xE70F;"
                                 Background="#262135" Foreground="#CBB6FA" VerticalAlignment="Center"
                                 ToolTip="{DynamicResource UiRenamePhoto}" AutomationProperties.Name="{DynamicResource UiRename}"/>
-                        <TextBlock Name="Caption" TextWrapping="Wrap" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Name="Like" ContentTemplate="{StaticResource GameHeart}" Padding="0" Margin="10,0,0,0"
+                                ToolTip="{Binding Content.FavoriteHint,RelativeSource={RelativeSource Self}}"
+                                AutomationProperties.Name="{Binding Content.FavoriteHint,RelativeSource={RelativeSource Self}}"
+                                Click="LikePhoto" Width="32" Height="32" Background="#302336"/>
+                        <TextBlock Name="Caption" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="64" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"
+                                   FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </DockPanel>
                     <DockPanel Name="Editor" Visibility="Collapsed">
                         <Button DockPanel.Dock="Right" Content="{DynamicResource UiCancel}" Click="CancelRename" Margin="8,0,0,0"/>
@@ -32,7 +57,7 @@
                         <TextBox Name="NewName" FontSize="18" MinWidth="120" AutomationProperties.Name="{DynamicResource UiRename}"/>
                     </DockPanel>
                     <TextBlock Name="NameError" TextWrapping="Wrap" Foreground="#FF9EAD"/>
-                    <TextBlock Name="Metadata" Foreground="#B4A8CD" FontSize="14" Margin="0,5,0,0"/>
+                    <TextBlock Name="Metadata" TextTrimming="CharacterEllipsis" ToolTip="{DynamicResource UiZoomGesture}" Foreground="#B4A8CD" FontSize="14" Margin="0,5,0,0"/>
                 </StackPanel>
             </DockPanel>
         </Border>

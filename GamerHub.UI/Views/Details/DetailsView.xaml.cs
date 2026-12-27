@@ -2,6 +2,7 @@ using GamerHub.UI.ViewModels;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -29,6 +30,16 @@ public partial class DetailsView : UserControl
             LoadNote(Editor.Document, model.Note);
             _ready = true;
         };
+        Editor.PreviewMouseWheel += (_, e) =>
+        {
+            // Let the page continue scrolling once the note reaches either edge.
+            if (e.Delta > 0 && Editor.VerticalOffset > 0) return;
+            if (e.Delta < 0 && Editor.VerticalOffset + Editor.ViewportHeight < Editor.ExtentHeight - .5) return;
+            var lines = SystemParameters.WheelScrollLines;
+            double distance = lines < 0 ? DetailScroll.ViewportHeight : 16d * lines;
+            DetailScroll.ScrollToVerticalOffset(DetailScroll.VerticalOffset - e.Delta / 120d * distance);
+            e.Handled = true;
+        };
         Editor.PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.S || Keyboard.Modifiers != ModifierKeys.Control) return;
@@ -46,6 +57,41 @@ public partial class DetailsView : UserControl
             Editor.Selection.Text = face;
             Editor.CaretPosition = Editor.Selection.End;
         };
+    }
+
+    private void Jump(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string name } || FindName(name) is not FrameworkElement target) return;
+        var top = target.TranslatePoint(new Point(), Sections).Y;
+        _jumpOffset = Math.Clamp(top - 8, 0, DetailScroll.ScrollableHeight);
+        _jumpTarget = name;
+        DetailScroll.ScrollToVerticalOffset(_jumpOffset);
+        UpdateLinks(name);
+    }
+
+    private double _jumpOffset;
+    private string? _jumpTarget;
+
+    private void TrackSection(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.OriginalSource != DetailScroll || !IsLoaded) return;
+        bool pastTitle = e.VerticalOffset > GameTitle.TranslatePoint(new Point(0, GameTitle.ActualHeight), Sections).Y;
+        GameTitleButton.Visibility = pastTitle ? Visibility.Visible : Visibility.Collapsed;
+        OriginButton.Visibility = pastTitle ? Visibility.Collapsed : Visibility.Visible;
+
+        // Two short sections can share the last viewport. Keep the requested one highlighted.
+        if (_jumpTarget != null && Math.Abs(e.VerticalOffset - _jumpOffset) < 1) return;
+        _jumpTarget = null;
+        var section = new FrameworkElement[] { Sessions, Media, Ratings, Review }
+            .FirstOrDefault(item => item.TranslatePoint(new Point(), Sections).Y <= e.VerticalOffset + 24);
+        if (e.VerticalOffset > 0 && e.VerticalOffset >= DetailScroll.ScrollableHeight - 1) section = Sessions;
+        UpdateLinks(section?.Name);
+    }
+
+    private void UpdateLinks(string? section)
+    {
+        foreach (Button button in Links.Children)
+            Selector.SetIsSelected(button, Equals(button.Tag, section));
     }
 
     public static string SerializeNote(FlowDocument document)

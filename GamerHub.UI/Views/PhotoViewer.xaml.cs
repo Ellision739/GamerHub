@@ -12,12 +12,15 @@ public partial class PhotoViewer : Window
     private readonly SemaphoreSlim _decoder = new(1);
     private int _index;
     private int _request;
+    private readonly Action<Photo>? _favorite;
     private readonly Func<Guid, string, string>? _rename;
     public bool Renamed { get; private set; }
 
-    public PhotoViewer(Photo[] photos, Photo start, Func<Guid, string, string>? rename)
+    public PhotoViewer(Photo[] photos, Photo start, Func<Guid, string, string>? rename, Action<Photo>? favorite = null)
     {
         InitializeComponent();
+        _favorite = favorite;
+        if (favorite == null) Like.Visibility = Visibility.Collapsed;
         _rename = rename;
         if (rename == null) Edit.Visibility = Visibility.Collapsed;
         _index = Array.FindIndex(photos, p => p.Image.Id == start.Image.Id);
@@ -27,6 +30,8 @@ public partial class PhotoViewer : Window
         Loaded += (_, _) => Step(0);
         Closed += (_, _) => { _request++; Picture.Source = null; };
     }
+
+    private void LikePhoto(object sender, RoutedEventArgs e) => _favorite?.Invoke(_photos[_index]);
 
     private void Previous(object sender, RoutedEventArgs e) => Step(-1);
     private void Forward(object sender, RoutedEventArgs e) => Step(1);
@@ -81,6 +86,9 @@ public partial class PhotoViewer : Window
             else if (e.Key == Key.Enter && NewName.IsKeyboardFocused) SaveRename(sender, e);
             else return;
         }
+        else if (e.Key is Key.Add or Key.OemPlus) ZoomIn(sender, e);
+        else if (e.Key is Key.Subtract or Key.OemMinus) ZoomOut(sender, e);
+        else if (e.Key is Key.D0 or Key.NumPad0) Fit(sender, e);
         else if (e.Key == Key.F2) BeginRename(sender, e);
         else if (e.Key == Key.Escape) Close();
         else if (e.Key is Key.Left or Key.Right && _photos.Length > 1) Step(e.Key == Key.Left ? -1 : 1);
@@ -90,10 +98,13 @@ public partial class PhotoViewer : Window
 
     private async void Step(int delta)
     {
+        ResetView();
+        ZoomTools.IsEnabled = false;
         var request = ++_request;
         _index = (_index + delta + _photos.Length) % _photos.Length;
         var photo = _photos[_index];
         Title = Caption.Text = photo.Name;
+        Like.Content = photo;
         Metadata.Text = $"{photo.Game.Title}   ·   {photo.Date}";
         Counter.Text = $"{_index + 1}  /  {_photos.Length}";
         Picture.Source = null;
@@ -115,6 +126,8 @@ public partial class PhotoViewer : Window
             });
             if (request != _request) return;
             Picture.Source = bitmap;
+            Metadata.Text += $"   ·   {bitmap.PixelWidth} × {bitmap.PixelHeight}";
+            ZoomTools.IsEnabled = true;
             Message.Text = "";
         }
         catch (Exception ex) when (ex is IOException or NotSupportedException or UnauthorizedAccessException

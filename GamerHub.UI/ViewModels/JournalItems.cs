@@ -21,6 +21,16 @@ public sealed partial record GameCard(Game Data, string? Cache = null) : INotify
     public Guid Id => Data.Id;
     public string Title => Data.Title;
     public string Status => Statuses[(int)Data.Status];
+    public string StatusColor => StatusPalette[(int)Data.Status];
+    internal static readonly string[] StatusPalette = ["#79B9FF", "#46DFC7", "#B991FF", "#F990A6", "#FFC96F"];
+    public IEnumerable<string> GenreTags => Services.SteamGenres.Split(Data.Genre).Select(Services.SteamGenres.Display);
+
+    internal void SetStatus(Domain.Enums.GameStatus status)
+    {
+        Data.Status = status;
+        PropertyChanged?.Invoke(this, new(nameof(Status)));
+        PropertyChanged?.Invoke(this, new(nameof(StatusColor)));
+    }
     public string Initials => string.Concat(Title.Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Take(2).Select(word => char.ToUpperInvariant(word[0])));
     public string Accent => new[] { "#663DB3", "#116878", "#394EA1", "#993F60", "#885230" }[Id.ToByteArray()[0] % 5];
@@ -43,6 +53,7 @@ public sealed partial record GameCard(Game Data, string? Cache = null) : INotify
     {
         Data.Genre = genre;
         PropertyChanged?.Invoke(this, new(nameof(Genres)));
+        PropertyChanged?.Invoke(this, new(nameof(GenreTags)));
     }
 
     internal void SetFavorite(bool favorite)
@@ -52,9 +63,11 @@ public sealed partial record GameCard(Game Data, string? Cache = null) : INotify
         PropertyChanged?.Invoke(this, new(nameof(FavoriteHint)));
     }
     public string FavoriteHint => Data.IsFavorite ? T("Убрать из избранного", "Remove from favorites") : T("В избранное", "Add to favorites");
-    public string Genres => string.Join(", ", Services.SteamGenres.Split(Data.Genre).Select(Services.SteamGenres.Display));
+    public string Genres => string.Join(", ", GenreTags);
     public bool HasFiles { get; } = File.Exists(Data.ExecutablePath) &&
         (string.IsNullOrWhiteSpace(Data.LaunchPath) || File.Exists(Data.LaunchPath));
+    public bool IsRunning { get; init; }
+    public bool CanQuickPlay => Installed && !IsRunning;
     public bool Installed => !Data.MarkedRemoved && HasFiles;
     public string VisibilityAction => Data.Hidden ? T("Вернуть в библиотеку", "Restore to library") : T("Скрыть игру", "Hide game");
     public string Installation => Installed ? T("Установлена", "Installed") : T("Удалена", "Uninstalled");

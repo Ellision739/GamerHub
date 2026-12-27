@@ -189,7 +189,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollBar">
                     <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="{TemplateBinding Orientation}">
-                        <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+                        <Track.DecreaseRepeatButton><RepeatButton Name="PageBefore" Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
                         <Track.Thumb>
                             <Thumb>
                                 <Thumb.Template>
@@ -208,11 +208,13 @@
                                 </Thumb.Template>
                             </Thumb>
                         </Track.Thumb>
-                        <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+                        <Track.IncreaseRepeatButton><RepeatButton Name="PageAfter" Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
                     </Track>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Orientation" Value="Horizontal">
                             <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+                            <Setter TargetName="PageBefore" Property="Command" Value="ScrollBar.PageLeftCommand"/>
+                            <Setter TargetName="PageAfter" Property="Command" Value="ScrollBar.PageRightCommand"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -280,7 +282,10 @@
                         <Setter Property="Visibility" Value="Collapsed"/>
                     </DataTrigger>
                 </Style.Triggers></Style></Border.Style>
-                <TextBlock Text="{Binding Status}" FontSize="11" Foreground="#E1CDFF"/>
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Fill="{Binding StatusColor}" Width="6" Height="6" Margin="0,0,6,0"/>
+                    <TextBlock Text="{Binding Status}" FontSize="11" Foreground="#F1EDFE"/>
+                </StackPanel>
             </Border>
         </Grid>
     </DataTemplate>
@@ -302,7 +307,7 @@
                 </Trigger></Style.Triggers>
             </Style></StackPanel.Style>
             <Grid>
-                <Button Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="0" Content="{Binding}" ContentTemplate="{StaticResource Poster}" ToolTip="{Binding Title}"/>
+                <Button Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="0" Content="{Binding}" ContentTemplate="{StaticResource Poster}" AutomationProperties.Name="{Binding Title}"/>
                 <Border Background="#ED211A2D" CornerRadius="7" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                         Margin="9" Padding="8,5" IsHitTestVisible="False">
                     <Border.Style>
@@ -320,6 +325,40 @@
                     </Border.Style>
                     <TextBlock Text="{Binding SortBadge}" Foreground="#FFDA89" FontSize="11" FontWeight="SemiBold"/>
                 </Border>
+                <Button Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        CommandParameter="{Binding}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        ToolTip="{DynamicResource UiPlay}" AutomationProperties.Name="{DynamicResource UiPlay}" Focusable="False">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Margin" Value="0,0,8,39"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding CanQuickPlay}" Value="True"/>
+                                        <Condition Binding="{Binding IsMouseOver, ElementName=Tile}" Value="True"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                                <DataTrigger Binding="{Binding SortBadge}" Value="">
+                                    <Setter Property="Margin" Value="0,0,8,8"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Name="Ring" Width="36" Height="36" CornerRadius="18" Background="#EB64E8D0" BorderBrush="#C8F9F1" BorderThickness="1">
+                                <Path Data="M0,0 L11,7 0,14 Z" Fill="#152328" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="3,0,0,0"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Background" Value="#C8FFF3"/></Trigger>
+                                <Trigger Property="IsPressed" Value="True"><Setter TargetName="Ring" Property="Background" Value="#44C2B0"/></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
                 <views:GameMenuButton HorizontalAlignment="Left" VerticalAlignment="Top" Margin="9"
                         Style="{StaticResource {x:Type Button}}" Content="•••" Width="32" Height="28" Background="#E51A122D"
                         Padding="7,5" ToolTip="{DynamicResource UiGameActions}" AutomationProperties.Name="{DynamicResource UiGameActions}"/>

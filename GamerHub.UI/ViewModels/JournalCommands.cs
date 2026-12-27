@@ -150,6 +150,9 @@ public partial class MainViewModel
     private void FavoritePhoto(Photo photo) => Try(() =>
     {
         photo.SetFavorite(_store.TogglePhoto(photo.Image.Id));
+        // A running game may have refreshed the album while the viewer was open.
+        var current = Photos.FirstOrDefault(p => p.Image.Id == photo.Image.Id);
+        if (current != null && !ReferenceEquals(current, photo)) current.SetFavorite(photo.IsFavorite);
         if (FavoritesFirst) OnPropertyChanged(nameof(Gallery));
     });
 
@@ -163,7 +166,7 @@ public partial class MainViewModel
             return;
         }
         var photos = (SelectedSection == AppSection.Details ? DetailPhotos : Gallery).Where(p => !p.IsVideo).ToArray();
-        var viewer = new PhotoViewer(photos, photo, Importing ? null : _store.RenamePhoto)
+        var viewer = new PhotoViewer(photos, photo, Importing ? null : _store.RenamePhoto, FavoritePhoto)
             { Owner = System.Windows.Application.Current.MainWindow };
         viewer.ShowDialog();
         if (viewer.Renamed) Reload();

@@ -2,7 +2,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:GamerHub.UI.ViewModels"
     StaysOpen="False" AllowsTransparency="True" Placement="Bottom" VerticalOffset="5">
-    <Border Background="#1E192D" CornerRadius="12" BorderBrush="#59476F" BorderThickness="1" Padding="6" Width="260">
+    <Border KeyboardNavigation.TabNavigation="Cycle" Background="#1E192D" CornerRadius="12" BorderBrush="#59476F" BorderThickness="1" Padding="6" Width="260">
         <Border.Resources>
             <Style TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
                 <Setter Property="Height" Value="38"/><Setter Property="Margin" Value="0,1"/>
@@ -15,14 +15,23 @@
                 <Button Content="{DynamicResource UiChangeStatus}" Click="Statuses"/>
                 <Button Content="{Binding InstallAction}" Click="Install"/>
                 <Button Content="{DynamicResource UiEditGame}" Click="Edit"/>
+                <Border Height="1" Background="#3A3050" Margin="10,5"/>
                 <Button Content="{Binding VisibilityAction}" Click="HideGame"/>
                 <Button Content="{DynamicResource UiDeleteGame}" Foreground="#FF95AD" Click="DeleteGame"/>
             </StackPanel>
             <StackPanel x:Name="StatusPanel" Visibility="Collapsed">
-                <Button Content="{DynamicResource UiBack}" Click="Back"/>
-                <ItemsControl ItemsSource="{x:Static vm:GameCard.Statuses}">
+                <Button Name="BackButton" Content="{DynamicResource UiBack}" Click="Back"/>
+                <ItemsControl Name="StatusList">
                     <ItemsControl.ItemTemplate><DataTemplate>
-                        <Button Click="ChangeStatus" Content="{Binding}"/>
+                        <Button Click="ChangeStatus" Tag="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+                            <DockPanel Width="208">
+                                <Ellipse Fill="{Binding Accent}" Width="8" Height="8" Margin="0,0,12,0"/>
+                                <TextBlock DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Text="&#xE73E;"
+                                           Foreground="{Binding Accent}" VerticalAlignment="Center"
+                                           Visibility="{Binding Active, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Button>
                     </DataTemplate></ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>

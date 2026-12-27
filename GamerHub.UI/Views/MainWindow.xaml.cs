@@ -30,8 +30,17 @@ public partial class MainWindow : Window
         _model = model;
         _store = store;
         DataContext = model;
+        PreviewMouseDown += (_, e) =>
+        {
+            if (e.ChangedButton == MouseButton.XButton1) e.Handled = model.GoBack();
+        };
         PreviewKeyDown += (_, e) =>
         {
+            if (e.Key == Key.BrowserBack || (e.SystemKey == Key.Left && Keyboard.Modifiers == ModifierKeys.Alt))
+            {
+                e.Handled = model.GoBack();
+                return;
+            }
             if (e.Key != Key.F || Keyboard.Modifiers != ModifierKeys.Control) return;
             var search = model.SelectedSection switch
             {

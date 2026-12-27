@@ -248,7 +248,10 @@ public partial class MainViewModel : ObservableObject
     public event Action<Play>? RatingRequested;
     public void Reload()
     {
-        _all = _store.Read().Select(g => new GameCard(g, SteamGridDbService.CachePath(_store.Root, g.CoverUrl))).ToArray();
+        _all = _store.Read().Select(g => new GameCard(g, SteamGridDbService.CachePath(_store.Root, g.CoverUrl))
+        {
+            IsRunning = g.Id == Running
+        }).ToArray();
         RebuildViews();
     }
 
@@ -314,7 +317,7 @@ public partial class MainViewModel : ObservableObject
             GalleryQuery = "";
         }
         if (value != AppSection.Tiers) ActiveList = null;
-        if (value == AppSection.Home)
+        if (value == AppSection.Home && !_restoringHome)
         {
             HomeStatus = GameCard.Statuses[1];
             _homeDay = null;
@@ -344,6 +347,7 @@ public partial class MainViewModel : ObservableObject
     private void Open(GameCard? game)
     {
         if (game == null || !FlushNote()) return;
+        RememberOrigin();
         Selected = game;
         _editing = game.Id;
         _note = game.Data.Review ?? "";
@@ -353,6 +357,8 @@ public partial class MainViewModel : ObservableObject
         SelectedSection = AppSection.Details;
         OnPropertyChanged(nameof(Selected));
         OnPropertyChanged(nameof(SelectedAlbum));
+        OnPropertyChanged(nameof(CanPlaySelected));
+        OnPropertyChanged(nameof(DetailPlayLabel));
         OnPropertyChanged(nameof(DetailHistory));
         OnPropertyChanged(nameof(DetailPhotos));
         OnPropertyChanged(nameof(DetailPreview));

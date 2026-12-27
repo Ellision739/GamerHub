@@ -32,6 +32,17 @@ public static class Locale
         resources["UiResetRating"] = T("Убрать оценку", "Clear rating");
         resources["UiReviewTemplate"] = T("Вставить шаблон", "Insert outline");
         resources["UiReviewTemplateHint"] = T("Заголовки добавятся в конец текста. Отменить вставку можно по Ctrl+Z.", "Headings are added after your text. Press Ctrl+Z to undo.");
+        resources["UiFindGenre"] = T("Показать игры этого жанра в библиотеке", "Show this genre in the library");
+        resources["UiPrevGroup"] = T("Предыдущие игры", "Previous games");
+        resources["UiNextGroup"] = T("Следующие игры", "Next games");
+        resources["UiNotesTab"] = T("Рецензия", "Review");
+        resources["UiRatingsTab"] = T("Оценки", "Ratings");
+        resources["UiSessionsTab"] = T("Сеансы", "Sessions");
+        resources["UiOverviewTab"] = T("К началу", "Back to top");
+        resources["UiZoomIn"] = T("Приблизить (+)", "Zoom in (+)");
+        resources["UiZoomOut"] = T("Отдалить (−)", "Zoom out (−)");
+        resources["UiZoomFit"] = T("Вписать в окно (0)", "Fit to window (0)");
+        resources["UiZoomGesture"] = T("Колесо меняет масштаб, двойной щелчок приближает или возвращает снимок целиком", "Scroll to zoom, double-click to zoom in or fit to window");
         resources["UiReviewText"] = T("Текст рецензии", "Review text");
         resources["UiTechnicalReview"] = T("Техническое состояние", "Technical performance");
         resources["UiBreakdown"] = T("Оценки по категориям", "Category ratings");
