@@ -9,6 +9,12 @@ namespace GamerHub.UI.Views;
 // A viewport-sized pool keeps templates alive when scrolling or opening another album.
 public partial class TileList : UserControl
 {
+    // A new sort should start at the best match even when the item count stays the same.
+    public static readonly DependencyProperty OrderKeyProperty = DependencyProperty.Register(
+        nameof(OrderKey), typeof(object), typeof(TileList), new PropertyMetadata(null,
+            (sender, _) => ((TileList)sender).Scroller.ScrollToTop()));
+    public object? OrderKey { get => GetValue(OrderKeyProperty); set => SetValue(OrderKeyProperty, value); }
+
     public static readonly DependencyProperty SourceProperty = DependencyProperty.Register(
         nameof(Source), typeof(IEnumerable), typeof(TileList), new PropertyMetadata(null, OnSourceChanged));
     public static readonly DependencyProperty TileTemplateProperty = DependencyProperty.Register(

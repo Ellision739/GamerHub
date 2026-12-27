@@ -213,9 +213,11 @@
             </StackPanel>
         </Border>
         <DockPanel Margin="0,24,0,12">
+            <Button DockPanel.Dock="Right" Content="{Binding AlbumLink}" Command="{Binding OpenGameAlbumCommand}"
+                    Visibility="{Binding HasDetailMedia, Converter={StaticResource BooleanToVisibilityConverter}}" Background="#392B54"/>
             <TextBlock Text="{DynamicResource UiGallery}" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
         </DockPanel>
-        <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding DetailPhotos}" ItemTemplate="{StaticResource Photo}" Tag="{DynamicResource UiNoScreenshotsYet}"/>
+        <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding DetailPreview}" ItemTemplate="{StaticResource Photo}" Tag="{DynamicResource UiNoScreenshotsYet}"/>
         <TextBlock Text="{DynamicResource UiSessionHistory}" Style="{StaticResource Heading}"/>
         <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding DetailHistory}" ItemTemplate="{StaticResource Session}" Tag="{DynamicResource UiYouHavenTPlayedThisGame}"/>
     </StackPanel>

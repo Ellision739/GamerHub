@@ -138,6 +138,13 @@ public static class Locale
         resources["UiGameOutsideLibrary"] = T("＋  Игра вне библиотеки", "＋  Game outside library");
         resources["UiEditGameAlt"] = T("Изменить игру", "Edit game");
         resources["UiRemoveFromList"] = T("Убрать игру из списка", "Remove from list");
+        resources["UiClearSearch"] = T("Очистить поиск", "Clear search");
+        resources["UiResetFilters"] = T("Сбросить фильтры", "Reset filters");
+        resources["UiPicturesTab"] = T("Снимки", "Screenshots");
+        resources["UiVideosTab"] = T("Видео", "Videos");
+        resources["UiOpenAlbumGame"] = T("Об игре", "Game details");
+        resources["UiReviewProfile"] = T("Оценки по критериям", "Review breakdown");
+        resources["UiReviewHint"] = T("Выберите критерий, чтобы отсортировать библиотеку", "Select a category to sort your library");
         resources["UiSearchByTitle"] = T("Поиск по названию", "Search by title");
         resources["UiNoMoreGames"] = T("Больше игр нет", "No more games");
         resources["UiOverview"] = T("Общая статистика", "Overview");

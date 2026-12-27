@@ -5,7 +5,7 @@ using System.ComponentModel;
 
 namespace GamerHub.UI.ViewModels;
 
-public sealed record GameCard(Game Data, string? Cache = null) : INotifyPropertyChanged
+public sealed partial record GameCard(Game Data, string? Cache = null) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -88,12 +88,22 @@ public sealed record Play(GameCard Game, Session Entry) : INotifyPropertyChanged
 
 public sealed record AlbumTarget(Guid Id, string Title, bool Hidden = false, bool Standalone = false, bool IsFavorite = false, string? Picture = null)
 {
+    public bool IsFavorite { get; internal set; } = IsFavorite;
     public static AlbumTarget From(GameCard card) => new(card.Id, card.Data.AlbumName ?? card.Title, card.Data.Hidden, IsFavorite: card.Data.AlbumFavorite, Picture: card.Cover);
     public override string ToString() => Title;
 }
 
-public sealed record AlbumFolder(AlbumTarget Owner, Photo? Preview, int Count)
+public sealed record AlbumFolder(AlbumTarget Owner, Photo? Preview, int Count) : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void SetFavorite(bool value)
+    {
+        Owner.IsFavorite = value;
+        PropertyChanged?.Invoke(this, new(nameof(IsFavorite)));
+        PropertyChanged?.Invoke(this, new(nameof(FavoriteHint)));
+    }
+
     public override string ToString() => $"{Label} · {Summary}";
     public string Label => Owner.Title;
     private static readonly (string Top, string Tab)[] Palette =
@@ -107,11 +117,21 @@ public sealed record AlbumFolder(AlbumTarget Owner, Photo? Preview, int Count)
     public string Summary => $"{Count} {TextFormatters.GetDeclension(Count, T("файл", "file"), T("файла", "files"), T("файлов", "files"))}";
 }
 
-public sealed record Photo(AlbumTarget Game, Screenshot Image)
+public sealed record Photo(AlbumTarget Game, Screenshot Image) : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void SetFavorite(bool value)
+    {
+        Image.IsFavorite = value;
+        PropertyChanged?.Invoke(this, new(nameof(IsFavorite)));
+        PropertyChanged?.Invoke(this, new(nameof(FavoriteHint)));
+    }
+
     public bool IsVideo => string.Equals(Path.GetExtension(Image.FilePath), ".mp4", StringComparison.OrdinalIgnoreCase);
     public string? PreviewPath => IsVideo ? Game.Picture : Image.FilePath;
     public string Name => Path.GetFileNameWithoutExtension(Image.FilePath);
+    public string SearchText => $"{Game.Title} {Name} {Image.CreatedAt.ToLocalTime():dd.MM.yyyy HH:mm}";
     public string Date => Image.CreatedAt.ToLocalTime().ToString("dd.MM.yy  HH:mm");
     public bool IsFavorite => Image.IsFavorite;
     public string FavoriteHint => IsFavorite ? T("Убрать из избранного", "Remove from favorites") : T("В избранное", "Add to favorites");

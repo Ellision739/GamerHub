@@ -2,6 +2,7 @@ using GamerHub.UI.Services;
 using GamerHub.UI.ViewModels;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
@@ -29,6 +30,19 @@ public partial class MainWindow : Window
         _model = model;
         _store = store;
         DataContext = model;
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.F || Keyboard.Modifiers != ModifierKeys.Control) return;
+            var search = model.SelectedSection switch
+            {
+                AppSection.Library => LibraryPage.Search,
+                AppSection.Gallery => GalleryPage.Search,
+                _ => null
+            };
+            if (search == null) return;
+            e.Handled = true;
+            search.StartSearch();
+        };
         UpdateReviewButton();
         model.PropertyChanged += (_, e) =>
         {

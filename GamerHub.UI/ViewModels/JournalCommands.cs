@@ -73,9 +73,9 @@ public partial class MainViewModel
         {
             card.SetGenre(genre);
             OnPropertyChanged(nameof(AvailableGenres));
-            OnPropertyChanged(nameof(Library));
+            RefreshFilters();
         }
-        else if (Filter == T("♥ Избранное", "♥ Favorites")) OnPropertyChanged(nameof(Library));
+        else if (Filter == T("♥ Избранное", "♥ Favorites")) RefreshFilters();
     });
 
     [RelayCommand]
@@ -134,15 +134,23 @@ public partial class MainViewModel
     [RelayCommand]
     private void FavoriteAlbum(AlbumFolder folder) => Try(() =>
     {
-        _store.SetAlbumFavorite(folder.Owner.Id, folder.Owner.Standalone, !folder.IsFavorite);
-        Reload();
+        var favorite = !folder.IsFavorite;
+        _store.SetAlbumFavorite(folder.Owner.Id, folder.Owner.Standalone, favorite);
+        folder.SetFavorite(favorite);
+        if (_all.FirstOrDefault(g => g.Id == folder.Owner.Id) is { } game)
+            game.Data.AlbumFavorite = favorite;
+        if (FavoritesFirst)
+        {
+            OnPropertyChanged(nameof(Albums));
+            OnPropertyChanged(nameof(VisibleAlbums));
+        }
     });
 
     [RelayCommand]
     private void FavoritePhoto(Photo photo) => Try(() =>
     {
-        _store.TogglePhoto(photo.Image.Id);
-        Reload();
+        photo.SetFavorite(_store.TogglePhoto(photo.Image.Id));
+        if (FavoritesFirst) OnPropertyChanged(nameof(Gallery));
     });
 
     [RelayCommand]
@@ -236,6 +244,8 @@ public partial class MainViewModel
             if (SelectedSection == AppSection.Gallery && (Album == null || Album == card.Id))
             {
                 Album = card.Id;
+                MediaMode = MediaFilter.Overview;
+                GalleryQuery = "";
             }
             if (folder || report.Duplicates + report.Skipped > 0)
                 MessageBox.Show((Locale.English ? $"Added {report.Added}. Duplicates {report.Duplicates}. Skipped {report.Skipped}." : $"Добавлено — {report.Added}. Повторов — {report.Duplicates}. Пропущено — {report.Skipped}."), T("Импорт снимков", "Import screenshots"));
