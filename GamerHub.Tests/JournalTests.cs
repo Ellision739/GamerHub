@@ -729,6 +729,76 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
+    public void BackRestoresTheOriginalShelfAndSavesNotes()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        store.SaveGame(new Game { Title = "Control", Genre = "Экшен" });
+        var vm = _services.GetRequiredService<MainViewModel>();
+        var card = vm.Games.Single();
+        vm.HomeStatus = card.Status;
+        vm.OpenCommand.Execute(card);
+        vm.Note = "The maze";
+        vm.OpenCommand.Execute(card);
+        Assert.True(vm.GoBack());
+        Assert.Equal(AppSection.Home, vm.SelectedSection);
+        Assert.Same(card, Assert.Single(vm.StatusGames));
+        Assert.Equal("The maze", store.Read().Single().Review);
+        Assert.False(vm.GoBack());
+        vm.OpenCommand.Execute(card);
+        vm.FindGenreCommand.Execute(card.GenreTags.First());
+        Assert.Equal(AppSection.Library, vm.SelectedSection);
+        Assert.Equal(card.GenreTags.First(), vm.GenreFilter);
+        Assert.Same(card, Assert.Single(vm.Library));
+        vm.OpenCommand.Execute(card);
+        vm.GoBack();
+        Assert.Equal(AppSection.Library, vm.SelectedSection);
+        Assert.True(vm.HasLibraryFilters);
+    }
+
+    [Fact]
+    public void BackRestoresAlbumAndSearchThenReturnsToFolderResults()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var game = new Game { Title = "Control" };
+        store.SaveGame(game);
+        store.AddPhoto(game.Id, "Maze.png");
+        store.AddPhoto(game.Id, "Office.png");
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.SelectedSection = AppSection.Gallery;
+        vm.GalleryQuery = "contro";
+        vm.ShowAlbumCommand.Execute(vm.VisibleAlbums.Single());
+        vm.MediaMode = MediaFilter.Pictures;
+        vm.GalleryQuery = "maze";
+        vm.OpenAlbumGameCommand.Execute(null);
+        vm.ReturnFromDetailsCommand.Execute(null);
+        Assert.Equal(AppSection.Gallery, vm.SelectedSection);
+        Assert.Equal(game.Id, vm.Album);
+        Assert.Equal(MediaFilter.Pictures, vm.MediaMode);
+        Assert.Equal("Maze", Assert.Single(vm.Gallery).Name);
+        vm.GoBack();
+        Assert.True(vm.ShowFolders);
+        Assert.Equal("contro", vm.GalleryQuery);
+    }
+
+    [Fact]
+    public void ChangingStatusUpdatesTheShelfAndFiltersInPlace()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        store.SaveGame(new Game { Title = "Control" });
+        var vm = _services.GetRequiredService<MainViewModel>();
+        var card = vm.Games.Single();
+        vm.Filter = card.Status;
+        vm.ChangeStatus(card, GameCard.Statuses[1]);
+        Assert.Empty(vm.Library);
+        Assert.Same(card, vm.StatusGames.Single());
+        Assert.Equal(card.Data.Status, store.Read().Single().Status);
+        vm.ChangeStatus(card, GameCard.Statuses[2]);
+        Assert.Equal(1, vm.Completed);
+        Assert.Empty(vm.StatusGames);
+        Assert.Same(card, vm.Games.Single());
+    }
+
+    [Fact]
     public void HomeStartsInProgressAndKeepsSelectedStatus()
     {
         var store = _services.GetRequiredService<JournalStore>();

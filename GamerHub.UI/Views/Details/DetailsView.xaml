@@ -21,64 +21,129 @@
                 </Button.Style>
             </Button>
         </DataTemplate>
+        <Style x:Key="Jump" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#D5CCE9"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Style.Triggers>
+                <Trigger Property="Selector.IsSelected" Value="True">
+                    <Setter Property="Background" Value="#473563"/>
+                    <Setter Property="Foreground" Value="#F7F1FF"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#322745"/>
+                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
-    <StackPanel>
-        <WrapPanel Margin="0,0,0,16">
-            <Button Content="{DynamicResource UiLibrary}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppSection.Library}"/>
-            <Button Margin="10,0" Content="{Binding Selected.VisibilityAction}" Command="{Binding HideCommand}" CommandParameter="{Binding Selected}"/>
-            <Button Content="{DynamicResource UiDeleteGame}" Foreground="#FF95AD" Command="{Binding DeleteGameCommand}" CommandParameter="{Binding Selected}"/>
-        </WrapPanel>
-        <Grid>
-            <Border CornerRadius="18" Opacity=".56">
-                <Border.Background><ImageBrush ImageSource="{Binding Selected.Cover,TargetNullValue={x:Null}}" Viewbox=".04,.13,.92,.4" Stretch="UniformToFill"/></Border.Background>
-            </Border>
-            <Border Style="{StaticResource Panel}" CornerRadius="18" Padding="24" BorderBrush="#483959">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="0,0,12,16">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Button Content="&#xE72B;" FontFamily="Segoe MDL2 Assets" Width="40" Height="40" Padding="0"
+                    AutomationProperties.Name="{Binding DetailBackLabel}" Command="{Binding ReturnFromDetailsCommand}">
+                <Button.ToolTip><StackPanel Orientation="Horizontal"><TextBlock Text="{Binding DetailBackLabel}"/><TextBlock Text="   Alt + ←"/></StackPanel></Button.ToolTip>
+            </Button>
+            <Button Grid.Column="1" Name="OriginButton" HorizontalAlignment="Left" Background="Transparent" Foreground="#D1BDFB"
+                    Padding="8,6" Margin="4,0" ToolTip="Alt + ←" Command="{Binding ReturnFromDetailsCommand}" Content="{Binding DetailBackLabel}"/>
+            <Button Grid.Column="1" Name="GameTitleButton" Visibility="Collapsed" Click="Jump" Tag="Overview" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Background="Transparent" Padding="6,5" Margin="6,0,10,0" ToolTip="{DynamicResource UiOverviewTab}">
+                <TextBlock Text="{Binding Selected.Title}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            </Button>
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Border CornerRadius="12" Background="#1B1829" Padding="3">
+                    <StackPanel Name="Links" Orientation="Horizontal">
+                        <Button Style="{StaticResource Jump}" Click="Jump" Tag="Review" Content="{DynamicResource UiNotesTab}"/>
+                        <Button Style="{StaticResource Jump}" Click="Jump" Tag="Ratings" Content="{DynamicResource UiRatingsTab}"/>
+                        <Button Style="{StaticResource Jump}" Click="Jump" Tag="Media" Content="{DynamicResource UiGallery}"/>
+                        <Button Style="{StaticResource Jump}" Click="Jump" Tag="Sessions" Content="{DynamicResource UiSessionsTab}"/>
+                    </StackPanel>
+                </Border>
+                <views:GameMenuButton Style="{StaticResource {x:Type Button}}" DataContext="{Binding Selected}" Content="•••"
+                        ToolTip="{DynamicResource UiGameActions}" AutomationProperties.Name="{DynamicResource UiGameActions}"
+                        Width="40" Height="40" Padding="0" Margin="10,0,0,0"/>
+            </StackPanel>
+        </Grid>
+        <ScrollViewer x:Name="DetailScroll" ScrollChanged="TrackSection" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,10,0">
+        <StackPanel x:Name="Sections">
+        <Grid x:Name="Overview">
+            <Border CornerRadius="18" Background="#211933"/>
+            <Border CornerRadius="18" views:PreviewImage.Path="{Binding Selected.Cover}" Opacity=".65"/>
+            <Border CornerRadius="18" Padding="24" BorderThickness="1" BorderBrush="#604A83">
                 <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,.15">
-                        <GradientStop Color="#CA2D1F47"/><GradientStop Color="#F91C182C" Offset=".29"/>
-                        <GradientStop Color="#EF211931" Offset=".63"/><GradientStop Color="#8A221A39" Offset="1"/>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,.25">
+                        <GradientStop Color="#9630204C"/>
+                        <GradientStop Color="#FA1B162C" Offset=".28"/>
+                        <GradientStop Color="#EB211932" Offset=".65"/>
+                        <GradientStop Color="#92281946" Offset="1"/>
                     </LinearGradientBrush>
                 </Border.Background>
-            <DockPanel>
-                <Button Command="{Binding ChooseCoverCommand}" CommandParameter="{Binding Selected}" ToolTip="{DynamicResource UiChooseCover}"
-                        Padding="0" Background="Transparent" VerticalAlignment="Top" Margin="0,0,28,0">
-                    <Viewbox Width="260" Height="390">
-                        <ContentControl ContentTemplate="{StaticResource Poster}" Content="{Binding Selected}"/>
-                    </Viewbox>
-                </Button>
-                <Grid MinHeight="390">
-                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                    <WrapPanel>
-                        <Border Background="#463362" CornerRadius="7" Padding="10,5">
-                            <TextBlock Text="{Binding Selected.Status}" Foreground="#E7D7FF" FontWeight="SemiBold"/>
-                        </Border>
-
-                    </WrapPanel>
-                    <TextBlock Text="{Binding Selected.Title}" TextWrapping="Wrap" FontSize="32" FontWeight="Bold" Margin="0,16"/>
-                    <TextBlock Text="{Binding Selected.Summary}" FontSize="17"/>
-                    <TextBlock TextWrapping="Wrap" Text="{Binding Selected.Genres}" Foreground="#C5AEFA" Margin="0,9,0,2"/>
-                    <TextBlock Text="{Binding Selected.Installation}" Foreground="{Binding Selected.InstallColor}" Margin="0,10,0,5"/>
-                    <TextBlock Text="{Binding Selected.Played}" Style="{StaticResource Muted}" Margin="0,6,0,12"/>
-
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" Margin="0,12,0,0">
-                    <WrapPanel Margin="0,0,0,0">
-                        <Button Content="{DynamicResource UiPlay}" IsEnabled="{Binding Selected.Installed}" Command="{Binding LaunchCommand}" Style="{StaticResource Primary}" CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
-                        <Button Content="{DynamicResource UiEdit}" Command="{Binding EditCommand}"  CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
-                        <Button Content="{Binding Selected}" ContentTemplate="{StaticResource GameHeart}" ToolTip="{Binding Selected.FavoriteHint}" Command="{Binding FavoriteCommand}"  CommandParameter="{Binding Selected}" Margin="0,0,10,6"/>
-                    </WrapPanel>
-                    <WrapPanel Margin="0,10,0,0">
-                        <Button Content="{DynamicResource UiChooseCover}" Margin="0,0,8,6" Command="{Binding ChooseCoverCommand}" CommandParameter="{Binding Selected}"/>
-                        <Button Content="{DynamicResource UiViewOnSteam}" Command="{Binding SteamPageCommand}" CommandParameter="{Binding Selected}" Margin="0,0,8,6"/>
-                        <Button Content="{Binding Selected.InstallAction}" Command="{Binding ToggleInstallationCommand}" CommandParameter="{Binding Selected}" Margin="0,0,0,6"/>
-                    </WrapPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="0.35*" MaxWidth="260"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Command="{Binding ChooseCoverCommand}" CommandParameter="{Binding Selected}" ToolTip="{DynamicResource UiChooseCover}"
+                            Padding="0" Background="Transparent" VerticalAlignment="Center">
+                        <Viewbox Stretch="Uniform">
+                            <ContentControl ContentTemplate="{StaticResource Poster}" Content="{Binding Selected}"/>
+                        </Viewbox>
+                    </Button>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="26,0,0,0">
+                        <WrapPanel>
+                            <views:GameMenuButton DataContext="{Binding Selected}" StatusOnly="True" Style="{StaticResource {x:Type Button}}"
+                                    Background="#CC35294B" Padding="12,7" ToolTip="{DynamicResource UiChangeStatus}"
+                                    AutomationProperties.Name="{DynamicResource UiChangeStatus}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Fill="{Binding StatusColor}" Width="8" Height="8" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding Status}" Foreground="{Binding StatusColor}"/>
+                                    <TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                </StackPanel>
+                            </views:GameMenuButton>
+                            <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Selected.InstallIcon}" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                           VerticalAlignment="Center" Foreground="{Binding Selected.InstallColor}" Margin="0,0,6,0"/>
+                                <TextBlock Text="{Binding Selected.Installation}" Foreground="{Binding Selected.InstallColor}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </WrapPanel>
+                        <TextBlock Name="GameTitle" Text="{Binding Selected.Title}" TextWrapping="Wrap" FontSize="33" FontWeight="Bold" Margin="0,16,0,12"/>
+                        <ItemsControl ItemsSource="{Binding Selected.GenreTags}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate><DataTemplate>
+                                <Button Command="{Binding DataContext.FindGenreCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}" Content="{Binding}" ToolTip="{DynamicResource UiFindGenre}"
+                                        Background="#AB392D52" Foreground="#E1D2FF" Padding="10,5" FontSize="12" Margin="0,0,6,6"/>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Margin="0,14,0,20">
+                            <TextBlock Text="{Binding Selected.Summary}" FontSize="17" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding Selected.Played}" Style="{StaticResource Muted}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                        <WrapPanel>
+                            <Button Content="{Binding DetailPlayLabel}" IsEnabled="{Binding CanPlaySelected}" Command="{Binding LaunchCommand}" CommandParameter="{Binding Selected}"
+                                    Style="{StaticResource Primary}" Padding="26,10" Margin="0,0,8,8"
+                                    Visibility="{Binding Selected.Installed, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                            <Button Content="{Binding Selected.InstallAction}" Command="{Binding ToggleInstallationCommand}" CommandParameter="{Binding Selected}" Margin="0,0,8,8">
+                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource Primary}"><Style.Triggers>
+                                    <DataTrigger Binding="{Binding Selected.Installed}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                </Style.Triggers></Style></Button.Style>
+                            </Button>
+                            <Button Content="{DynamicResource UiEdit}" Command="{Binding EditCommand}" CommandParameter="{Binding Selected}" Margin="0,0,8,8"/>
+                            <Button Content="{Binding Selected}" ContentTemplate="{StaticResource GameHeart}" ToolTip="{Binding Selected.FavoriteHint}"
+                                    AutomationProperties.Name="{Binding Selected.FavoriteHint}" Command="{Binding FavoriteCommand}" CommandParameter="{Binding Selected}" Margin="0,0,8,8"/>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <Button Content="{DynamicResource UiChooseCover}" Background="#522D253F" Foreground="#D7C6FC" Padding="10,6"
+                                    Command="{Binding ChooseCoverCommand}" CommandParameter="{Binding Selected}" Margin="0,0,6,0"/>
+                            <Button Content="{DynamicResource UiViewOnSteam}" Background="#522D253F" Foreground="#D7C6FC" Padding="10,6"
+                                    Command="{Binding SteamPageCommand}" CommandParameter="{Binding Selected}"/>
+                        </WrapPanel>
                     </StackPanel>
                 </Grid>
-            </DockPanel>
             </Border>
         </Grid>
-        <DockPanel Margin="0,22,0,12">
+        <DockPanel Name="Review" Margin="0,22,0,12">
             <TextBlock Text="{DynamicResource UiReviewAndNotes}" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
         </DockPanel>
         <Border Background="#1B1828" CornerRadius="12" BorderBrush="#39324D" BorderThickness="1" Padding="12" Margin="0,0,0,12">
@@ -130,7 +195,7 @@
                              VerticalScrollBarVisibility="Auto" TextChanged="Changed" IsInactiveSelectionHighlightEnabled="True"/>
             </StackPanel>
         </Border>
-        <Border Style="{StaticResource Panel}" Margin="0,0,0,12" Padding="16,14,0,0">
+        <Border Name="Ratings" Style="{StaticResource Panel}" Margin="0,0,0,12" Padding="16,14,0,0">
             <StackPanel>
                 <TextBlock Text="{DynamicResource UiBreakdown}" FontWeight="SemiBold" Foreground="#CBB7FD" Margin="0,0,0,12"/>
                 <ItemsControl ItemsSource="{Binding ReviewRows}" Style="{StaticResource Tiles}">
@@ -212,13 +277,15 @@
                 </ItemsControl>
             </StackPanel>
         </Border>
-        <DockPanel Margin="0,24,0,12">
+        <DockPanel Name="Media" Margin="0,24,0,12">
             <Button DockPanel.Dock="Right" Content="{Binding AlbumLink}" Command="{Binding OpenGameAlbumCommand}"
                     Visibility="{Binding HasDetailMedia, Converter={StaticResource BooleanToVisibilityConverter}}" Background="#392B54"/>
             <TextBlock Text="{DynamicResource UiGallery}" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
         </DockPanel>
         <ItemsControl Style="{StaticResource Tiles}" ItemsSource="{Binding DetailPreview}" ItemTemplate="{StaticResource Photo}" Tag="{DynamicResource UiNoScreenshotsYet}"/>
-        <TextBlock Text="{DynamicResource UiSessionHistory}" Style="{StaticResource Heading}"/>
+        <TextBlock Name="Sessions" Text="{DynamicResource UiSessionHistory}" Style="{StaticResource Heading}"/>
         <ItemsControl Style="{StaticResource List}" ItemsSource="{Binding DetailHistory}" ItemTemplate="{StaticResource Session}" Tag="{DynamicResource UiYouHavenTPlayedThisGame}"/>
-    </StackPanel>
+        </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </UserControl>

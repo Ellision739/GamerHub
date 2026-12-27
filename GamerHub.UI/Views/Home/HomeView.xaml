@@ -158,14 +158,24 @@
             <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
                 <DataTrigger Binding="{Binding HasSuggestions}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
             </Style.Triggers></Style></StackPanel.Style>
-            <TextBlock Text="{Binding HomeStatus}" Style="{StaticResource Heading}" Margin="0,0,0,12"/>
-            <ItemsControl ItemsSource="{Binding StatusGames}" ItemTemplate="{StaticResource Card}"
+            <DockPanel Margin="0,0,0,12">
+                <StackPanel Name="ShelfTools" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed">
+                    <TextBlock Name="ShelfRange" VerticalAlignment="Center" Style="{StaticResource Muted}" Margin="0,0,12,0"/>
+                    <Button Name="Earlier" Click="PageShelf" Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                            Padding="11,8" ToolTip="{DynamicResource UiPrevGroup}" AutomationProperties.Name="{DynamicResource UiPrevGroup}"/>
+                    <Button Name="Later" Click="PageShelf" Margin="6,0,0,0" Content="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                            Padding="11,8" ToolTip="{DynamicResource UiNextGroup}" AutomationProperties.Name="{DynamicResource UiNextGroup}"/>
+                </StackPanel>
+                <TextBlock Text="{Binding HomeStatus,NotifyOnTargetUpdated=True}" TargetUpdated="ShelfChanged" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
+            </DockPanel>
+            <ItemsControl Name="Shelf" ItemsSource="{Binding StatusGames}" ItemTemplate="{StaticResource Card}"
                           Tag="{DynamicResource UiNoGamesHereYetUseThe}" VirtualizingPanel.IsVirtualizing="True"
                           VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
                 <ItemsControl.Template>
                     <ControlTemplate TargetType="ItemsControl">
                         <Grid>
-                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="True">
+                            <ScrollViewer Name="RowScroll" ScrollChanged="TrackShelf" PreviewMouseWheel="BrowseShelf"
+                                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="True">
                                 <ItemsPresenter/>
                             </ScrollViewer>
                             <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Muted}" Margin="0,18" x:Name="Empty" Visibility="Collapsed"/>

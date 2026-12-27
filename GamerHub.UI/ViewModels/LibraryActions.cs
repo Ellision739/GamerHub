@@ -14,15 +14,15 @@ public partial class MainViewModel
     {
         get
         {
-            foreach (var (value, color, icon) in new[]
+            foreach (var (value, icon) in new[]
             {
-                (GameStatus.InProgress, "#46DFC7", "\uE768"),
-                (GameStatus.Completed, "#B991FF", "\uE73E"),
-                (GameStatus.NotStarted, "#79B9FF", "\uE8B7"),
-                (GameStatus.Paused, "#FFC96F", "\uE769"),
-                (GameStatus.Abandoned, "#F990A6", "\uE8BB")
+                (GameStatus.InProgress, "\uE768"),
+                (GameStatus.Completed, "\uE73E"),
+                (GameStatus.NotStarted, "\uE8B7"),
+                (GameStatus.Paused, "\uE769"),
+                (GameStatus.Abandoned, "\uE8BB")
             })
-                yield return new StatusFolder(GameCard.Statuses[(int)value], color, icon,
+                yield return new StatusFolder(GameCard.Statuses[(int)value], GameCard.StatusPalette[(int)value], icon,
                     Games.Count(game => game.Data.Status == value), HomeStatus == GameCard.Statuses[(int)value]);
         }
     }
@@ -75,9 +75,18 @@ public partial class MainViewModel
     public void ChangeStatus(GameCard card, string label) => Try(() =>
     {
         var index = Array.IndexOf(GameCard.Statuses, label);
-        if (index < 0) return;
+        if (index < 0 || card.Data.Status == (GameStatus)index) return;
+        var previous = card.Status;
         _store.ChangeStatus(card.Id, (GameStatus)index);
-        Reload();
+        card.SetStatus((GameStatus)index);
+        OnPropertyChanged(nameof(Suggestions));
+        if (Filter == previous || Filter == label) RefreshFilters();
+        OnPropertyChanged(nameof(Categories));
+        OnPropertyChanged(nameof(StatusGames));
+        OnPropertyChanged(nameof(HasSuggestions));
+        OnPropertyChanged(nameof(EmptyShelf));
+        OnPropertyChanged(nameof(Completed));
+        OnPropertyChanged(nameof(HeroInfo));
     });
 
     [RelayCommand]
