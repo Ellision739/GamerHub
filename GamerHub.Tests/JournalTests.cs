@@ -1,5 +1,6 @@
 using GamerHub.Application.Interfaces;
 using GamerHub.Domain.Entities;
+using GamerHub.Domain.Enums;
 using GamerHub.Infrastructure.Persistence;
 using GamerHub.Infrastructure.Services;
 using GamerHub.UI.Infrastructure;
@@ -572,6 +573,45 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
+    public void LibraryUsesCaseInsensitiveTitlesWithinInstallationAndStatusGroups()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        store.SaveGame(new Game { Title = "HITMAN 2", Status = GameStatus.Completed });
+        store.SaveGame(new Game { Title = "Hades", Status = GameStatus.Completed });
+        store.SaveGame(new Game { Title = "Zulu", Status = GameStatus.InProgress });
+        var vm = _services.GetRequiredService<MainViewModel>();
+        Assert.Equal(new[] { "Hades", "HITMAN 2", "Zulu" }, vm.Library.Select(g => g.Title));
+        vm.Order = "По статусу";
+        Assert.Equal(new[] { "Zulu", "Hades", "HITMAN 2" }, vm.Library.Select(g => g.Title));
+        vm.ChangeStatus(vm.Library.Last(), GameCard.Statuses[(int)GameStatus.InProgress]);
+        Assert.Equal(new[] { "HITMAN 2", "Zulu", "Hades" }, vm.Library.Select(g => g.Title));
+    }
+
+    [Fact]
+    public void MultipleStatusesCanBeCombinedWithOtherFiltersAndCleared()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        store.SaveGame(new Game { Title = "First", Status = GameStatus.InProgress, Genre = "RPG" });
+        store.SaveGame(new Game { Title = "Second", Status = GameStatus.Abandoned, Genre = "RPG" });
+        store.SaveGame(new Game { Title = "Third", Status = GameStatus.Completed, Genre = "RPG" });
+        store.SaveGame(new Game { Title = "Fourth", Status = GameStatus.InProgress });
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.ToggleStatusCommand.Execute(GameStatus.InProgress);
+        vm.ToggleStatusCommand.Execute(GameStatus.Abandoned);
+        Assert.Equal(3, vm.Library.Count());
+        vm.GenreFilter = "RPG";
+        Assert.Equal(new[] { "First", "Second" }, vm.Library.Select(g => g.Title));
+        vm.ToggleStatusCommand.Execute(GameStatus.InProgress);
+        Assert.Equal("Second", Assert.Single(vm.Library).Title);
+        vm.ToggleStatusCommand.Execute(null);
+        Assert.Equal(3, vm.Library.Count());
+        vm.ToggleStatusCommand.Execute(GameStatus.Completed);
+        vm.ClearLibraryFiltersCommand.Execute(null);
+        Assert.False(vm.HasLibraryFilters);
+        Assert.Equal(4, vm.Library.Count());
+    }
+
+    [Fact]
     public void HiddenGameKeepsItsPhotosAndReturnsFromSettings()
     {
         var store = _services.GetRequiredService<JournalStore>();
@@ -682,6 +722,44 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
+    public void AlbumCardsCombineCoverAndLatestStillAndRespectFiltersAndSorting()
+    {
+        var store = _services.GetRequiredService<JournalStore>();
+        var art = Path.Combine(_root.FullName, "poster.png");
+        File.WriteAllText(art, "");
+        var game = new Game { Title = "HITMAN 2", CoverImagePath = art };
+        var other = new Game { Title = "Hades" };
+        store.SaveGame(game);
+        store.SaveGame(other);
+        store.AddPhoto(game.Id, "Zulu.png");
+        store.AddPhoto(game.Id, "alpha.MP4");
+        store.AddPhoto(other.Id, "shot.png");
+        store.CreateAlbum("Empty");
+        var vm = _services.GetRequiredService<MainViewModel>();
+        vm.FolderFilter = AlbumFilter.Empty;
+        Assert.Equal("Empty", Assert.Single(vm.VisibleAlbums).Label);
+        vm.FolderFilter = AlbumFilter.Videos;
+        var hitman = Assert.Single(vm.VisibleAlbums);
+        Assert.Equal(art, hitman.Cover);
+        Assert.Equal("Zulu.png", hitman.Scene);
+        Assert.Equal(1, hitman.PictureCount);
+        Assert.Equal(1, hitman.VideoCount);
+        vm.FolderFilter = AlbumFilter.Pictures;
+        vm.AlbumOrder = GallerySort.Title;
+        Assert.Equal(new[] { "Hades", "HITMAN 2" }, vm.VisibleAlbums.Select(a => a.Label));
+        vm.AlbumOrder = GallerySort.Count;
+        Assert.Same(hitman, vm.VisibleAlbums.First());
+        vm.FavoriteAlbumCommand.Execute(hitman);
+        vm.FolderFilter = AlbumFilter.Favorites;
+        vm.ShowAlbumCommand.Execute(Assert.Single(vm.VisibleAlbums));
+        vm.FileOrder = GallerySort.Title;
+        Assert.Equal(new[] { "alpha", "Zulu" }, vm.Gallery.Select(p => p.Name));
+        vm.ShowAlbumCommand.Execute(null);
+        vm.FavoriteAlbumCommand.Execute(hitman);
+        Assert.Empty(vm.VisibleAlbums);
+    }
+
+    [Fact]
     public void AlbumAndPhotoStarsArePersisted()
     {
         var store = _services.GetRequiredService<JournalStore>();
@@ -787,7 +865,7 @@ public sealed class JournalTests : IDisposable
         store.SaveGame(new Game { Title = "Control" });
         var vm = _services.GetRequiredService<MainViewModel>();
         var card = vm.Games.Single();
-        vm.Filter = card.Status;
+        vm.ToggleStatusCommand.Execute(card.Data.Status);
         vm.ChangeStatus(card, GameCard.Statuses[1]);
         Assert.Empty(vm.Library);
         Assert.Same(card, vm.StatusGames.Single());
@@ -1516,7 +1594,7 @@ public sealed class JournalTests : IDisposable
             vm.ApplyLanguage();
             vm.Reload();
             vm.GenreFilter = "Adventure";
-            vm.Filter = "Not started";
+            vm.ToggleStatusCommand.Execute(vm.StatusChoices.Single(s => s.Label == "Not started").Value);
             Assert.Single(vm.Library);
             Assert.Equal("Home", vm.Title);
             var file = new TierStore(store.Root);

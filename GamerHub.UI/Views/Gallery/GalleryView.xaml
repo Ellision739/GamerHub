@@ -33,7 +33,7 @@
             <TextBlock Text="{Binding AlbumTitle}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentAlbum.Title}"/>
             </DockPanel>
             <WrapPanel x:Name="Tools" Grid.Column="1" HorizontalAlignment="Right">
-            <ComboBox Width="94" VerticalAlignment="Center" ItemsSource="{Binding Sizes}" SelectedValuePath="Percent"
+            <ComboBox MinWidth="90" Width="94" VerticalAlignment="Center" ItemsSource="{Binding Sizes}" SelectedValuePath="Percent"
                       SelectedValue="{Binding GalleryScale, Mode=TwoWay}" ToolTip="{DynamicResource UiScale}" AutomationProperties.Name="{DynamicResource UiScale}" Margin="0,0,3,0"/>
             <ToggleButton IsChecked="{Binding FavoritesFirst}" Margin="8,0,16,0" Cursor="Hand"
                           ToolTip="{DynamicResource UiShowFavoriteFoldersAndScreenshotsFirst}" AutomationProperties.Name="{DynamicResource UiFavoritesFirst}">
@@ -64,53 +64,74 @@
             </WrapPanel>
         </Grid>
         </Border>
-        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="272" Scale="{Binding AlbumScale}" Source="{Binding VisibleAlbums}" Tag="{Binding GalleryEmpty}"
+        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="244" Scale="{Binding AlbumScale}"
+                        Source="{Binding VisibleAlbums}" OrderKey="{Binding AlbumOrder}" Tag="{Binding GalleryEmpty}"
                         Visibility="{Binding ShowFolders, Converter={StaticResource BooleanToVisibilityConverter}}">
             <views:TileList.TileTemplate>
                 <DataTemplate>
-                    <Grid Width="274" Margin="0,0,18,18">
-                    <Button Command="{Binding DataContext.ShowAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="10" Background="#1B1829">
-                        <StackPanel Width="254">
-                            <Grid Width="254" Height="171">
-                                <Path Data="M8,154 V20 Q8,10 18,10 H91 Q99,10 106,18 L116,29 H235 Q246,29 246,41 V154 Z"
-                                      Fill="{Binding TabColor}"/>
-                                <Border Background="#CCC3DD" CornerRadius="7" Width="184" Height="106" Margin="0,31,9,0" VerticalAlignment="Top">
-                                    <Border.RenderTransform><RotateTransform Angle="-4" CenterX="90" CenterY="60"/></Border.RenderTransform>
-                                </Border>
-                                <Border BorderBrush="#F4F1FF" BorderThickness="4" CornerRadius="5" Background="#201C34" Width="190" Height="110" Margin="8,36,0,0" VerticalAlignment="Top">
-                                    <Border.RenderTransform><RotateTransform Angle="3" CenterX="95" CenterY="55"/></Border.RenderTransform>
-                                    <Grid ClipToBounds="True">
-                                        <TextBlock Text="&#xEB9F;" FontFamily="Segoe MDL2 Assets" FontSize="26" Foreground="#C9AFE8" HorizontalAlignment="Center" Margin="0,12,0,0"/>
-                                        <Image Stretch="UniformToFill" views:PreviewImage.Path="{Binding Preview.PreviewPath, FallbackValue={x:Null}}"/>
-                                    </Grid>
-                                </Border>
-                                <Path Data="M1,103 Q0,93 10,93 H109 Q116,93 122,86 L132,75 Q136,71 144,71 H243 Q254,71 253,82 L245,153 Q244,164 232,164 H22 Q10,164 9,153 Z"
-                                      Stroke="#70FFFFFF" StrokeThickness="1">
-                                    <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint=".85,1"><GradientStop Color="{Binding TopColor}"/><GradientStop Color="{Binding TabColor}" Offset="1"/></LinearGradientBrush></Path.Fill>
-                                </Path>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="26,0,0,26">
-                                    <TextBlock Text="&#xEB9F;" FontFamily="Segoe MDL2 Assets" FontSize="20" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding Count}" FontWeight="Bold" FontSize="17" Margin="8,0,0,0"/>
-                                </StackPanel>
+                    <Grid Width="274" Height="226" Margin="0,0,18,18">
+                        <Button Command="{Binding DataContext.ShowAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}" Padding="0" Background="#1B1829" BorderBrush="#352F49"
+                                AutomationProperties.Name="{Binding}" ToolTip="{Binding Label}">
+                            <Grid Width="272" Height="224">
+                                <Grid Height="138" VerticalAlignment="Top">
+                                    <Border CornerRadius="9,9,0,0" Background="#322749">
+                                        <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="32" Foreground="#BD9BED"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <Border CornerRadius="9,9,0,0" views:PreviewImage.Path="{Binding Scene}"/>
+                                    <Border CornerRadius="9,9,0,0">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="#261B1829"/>
+                                                <GradientStop Offset=".59" Color="#071B1829"/>
+                                                <GradientStop Offset="1" Color="#FF1B1829"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <Border Width="78" Height="116" Margin="10,0,0,2" VerticalAlignment="Bottom" HorizontalAlignment="Left"
+                                            CornerRadius="8" BorderThickness="1" BorderBrush="#80FFFFFF" Background="#1C162A"
+                                            Visibility="{Binding HasCover, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <Border CornerRadius="7" views:PreviewImage.Path="{Binding Cover}"/>
+                                    </Border>
+                                    <Border Background="#E5110E1E" CornerRadius="8" Padding="3,5,10,5" Margin="0,10,10,0"
+                                            VerticalAlignment="Top" HorizontalAlignment="Right">
+                                        <StackPanel Orientation="Horizontal">
+                                            <StackPanel Orientation="Horizontal" Visibility="{Binding HasPictures, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                <TextBlock Text="&#xEB9F;" FontFamily="Segoe MDL2 Assets" Foreground="#D6BEFF" Margin="7,0,5,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding PictureCount}" FontSize="13"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Visibility="{Binding HasVideos, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                <TextBlock Text="&#xE714;" FontFamily="Segoe MDL2 Assets" Foreground="#FF9FB5" Margin="7,0,5,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding VideoCount}" FontSize="13"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <Border.Style>
+                                            <Style TargetType="Border"><Style.Triggers>
+                                                <DataTrigger Binding="{Binding Count}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            </Style.Triggers></Style>
+                                        </Border.Style>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="{Binding Label}" Margin="12,142,12,0" Height="40" LineHeight="20" LineStackingStrategy="BlockLineHeight"
+                                           VerticalAlignment="Top" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="15"/>
+                                <TextBlock Text="{Binding LastPhoto}" Margin="12,0,82,15" VerticalAlignment="Bottom" Style="{StaticResource Muted}"/>
                             </Grid>
-                            <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" Margin="4,12,80,5" TextTrimming="CharacterEllipsis" FontSize="15"/>
-                            <TextBlock Text="{Binding LastPhoto}" Margin="4,0,4,5" Style="{StaticResource Muted}"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Width="32" Height="30" Padding="0" ToolTip="{DynamicResource UiRename}"
-                            VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,50,30"
-                            Command="{Binding DataContext.RenameAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Owner}"/>
-                    <Button Content="{Binding}" ContentTemplate="{StaticResource GameHeart}" Width="34" Height="30" Padding="0"
-                            VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,10,30" Background="#ED141021"
-                            ToolTip="{Binding FavoriteHint}" AutomationProperties.Name="{Binding FavoriteHint}"
-                            Command="{Binding DataContext.FavoriteAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                        </Button>
+                        <Button Content="&#xE70F;" FontFamily="Segoe MDL2 Assets" Width="32" Height="30" Padding="0" ToolTip="{DynamicResource UiRename}"
+                                AutomationProperties.Name="{DynamicResource UiRename}" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,48,8"
+                                Command="{Binding DataContext.RenameAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Owner}"/>
+                        <Button Content="{Binding}" ContentTemplate="{StaticResource GameHeart}" Width="34" Height="30" Padding="0"
+                                VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,9,8" Background="#ED141021"
+                                ToolTip="{Binding FavoriteHint}" AutomationProperties.Name="{Binding FavoriteHint}"
+                                Command="{Binding DataContext.FavoriteAlbumCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
                     </Grid>
                 </DataTemplate>
             </views:TileList.TileTemplate>
         </views:TileList>
-        <DockPanel Grid.Row="1" Margin="0,0,0,16">
-            <views:QuickSearch x:Name="Search" Width="240" VerticalAlignment="Center" Text="{Binding GalleryQuery}" Prompt="{Binding GalleryPrompt}"/>
-            <Border CornerRadius="11" Background="#1E192D" Margin="14,0">
+        <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+            <views:QuickSearch x:Name="Search" Width="220" Margin="0,0,0,6" VerticalAlignment="Center" Text="{Binding GalleryQuery}" Prompt="{Binding GalleryPrompt}"/>
+            <Border CornerRadius="11" Background="#1E192D" Margin="12,0,12,6">
                 <StackPanel Orientation="Horizontal">
                     <Button Content="{Binding OverviewLabel}" CommandParameter="{x:Static vm:MediaFilter.Overview}">
                         <Button.Style>
@@ -150,10 +171,41 @@
                     </Button>
                 </StackPanel>
             </Border>
+            <StackPanel Orientation="Horizontal" Margin="0,0,12,6"
+                        Visibility="{Binding ShowFolders, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <ComboBox SelectedValue="{Binding FolderFilter}" SelectedValuePath="Tag" Margin="0,0,10,0"
+                          AutomationProperties.Name="{DynamicResource UiFilter}" ToolTip="{DynamicResource UiFilter}">
+                    <ComboBoxItem Tag="{x:Static vm:AlbumFilter.All}" Content="{DynamicResource UiAnyFolder}"/>
+                    <ComboBoxItem Tag="{x:Static vm:AlbumFilter.Favorites}" Content="{DynamicResource UiStarredFolders}"/>
+                    <ComboBoxItem Tag="{x:Static vm:AlbumFilter.Pictures}" Content="{DynamicResource UiWithPictures}"/>
+                    <ComboBoxItem Tag="{x:Static vm:AlbumFilter.Videos}" Content="{DynamicResource UiWithVideos}"/>
+                    <ComboBoxItem Tag="{x:Static vm:AlbumFilter.Empty}" Content="{DynamicResource UiEmptyAlbums}"/>
+                </ComboBox>
+                <ComboBox SelectedValue="{Binding AlbumOrder}" SelectedValuePath="Tag"
+                          AutomationProperties.Name="{DynamicResource UiSort}" ToolTip="{DynamicResource UiSort}">
+                    <ComboBoxItem Tag="{x:Static vm:GallerySort.Newest}" Content="{DynamicResource UiLatestFile}"/>
+                    <ComboBoxItem Tag="{x:Static vm:GallerySort.Oldest}" Content="{DynamicResource UiOldestFile}"/>
+                    <ComboBoxItem Tag="{x:Static vm:GallerySort.Title}" Content="{DynamicResource UiAlphabetical}"/>
+                    <ComboBoxItem Tag="{x:Static vm:GallerySort.Count}" Content="{DynamicResource UiMostFiles}"/>
+                </ComboBox>
+            </StackPanel>
+            <ComboBox SelectedValue="{Binding FileOrder}" SelectedValuePath="Tag" Margin="0,0,12,6"
+                      AutomationProperties.Name="{DynamicResource UiSort}" ToolTip="{DynamicResource UiSort}">
+                <ComboBox.Style>
+                    <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ShowFolders}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ComboBox.Style>
+                <ComboBoxItem Tag="{x:Static vm:GallerySort.Newest}" Content="{DynamicResource UiNewestFile}"/>
+                <ComboBoxItem Tag="{x:Static vm:GallerySort.Oldest}" Content="{DynamicResource UiOldestFile}"/>
+                <ComboBoxItem Tag="{x:Static vm:GallerySort.Title}" Content="{DynamicResource UiAlphabetical}"/>
+            </ComboBox>
             <TextBlock Text="{DynamicResource UiDropPictures}" Style="{StaticResource Muted}" VerticalAlignment="Center"
                        TextWrapping="Wrap" Visibility="{Binding InsideAlbum, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-        </DockPanel>
-        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="224" Scale="{Binding PhotoScale}" PrepareEmptySlots="True" Source="{Binding Gallery}" OrderKey="{Binding MediaMode}" TileTemplate="{StaticResource Photo}" Tag="{Binding GalleryEmpty}">
+        </WrapPanel>
+        <views:TileList Grid.Row="2" TileWidth="294" RowHeight="224" Scale="{Binding PhotoScale}" PrepareEmptySlots="True" Source="{Binding Gallery}" OrderKey="{Binding FileOrderKey}" TileTemplate="{StaticResource Photo}" Tag="{Binding GalleryEmpty}">
             <views:TileList.Style>
                 <Style TargetType="views:TileList">
                     <Style.Triggers>

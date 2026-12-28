@@ -106,7 +106,7 @@ public sealed record AlbumTarget(Guid Id, string Title, bool Hidden = false, boo
     public override string ToString() => Title;
 }
 
-public sealed record AlbumFolder(AlbumTarget Owner, Photo? Preview, int Count) : INotifyPropertyChanged
+public sealed record AlbumFolder(AlbumTarget Owner, Photo? Preview, int Count, int VideoCount, string? Cover, string? Scene) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -119,11 +119,10 @@ public sealed record AlbumFolder(AlbumTarget Owner, Photo? Preview, int Count) :
 
     public override string ToString() => $"{Label} · {Summary}";
     public string Label => Owner.Title;
-    private static readonly (string Top, string Tab)[] Palette =
-        [("#B79AF9", "#6943BE"), ("#57CEBE", "#226C85"), ("#86B6FF", "#4751BD"), ("#F898BD", "#9E3C74"), ("#F9B772", "#B15648")];
-    private int Tone => Owner.Id.ToByteArray()[0] % Palette.Length;
-    public string TopColor => Palette[Tone].Top;
-    public string TabColor => Palette[Tone].Tab;
+    public int PictureCount => Count - VideoCount;
+    public bool HasPictures => PictureCount > 0;
+    public bool HasVideos => VideoCount > 0;
+    public bool HasCover => !string.IsNullOrEmpty(Cover);
     public string LastPhoto => Preview == null ? T("Пока пусто", "Empty folder") : Preview.Date;
     public bool IsFavorite => Owner.IsFavorite;
     public string FavoriteHint => IsFavorite ? T("Убрать папку из избранного", "Remove folder from favorites") : T("Добавить папку в избранное", "Add folder to favorites");

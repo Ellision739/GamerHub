@@ -139,7 +139,7 @@ public partial class MainViewModel
         folder.SetFavorite(favorite);
         if (_all.FirstOrDefault(g => g.Id == folder.Owner.Id) is { } game)
             game.Data.AlbumFavorite = favorite;
-        if (FavoritesFirst)
+        if (FavoritesFirst || FolderFilter == AlbumFilter.Favorites)
         {
             OnPropertyChanged(nameof(Albums));
             OnPropertyChanged(nameof(VisibleAlbums));

@@ -52,8 +52,7 @@ public partial class MainViewModel
     private void FindGenre(string genre)
     {
         if (!FlushNote() || !AvailableGenres.Contains(genre)) return;
-        Query = "";
-        Filter = T("Все игры", "All games");
+        ClearLibraryFilters();
         GenreFilter = genre;
         SelectedSection = AppSection.Library;
     }

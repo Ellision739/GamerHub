@@ -8,20 +8,45 @@ namespace GamerHub.UI.ViewModels;
 
 public sealed record StatusFolder(string Label, string Accent, string Glyph, int Count, bool Active);
 
+public record StatusChoice(GameStatus? Value, string Label, string Accent, bool Active);
+
 public partial class MainViewModel
 {
+    private static readonly (GameStatus Status, string Icon)[] StatusSequence =
+    [
+        (GameStatus.InProgress, "\uE768"),
+        (GameStatus.Completed, "\uE73E"),
+        (GameStatus.NotStarted, "\uE8B7"),
+        (GameStatus.Paused, "\uE769"),
+        (GameStatus.Abandoned, "\uE8BB")
+    ];
+    private readonly HashSet<GameStatus> _selectedStatuses = [];
+
+    public IEnumerable<StatusChoice> StatusChoices
+    {
+        get
+        {
+            yield return new(null, T("Все статусы", "All statuses"), "#C8AAFF", _selectedStatuses.Count == 0);
+            foreach (var (status, _) in StatusSequence)
+                yield return new(status, GameCard.Statuses[(int)status], GameCard.StatusPalette[(int)status],
+                    _selectedStatuses.Contains(status));
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleStatus(GameStatus? status)
+    {
+        if (status is not { } value) _selectedStatuses.Clear();
+        else if (!_selectedStatuses.Add(value)) _selectedStatuses.Remove(value);
+        OnPropertyChanged(nameof(StatusChoices));
+        RefreshFilters();
+    }
+
     public IEnumerable<StatusFolder> Categories
     {
         get
         {
-            foreach (var (value, icon) in new[]
-            {
-                (GameStatus.InProgress, "\uE768"),
-                (GameStatus.Completed, "\uE73E"),
-                (GameStatus.NotStarted, "\uE8B7"),
-                (GameStatus.Paused, "\uE769"),
-                (GameStatus.Abandoned, "\uE8BB")
-            })
+            foreach (var (value, icon) in StatusSequence)
                 yield return new StatusFolder(GameCard.Statuses[(int)value], GameCard.StatusPalette[(int)value], icon,
                     Games.Count(game => game.Data.Status == value), HomeStatus == GameCard.Statuses[(int)value]);
         }
@@ -76,11 +101,10 @@ public partial class MainViewModel
     {
         var index = Array.IndexOf(GameCard.Statuses, label);
         if (index < 0 || card.Data.Status == (GameStatus)index) return;
-        var previous = card.Status;
         _store.ChangeStatus(card.Id, (GameStatus)index);
         card.SetStatus((GameStatus)index);
         OnPropertyChanged(nameof(Suggestions));
-        if (Filter == previous || Filter == label) RefreshFilters();
+        if (_selectedStatuses.Count != 0 || Order == StatusOrder) RefreshFilters();
         OnPropertyChanged(nameof(Categories));
         OnPropertyChanged(nameof(StatusGames));
         OnPropertyChanged(nameof(HasSuggestions));
