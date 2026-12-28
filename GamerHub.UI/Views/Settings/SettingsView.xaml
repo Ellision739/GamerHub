@@ -60,6 +60,38 @@
         </Border>
         <Border Style="{StaticResource Section}">
             <StackPanel>
+                <DockPanel Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource UiOverlayPreview}" Click="Preview" Padding="14,7" Background="#493672"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Background="#2AAB85FF" Width="32" Height="32" CornerRadius="10">
+                            <TextBlock Text="&#xE7F4;" FontSize="16" Foreground="#C3A6FF" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="{DynamicResource UiOverlay}" Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </DockPanel>
+                <CheckBox x:Name="Overlay" Content="{DynamicResource UiOverlayEnabled}" Margin="0,0,0,12"/>
+                <WrapPanel Margin="0,0,0,10">
+                    <TextBox x:Name="OverlayShortcut" Width="175" IsReadOnly="True" TextAlignment="Center" Margin="0,0,12,0"
+                             PreviewKeyDown="RecordKey" GotKeyboardFocus="BeginRecording" LostKeyboardFocus="EndRecording"
+                             AutomationProperties.Name="{DynamicResource UiOverlayKey}"/>
+                    <TextBlock Text="{DynamicResource UiOverlayKey}" Style="{StaticResource Help}" VerticalAlignment="Center"/>
+                </WrapPanel>
+                <WrapPanel Margin="0,0,0,4">
+                    <ComboBox Name="Corner" Width="175" Margin="0,0,12,0" AutomationProperties.Name="{DynamicResource UiOverlayCorner}">
+                        <ComboBoxItem Content="{DynamicResource UiTopLeft}"/>
+                        <ComboBoxItem Content="{DynamicResource UiTopRight}"/>
+                        <ComboBoxItem Content="{DynamicResource UiBottomLeft}"/>
+                        <ComboBoxItem Content="{DynamicResource UiBottomRight}"/>
+                    </ComboBox>
+                    <TextBlock Text="{DynamicResource UiOverlayCorner}" Style="{StaticResource Help}" VerticalAlignment="Center"/>
+                </WrapPanel>
+                <CheckBox x:Name="OverlayAuto" Content="{DynamicResource UiOverlayAuto}"/>
+                <CheckBox x:Name="OverlayCompact" Content="{DynamicResource UiOverlayCompact}"/>
+                <TextBlock Text="{DynamicResource UiOverlayHint}" Style="{StaticResource Help}" Margin="0,8,0,0"/>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                     <Border Background="#1E68E7CE" Width="32" Height="32" CornerRadius="10">
                         <TextBlock Text="&#xE722;" FontSize="16" Foreground="#68E7CE" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>

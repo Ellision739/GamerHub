@@ -7,6 +7,7 @@ namespace GamerHub.UI.Services;
 public readonly record struct CaptureShortcut(int VirtualKey = 0x77, ModifierKeys Modifiers = ModifierKeys.None)
 {
     public static CaptureShortcut Default => new(0x77);
+    public static CaptureShortcut OverlayDefault => new(0x79, ModifierKeys.Control);
     public static CaptureShortcut VideoDefault => new(0x78, ModifierKeys.Control);
 
     public static CaptureShortcut? FromKey(Key key, ModifierKeys modifiers)
