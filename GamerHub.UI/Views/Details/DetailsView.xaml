@@ -21,22 +21,6 @@
                 </Button.Style>
             </Button>
         </DataTemplate>
-        <Style x:Key="Jump" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#D5CCE9"/>
-            <Setter Property="Padding" Value="12,8"/>
-            <Setter Property="Margin" Value="2,0"/>
-            <Style.Triggers>
-                <Trigger Property="Selector.IsSelected" Value="True">
-                    <Setter Property="Background" Value="#473563"/>
-                    <Setter Property="Foreground" Value="#F7F1FF"/>
-                </Trigger>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#322745"/>
-                    <Setter Property="Foreground" Value="#FFFFFF"/>
-                </Trigger>
-            </Style.Triggers>
-        </Style>
     </UserControl.Resources>
     <DockPanel>
         <Grid DockPanel.Dock="Top" Margin="0,0,12,16">
@@ -45,27 +29,15 @@
                     AutomationProperties.Name="{Binding DetailBackLabel}" Command="{Binding ReturnFromDetailsCommand}">
                 <Button.ToolTip><StackPanel Orientation="Horizontal"><TextBlock Text="{Binding DetailBackLabel}"/><TextBlock Text="   Alt + ←"/></StackPanel></Button.ToolTip>
             </Button>
-            <Button Grid.Column="1" Name="OriginButton" HorizontalAlignment="Left" Background="Transparent" Foreground="#D1BDFB"
-                    Padding="8,6" Margin="4,0" ToolTip="Alt + ←" Command="{Binding ReturnFromDetailsCommand}" Content="{Binding DetailBackLabel}"/>
-            <Button Grid.Column="1" Name="GameTitleButton" Visibility="Collapsed" Click="Jump" Tag="Overview" HorizontalAlignment="Left" VerticalAlignment="Center"
+            <Button Grid.Column="1" Name="GameTitleButton" Visibility="Collapsed" Click="ScrollToTitle" HorizontalAlignment="Left" VerticalAlignment="Center"
                     Background="Transparent" Padding="6,5" Margin="6,0,10,0" ToolTip="{DynamicResource UiOverviewTab}">
                 <TextBlock Text="{Binding Selected.Title}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
             </Button>
-            <StackPanel Grid.Column="2" Orientation="Horizontal">
-                <Border CornerRadius="12" Background="#1B1829" Padding="3">
-                    <StackPanel Name="Links" Orientation="Horizontal">
-                        <Button Style="{StaticResource Jump}" Click="Jump" Tag="Review" Content="{DynamicResource UiNotesTab}"/>
-                        <Button Style="{StaticResource Jump}" Click="Jump" Tag="Ratings" Content="{DynamicResource UiRatingsTab}"/>
-                        <Button Style="{StaticResource Jump}" Click="Jump" Tag="Media" Content="{DynamicResource UiGallery}"/>
-                        <Button Style="{StaticResource Jump}" Click="Jump" Tag="Sessions" Content="{DynamicResource UiSessionsTab}"/>
-                    </StackPanel>
-                </Border>
-                <views:GameMenuButton Style="{StaticResource {x:Type Button}}" DataContext="{Binding Selected}" Content="•••"
-                        ToolTip="{DynamicResource UiGameActions}" AutomationProperties.Name="{DynamicResource UiGameActions}"
-                        Width="40" Height="40" Padding="0" Margin="10,0,0,0"/>
-            </StackPanel>
+            <views:GameMenuButton Grid.Column="2" Style="{StaticResource {x:Type Button}}" DataContext="{Binding Selected}" Content="•••"
+                    ToolTip="{DynamicResource UiGameActions}" AutomationProperties.Name="{DynamicResource UiGameActions}"
+                    Width="40" Height="40" Padding="0" Margin="10,0,0,0"/>
         </Grid>
-        <ScrollViewer x:Name="DetailScroll" ScrollChanged="TrackSection" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,10,0">
+        <ScrollViewer x:Name="DetailScroll" ScrollChanged="TrackTitle" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,10,0">
         <StackPanel x:Name="Sections">
         <Grid x:Name="Overview">
             <Border CornerRadius="18" Background="#211933"/>
@@ -107,7 +79,16 @@
                                 <TextBlock Text="{Binding Selected.Installation}" Foreground="{Binding Selected.InstallColor}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </WrapPanel>
-                        <TextBlock Name="GameTitle" Text="{Binding Selected.Title}" TextWrapping="Wrap" FontSize="33" FontWeight="Bold" Margin="0,16,0,12"/>
+                        <Grid Name="GameTitle" Margin="0,16,0,12" HorizontalAlignment="Left">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding Selected.Title, Mode=OneWay}" TextWrapping="Wrap" FontSize="33" FontWeight="Bold"
+                                     IsReadOnly="True" BorderThickness="0" Padding="0" Background="Transparent" SelectionBrush="#9964ED"
+                                     VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled"/>
+                            <Button Grid.Column="1" Name="CopyTitleButton" Content="&#xE8C8;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                    Background="#673F3456" Foreground="#DDCCFF" Width="34" Height="34" Padding="0" Margin="10,0,0,0"
+                                    ToolTip="{DynamicResource UiCopyTitle}" AutomationProperties.Name="{DynamicResource UiCopyTitle}"
+                                    VerticalAlignment="Center" Click="CopyTitle"/>
+                        </Grid>
                         <ItemsControl ItemsSource="{Binding Selected.GenreTags}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate><DataTemplate>

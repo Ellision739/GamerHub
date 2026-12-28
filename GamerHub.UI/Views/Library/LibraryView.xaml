@@ -4,9 +4,45 @@
     <DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource ToolbarPanel}">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="{DynamicResource UiAddGame}" Style="{StaticResource Primary}" Command="{Binding AddGameCommand}"/>
-                <Button DockPanel.Dock="Right" Content="{DynamicResource UiPastGame}" Background="#3A2D58" Command="{Binding AddPastGameCommand}" Margin="0,0,10,0"/>
-                <ComboBox Width="94" VerticalAlignment="Center" ItemsSource="{Binding Sizes}" SelectedValuePath="Percent"
+                <Button DockPanel.Dock="Right" x:Name="AddButton" Content="{DynamicResource UiAddGame}" Style="{StaticResource Primary}" Click="OpenAddMenu"/>
+                <Popup x:Name="AddMenu" StaysOpen="False" AllowsTransparency="True" Placement="Bottom"
+                       PlacementTarget="{Binding ElementName=AddButton}" VerticalOffset="6" Opened="FocusAddMenu">
+                    <Border Background="#1E192D" CornerRadius="14" BorderBrush="#59476F" BorderThickness="1" Padding="6"
+                            KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="AddMenuKey">
+                        <StackPanel>
+                            <Button x:Name="InstalledGame" Click="CloseAddMenu" Command="{Binding AddGameCommand}" Padding="12" Background="Transparent">
+                                <DockPanel Width="252">
+                                    <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" Foreground="#69E5CF" FontSize="21" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource UiOnPc}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{DynamicResource UiPickExecutable}" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Button>
+                            <Border Height="1" Background="#403452" Margin="10,2"/>
+                            <Button Click="CloseAddMenu" Command="{Binding AddPastGameCommand}" Padding="12" Background="Transparent">
+                                <DockPanel Width="252">
+                                    <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Foreground="#C5A6FF" FontSize="21" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource UiOffPc}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{DynamicResource UiByGameName}" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+                <Button DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" FontSize="16" Content="&#xE72C;" Width="38" Height="36" Padding="0"
+                        ToolTip="{DynamicResource UiRefresh}" AutomationProperties.Name="{DynamicResource UiRefresh}"
+                        Command="{Binding ScanCommand}" Margin="0,0,10,0"/>
+                <Button DockPanel.Dock="Right" Margin="0,0,8,0" Padding="12,8" Command="{Binding RandomGameCommand}"
+                        ToolTip="{DynamicResource UiChooseFromMatchingGames}" AutomationProperties.Name="{DynamicResource UiRandomGame}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8B1;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Foreground="#CBB2FF"/>
+                        <TextBlock Name="RandomLabel" Text="{DynamicResource UiRandomGame}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <ComboBox MinWidth="90" Width="94" VerticalAlignment="Center" ItemsSource="{Binding Sizes}" SelectedValuePath="Percent"
                       SelectedValue="{Binding CoverScale, Mode=TwoWay}" ToolTip="{DynamicResource UiScale}" AutomationProperties.Name="{DynamicResource UiScale}" DockPanel.Dock="Right" Margin="4,0,10,0"/>
                 <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -21,14 +57,43 @@
             <views:QuickSearch x:Name="Search" Width="240" Margin="0,0,10,8" Text="{Binding Query}" Prompt="{DynamicResource UiSearchByTitle}"/>
             <ComboBox ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" Margin="0,0,10,8" MaxWidth="225"/>
             <ComboBox ItemsSource="{Binding AvailableGenres}" SelectedItem="{Binding GenreFilter}" Margin="0,0,10,8" MaxWidth="225" ToolTip="{DynamicResource UiGenre}"/>
-            <ComboBox ItemsSource="{Binding Orders}" SelectedItem="{Binding Order}" Margin="0,0,10,8"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,10,8">
+                <TextBlock Text="{DynamicResource UiSort}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="4,0,8,0"/>
+                <ComboBox ItemsSource="{Binding Orders}" SelectedItem="{Binding Order}" AutomationProperties.Name="{DynamicResource UiSort}"/>
+            </StackPanel>
             <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" Padding="12,10" Margin="0,0,10,8"
                     ToolTip="{DynamicResource UiResetFilters}" AutomationProperties.Name="{DynamicResource UiResetFilters}"
                     Visibility="{Binding HasLibraryFilters, Converter={StaticResource BooleanToVisibilityConverter}}" Command="{Binding ClearLibraryFiltersCommand}"/>
-            <Button Content="{DynamicResource UiRandomGame}" ToolTip="{DynamicResource UiChooseFromMatchingGames}" Command="{Binding RandomGameCommand}" Margin="0,0,10,8"/>
-            <Button Content="{DynamicResource UiRefresh}" Command="{Binding ScanCommand}" Margin="0,0,0,8"/>
             <TextBlock Text="{Binding ScanMessage}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,8"/>
         </WrapPanel>
+        <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding StatusChoices}" Margin="0,-4,0,10">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Command="{Binding DataContext.ToggleStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding Value}" Margin="0,0,7,6" Padding="11,6"
+                            AutomationProperties.Name="{Binding Label}" AutomationProperties.ItemStatus="{Binding Active}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Background" Value="#1B1829"/>
+                                <Setter Property="Foreground" Value="#D3CBE6"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Active}" Value="True">
+                                        <Setter Property="Background" Value="#322846"/>
+                                        <Setter Property="BorderBrush" Value="{Binding Accent}"/>
+                                        <Setter Property="Foreground" Value="{Binding Accent}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Fill="{Binding Accent}" Width="7" Height="7" Margin="0,0,8,0"/>
+                            <TextBlock Text="{Binding Label}" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
         <views:TileList Scale="{Binding CoverScale}" Source="{Binding Library}" OrderKey="{Binding Order}" TileTemplate="{StaticResource Card}" Tag="{DynamicResource UiNoGamesFoundCheckTheFilters}"/>
     </DockPanel>
 </UserControl>

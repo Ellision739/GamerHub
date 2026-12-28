@@ -42,7 +42,7 @@ internal sealed class CollectionSearch
 public partial class MainViewModel
 {
     public bool HasLibraryFilters => !string.IsNullOrWhiteSpace(Query) || Filter != T("Все игры", "All games")
-        || GenreFilter != T("Все жанры", "All genres");
+        || _selectedStatuses.Count != 0 || GenreFilter != T("Все жанры", "All genres");
 
     public string LibrarySummary => HasLibraryFilters
         ? T("Найдено", "Matches") + $"  {Library.Count()} / {Games.Length}" : CollectionLabel;
@@ -50,6 +50,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void ClearLibraryFilters()
     {
+        if (_selectedStatuses.Count != 0) ToggleStatus(null);
         Query = "";
         Filter = T("Все игры", "All games");
         GenreFilter = T("Все жанры", "All genres");

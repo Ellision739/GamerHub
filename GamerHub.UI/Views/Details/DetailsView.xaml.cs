@@ -2,7 +2,6 @@ using GamerHub.UI.ViewModels;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -59,39 +58,29 @@ public partial class DetailsView : UserControl
         };
     }
 
-    private void Jump(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { Tag: string name } || FindName(name) is not FrameworkElement target) return;
-        var top = target.TranslatePoint(new Point(), Sections).Y;
-        _jumpOffset = Math.Clamp(top - 8, 0, DetailScroll.ScrollableHeight);
-        _jumpTarget = name;
-        DetailScroll.ScrollToVerticalOffset(_jumpOffset);
-        UpdateLinks(name);
-    }
+    private void ScrollToTitle(object sender, RoutedEventArgs e) => DetailScroll.ScrollToTop();
 
-    private double _jumpOffset;
-    private string? _jumpTarget;
-
-    private void TrackSection(object sender, ScrollChangedEventArgs e)
+    private void TrackTitle(object sender, ScrollChangedEventArgs e)
     {
         if (e.OriginalSource != DetailScroll || !IsLoaded) return;
         bool pastTitle = e.VerticalOffset > GameTitle.TranslatePoint(new Point(0, GameTitle.ActualHeight), Sections).Y;
         GameTitleButton.Visibility = pastTitle ? Visibility.Visible : Visibility.Collapsed;
-        OriginButton.Visibility = pastTitle ? Visibility.Collapsed : Visibility.Visible;
-
-        // Two short sections can share the last viewport. Keep the requested one highlighted.
-        if (_jumpTarget != null && Math.Abs(e.VerticalOffset - _jumpOffset) < 1) return;
-        _jumpTarget = null;
-        var section = new FrameworkElement[] { Sessions, Media, Ratings, Review }
-            .FirstOrDefault(item => item.TranslatePoint(new Point(), Sections).Y <= e.VerticalOffset + 24);
-        if (e.VerticalOffset > 0 && e.VerticalOffset >= DetailScroll.ScrollableHeight - 1) section = Sessions;
-        UpdateLinks(section?.Name);
     }
 
-    private void UpdateLinks(string? section)
+    private async void CopyTitle(object sender, RoutedEventArgs e)
     {
-        foreach (Button button in Links.Children)
-            Selector.SetIsSelected(button, Equals(button.Tag, section));
+        if (DataContext is not MainViewModel { Selected: { } game }) return;
+        try
+        {
+            Clipboard.SetText(game.Title);
+            CopyTitleButton.Content = "\uE73E";
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            CopyTitleButton.Content = "\uE7BA";
+        }
+        await Task.Delay(1300);
+        CopyTitleButton.Content = "\uE8C8";
     }
 
     public static string SerializeNote(FlowDocument document)
