@@ -54,6 +54,8 @@ public partial class MainWindow
         void Started() => Dispatcher.InvokeAsync(() =>
         {
             if (_videoStop != stop || stop.IsCancellationRequested) return;
+            _recordingSince = Environment.TickCount64;
+            RefreshOverlay();
             _pending = null;
             _tray.Text = T($"● Идёт запись · {key}", $"● Recording · {key}");
             _tray.ShowBalloonTip(2000, "GameJournal", T($"Идёт запись игры. Остановить — {key}.",
@@ -80,6 +82,7 @@ public partial class MainWindow
         }
         finally
         {
+            _recordingSince = null;
             _videoStop = null;
             stop.Dispose();
             EndRecording.Visibility = Visibility.Collapsed;

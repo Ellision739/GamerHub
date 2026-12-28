@@ -10,7 +10,8 @@ namespace GamerHub.UI.Views.Settings;
 
 public partial class SettingsView : UserControl
 {
-    private CaptureShortcut _shortcut, _videoShortcut;
+    private CaptureShortcut _shortcut, _videoShortcut, _overlayShortcut;
+    private MainWindow? _window;
     private readonly System.Windows.Threading.DispatcherTimer _feedbackTimer = new() { Interval = TimeSpan.FromSeconds(2.5) };
     private void BeginRecording(object sender, KeyboardFocusChangedEventArgs e)
     {
@@ -20,7 +21,7 @@ public partial class SettingsView : UserControl
 
     private void EndRecording(object sender, KeyboardFocusChangedEventArgs e)
     {
-        ((TextBox)sender).Text = (sender == Shortcut ? _shortcut : _videoShortcut).ToString();
+        ((TextBox)sender).Text = (sender == Shortcut ? _shortcut : sender == OverlayShortcut ? _overlayShortcut : _videoShortcut).ToString();
         (Window.GetWindow(this) as MainWindow)?.UpdateCapture();
     }
 
@@ -29,14 +30,19 @@ public partial class SettingsView : UserControl
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         if (key == Key.Tab) return;
         e.Handled = true;
-        var toggle = sender == Shortcut ? Capture : VideoCapture;
+        var toggle = sender == Shortcut ? Capture : sender == OverlayShortcut ? Overlay : VideoCapture;
         if (key == Key.Escape) { toggle.Focus(); return; }
         if (CaptureShortcut.FromKey(key, Keyboard.Modifiers) is not { } shortcut) return;
         if (sender == Shortcut) _shortcut = shortcut;
+        else if (sender == OverlayShortcut) _overlayShortcut = shortcut;
         else _videoShortcut = shortcut;
         toggle.IsChecked = true;
         toggle.Focus();
     }
+
+    private void Preview(object sender, RoutedEventArgs e) =>
+        _window?.PreviewOverlay((OverlayCorner)Corner.SelectedIndex, OverlayCompact.IsChecked == true,
+            _overlayShortcut, Capture.IsChecked == true ? _shortcut : null, VideoCapture.IsChecked == true ? _videoShortcut : null);
 
     private void BrowseShots(object sender, RoutedEventArgs e)
     {
@@ -49,10 +55,23 @@ public partial class SettingsView : UserControl
     {
         InitializeComponent();
         _feedbackTimer.Tick += (_, _) => { _feedbackTimer.Stop(); Feedback.Text = ""; };
-        Unloaded += (_, _) => { _feedbackTimer.Stop(); _connection?.Cancel(); };
+        Unloaded += (_, _) =>
+        {
+            _feedbackTimer.Stop();
+            _connection?.Cancel();
+            _window?.EndOverlayPreview();
+            _window = null;
+        };
         Loaded += (_, _) =>
         {
+            _window = (MainWindow)Window.GetWindow(this);
             var p = Model.Settings;
+            Overlay.IsChecked = p.Overlay;
+            OverlayAuto.IsChecked = p.ShowOverlayOnStart;
+            OverlayCompact.IsChecked = p.CompactOverlay;
+            Corner.SelectedIndex = (int)p.OverlayCorner;
+            _overlayShortcut = p.OverlayShortcut;
+            OverlayShortcut.Text = _overlayShortcut.ToString();
             Folder.Text = p.Folder;
             ShotPath.Text = Model.ScreenshotsFolder;
             UiLanguage.SelectedIndex = p.Language == "en" ? 1 : 0;
@@ -138,14 +157,21 @@ public partial class SettingsView : UserControl
             if (path != Model.Settings.Folder && path.Length > 0 && (!Path.IsPathFullyQualified(path) || !Directory.Exists(path)))
                 throw new DirectoryNotFoundException(T("Укажите существующую папку или очистите поле.", "Select an existing folder or clear the path."));
             var window = (MainWindow)Window.GetWindow(this);
+            window.EndOverlayPreview();
             window.ValidateShortcuts(Capture.IsChecked == true ? _shortcut : null,
-                VideoCapture.IsChecked == true ? _videoShortcut : null);
+                VideoCapture.IsChecked == true ? _videoShortcut : null,
+                Overlay.IsChecked == true ? _overlayShortcut : null);
             if (!App.Demo && Preferences.AutoStart != Startup.IsChecked) Preferences.AutoStart = Startup.IsChecked == true;
             var p = Model.Settings;
             p.Tray = Tray.IsChecked == true;
             p.Rate = Rate.IsChecked == true;
             p.Capture = Capture.IsChecked == true;
             p.Shortcut = _shortcut;
+            p.Overlay = Overlay.IsChecked == true;
+            p.OverlayShortcut = _overlayShortcut;
+            p.OverlayCorner = (OverlayCorner)Corner.SelectedIndex;
+            p.CompactOverlay = OverlayCompact.IsChecked == true;
+            p.ShowOverlayOnStart = OverlayAuto.IsChecked == true;
             p.VideoCapture = VideoCapture.IsChecked == true;
             p.VideoShortcut = _videoShortcut;
             p.GameAudio = GameAudio.IsChecked == true;

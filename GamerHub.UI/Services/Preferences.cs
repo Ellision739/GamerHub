@@ -17,6 +17,11 @@ public sealed class Preferences
     public bool Capture { get; set; }
     public bool VideoCapture { get; set; } = true;
     public CaptureShortcut VideoShortcut { get; set; } = CaptureShortcut.VideoDefault;
+    public bool Overlay { get; set; } = true;
+    public CaptureShortcut OverlayShortcut { get; set; } = CaptureShortcut.OverlayDefault;
+    public OverlayCorner OverlayCorner { get; set; } = OverlayCorner.TopRight;
+    public bool ShowOverlayOnStart { get; set; }
+    public bool CompactOverlay { get; set; } = true;
     public bool GameAudio { get; set; } = true;
     public int CoverScale { get; set; } = 100;
     public int AlbumScale { get; set; } = 100;
@@ -35,6 +40,10 @@ public sealed class Preferences
             // Preserve a previously assigned screenshot key on upgrade.
             if (saved.Capture && saved.Shortcut == saved.VideoShortcut)
                 saved.VideoCapture = false;
+            if ((saved.Capture && saved.Shortcut == saved.OverlayShortcut) ||
+                (saved.VideoCapture && saved.VideoShortcut == saved.OverlayShortcut))
+                saved.Overlay = false;
+            if (!Enum.IsDefined(saved.OverlayCorner)) saved.OverlayCorner = OverlayCorner.TopRight;
             return saved;
         }
         return new Preferences

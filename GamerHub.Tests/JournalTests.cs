@@ -937,6 +937,91 @@ public sealed class JournalTests : IDisposable
     }
 
     [Fact]
+    public void OverlayFollowsFocusAndRemembersManualChoiceOnlyForThisSession()
+    {
+        var hud = new OverlaySession();
+        var game = Guid.NewGuid();
+        var next = Guid.NewGuid();
+        Assert.False(hud.Update(game, null, true, false, 1));
+        hud.Toggle(100);
+        Assert.True(hud.Update(game, game, true, false, 101));
+        Assert.False(hud.Compact(true, 7099));
+        Assert.True(hud.Compact(true, 7100));
+        Assert.False(hud.Compact(false, 7100));
+        Assert.False(hud.Update(null, game, true, false, 7200));
+        Assert.True(hud.Update(game, game, true, false, 7300));
+        Assert.False(hud.Update(next, game, true, false, 7400));
+        hud.Toggle(7500);
+        Assert.True(hud.Update(next, next, true, false, 7501));
+        Assert.False(hud.Update(null, null, true, false, 7600));
+        Assert.False(hud.Update(next, next, true, false, 7700));
+    }
+
+    [Fact]
+    public void AutomaticOverlayWaitsForFocusAndRespectsDismissal()
+    {
+        var hud = new OverlaySession();
+        var game = Guid.NewGuid();
+        Assert.False(hud.Update(null, game, true, true, 1));
+        Assert.True(hud.Update(game, game, true, true, 10000));
+        Assert.False(hud.Compact(true, 10001));
+        hud.Toggle(10002);
+        Assert.False(hud.Update(null, game, true, true, 10003));
+        Assert.False(hud.Update(game, game, true, true, 10004));
+        Assert.True(hud.Update(Guid.NewGuid(), game, true, true, 10005));
+        Assert.False(hud.Update(game, game, false, true, 10006));
+    }
+
+    [Fact]
+    public void OverlayOnlyAddsUnsavedTimeAndSplitsSessionsAtLocalMidnight()
+    {
+        var midnight = DateTime.Today.ToUniversalTime();
+        var start = midnight.AddMinutes(-10);
+        var game = new Game { TotalPlayTimeSeconds = 3900 };
+        game.Sessions.Add(new Session { StartTime = start, EndTime = start.AddMinutes(15), DurationSeconds = 900 });
+        game.Sessions.Add(new Session { StartTime = start.AddHours(-2), EndTime = start.AddHours(-2).AddMinutes(50), DurationSeconds = 3000 });
+        var card = new GameCard(game);
+        Assert.Equal((1200L, 600L, 4200L), OverlaySession.Times(card, start, midnight.AddMinutes(10)));
+        Assert.Equal((0L, 300L, 3900L), OverlaySession.Times(card, null, midnight.AddMinutes(10)));
+        Assert.Equal((60L, 360L, 3960L), OverlaySession.Times(card, midnight.AddMinutes(9), midnight.AddMinutes(10)));
+    }
+
+    [Fact]
+    public void OverlaySettingsPreserveExistingShortcutsOnUpgrade()
+    {
+        var config = new ConfigurationBuilder().Build();
+        File.WriteAllText(Path.Combine(_root.FullName, "preferences.json"),
+            """{"Capture":true,"Shortcut":{"VirtualKey":121,"Modifiers":2}}""");
+        var p = Preferences.Load(config, _root.FullName);
+        Assert.True(p.Capture);
+        Assert.False(p.Overlay);
+        Assert.Equal(CaptureShortcut.OverlayDefault, p.Shortcut);
+        p.Overlay = true;
+        p.OverlayShortcut = new CaptureShortcut(0x7A);
+        p.OverlayCorner = OverlayCorner.BottomLeft;
+        p.CompactOverlay = false;
+        p.ShowOverlayOnStart = true;
+        p.Save(_root.FullName);
+        var saved = Preferences.Load(config, _root.FullName);
+        Assert.True(saved.Overlay);
+        Assert.Equal(p.OverlayShortcut, saved.OverlayShortcut);
+        Assert.Equal(OverlayCorner.BottomLeft, saved.OverlayCorner);
+        Assert.False(saved.CompactOverlay);
+        Assert.True(saved.ShowOverlayOnStart);
+    }
+
+    [Fact]
+    public void OverlayFitsTheGameEvenOnAMonitorToTheLeft()
+    {
+        var area = new System.Drawing.Rectangle(-1600, 100, 1200, 800);
+        Assert.Equal(new System.Drawing.Point(-768, 708),
+            GamerHub.UI.Views.SessionOverlay.Position(area, OverlayCorner.BottomRight, 352, 176, 16));
+        Assert.Equal(new System.Drawing.Point(-1584, 116),
+            GamerHub.UI.Views.SessionOverlay.Position(area, OverlayCorner.TopLeft, 352, 176, 16));
+        Assert.Null(GamerHub.UI.Views.SessionOverlay.Position(area, OverlayCorner.TopLeft, 1300, 176, 16));
+    }
+
+    [Fact]
     public void CaptureShortcutSupportsSingleKeyAndCombinations()
     {
         var settings = _services.GetRequiredService<Preferences>();

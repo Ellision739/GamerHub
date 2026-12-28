@@ -36,9 +36,10 @@ public partial class MainWindow
         {
             // Recover from missed focus events, startup races and temporary shortcut conflicts.
             CheckVideoWindow();
-            if ((_model.Settings.Capture || _model.Settings.VideoCapture) &&
-                (_foreground != GetForegroundWindow() || _shortcutBusy || _videoBusy ||
+            if ((_model.Settings.Capture || _model.Settings.VideoCapture || _model.Settings.Overlay) &&
+                (_foreground != GetForegroundWindow() || _shortcutBusy || _videoBusy || _overlayBusy ||
                 (_model.Running != null && _captureGame == null))) RefreshCapture();
+            else RefreshOverlay();
         };
         _model.PropertyChanged += (_, e) =>
         {
@@ -53,11 +54,14 @@ public partial class MainWindow
         _focusHook = IntPtr.Zero;
         _f8Timer.Stop();
         ClearShortcuts();
+        _panel?.Close();
+        _panel = null;
         _handle = IntPtr.Zero;
     }
 
     public void BeginShortcutEdit()
     {
+        EndOverlayPreview();
         _editingShortcut = true;
         _f8Timer.Stop();
         ClearShortcuts();
@@ -65,13 +69,14 @@ public partial class MainWindow
 
     public void UpdateCapture()
     {
+        _overlayFailed = false;
         _editingShortcut = false;
         RefreshCapture();
     }
 
     private Guid? ForegroundGame(IntPtr window)
     {
-        if (window == IntPtr.Zero || App.Demo || !(_model.Settings.Capture || _model.Settings.VideoCapture)) return null;
+        if (window == IntPtr.Zero || App.Demo || !(_model.Settings.Capture || _model.Settings.VideoCapture || _model.Settings.Overlay)) return null;
         GetWindowThreadProcessId(window, out var pid);
         if (pid == 0 || pid == Environment.ProcessId) return null;
         return CaptureShortcut.FindGame(_model.Games, ProcessTracker.ExecutablePath(pid));
@@ -87,6 +92,9 @@ public partial class MainWindow
         var video = settings.VideoCapture && (_captureGame.HasValue || _videoStop != null);
         UpdateShortcut(1, ref _registered, ref _shortcutBusy, shot ? settings.Shortcut : null);
         UpdateShortcut(2, ref _registeredVideo, ref _videoBusy, video ? settings.VideoShortcut : null);
+        UpdateShortcut(3, ref _registeredOverlay, ref _overlayBusy,
+            settings.Overlay && _captureGame.HasValue ? settings.OverlayShortcut : null);
+        RefreshOverlay();
         if (_registered == CaptureShortcut.Default)
         {
             if (!_f8Timer.IsEnabled) _f8Down = false;
@@ -99,6 +107,7 @@ public partial class MainWindow
     {
         Register(1, ref _registered, null);
         Register(2, ref _registeredVideo, null);
+        Register(3, ref _registeredOverlay, null);
     }
 
     private bool Register(int id, ref CaptureShortcut? current, CaptureShortcut? next)
@@ -124,16 +133,17 @@ public partial class MainWindow
         busy = failed;
     }
 
-    public void ValidateShortcuts(CaptureShortcut? shot, CaptureShortcut? video)
+    public void ValidateShortcuts(CaptureShortcut? shot, CaptureShortcut? video, CaptureShortcut? overlay = null)
     {
-        if (shot != null && shot == video)
-            throw new InvalidOperationException(T("Выберите разные клавиши для снимков и видео.", "Use different shortcuts for screenshots and video."));
+        var keys = new[] { shot, video, overlay }.OfType<CaptureShortcut>().ToArray();
+        if (keys.Distinct().Count() != keys.Length)
+            throw new InvalidOperationException(T("Назначьте разные клавиши для снимков, видео и оверлея.", "Use separate shortcuts for screenshots, video and the overlay."));
         if (_videoStop != null && video != _registeredVideo)
             throw new InvalidOperationException(T("Сначала завершите запись видео.", "Stop the recording first."));
         ClearShortcuts();
         try
         {
-            foreach (var key in new[] { shot, video })
+            foreach (var key in keys)
                 if (!Register(1, ref _registered, key))
                     throw new InvalidOperationException(T($"Клавиша {key} занята.", $"{key} is in use."));
         }
@@ -142,12 +152,14 @@ public partial class MainWindow
 
     private IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        var registered = wParam == 1 ? _registered : wParam == 2 ? _registeredVideo : null;
-        if (msg == 0x0312 && registered is { } shortcut &&
+        if (msg != 0x0312) return 0;
+        var registered = wParam switch { 1 => _registered, 2 => _registeredVideo, 3 => _registeredOverlay, _ => null };
+        if (registered is { } shortcut &&
             ((lParam.ToInt64() >> 16) & 0xffff) == shortcut.VirtualKey &&
             (lParam.ToInt64() & 0x0f) == (int)shortcut.Modifiers)
         {
             handled = true;
+            if (wParam == 3) { ToggleOverlay(); return 0; }
             if (wParam == 2) { ToggleVideo(); return 0; }
             if (shortcut == CaptureShortcut.Default) _f8Down = true;
             CaptureFrame();
@@ -179,8 +191,22 @@ public partial class MainWindow
             _lastShot = now;
             var area = Forms.Screen.FromHandle(foreground).Bounds;
             using var image = new Drawing.Bitmap(area.Width, area.Height);
-            using (var graphics = Drawing.Graphics.FromImage(image))
+            var restoreOverlay = _panel?.IsVisible == true;
+            try
+            {
+                if (restoreOverlay)
+                {
+                    _panel!.Hide();
+                    DwmFlush();
+                }
+                if (GetForegroundWindow() != foreground) return;
+                using var graphics = Drawing.Graphics.FromImage(image);
                 graphics.CopyFromScreen(area.Location, Drawing.Point.Empty, area.Size);
+            }
+            finally
+            {
+                if (restoreOverlay) RefreshOverlay();
+            }
             if (GetForegroundWindow() != foreground) return;
             var path = Path.Combine(_store.ImageFolder(game), $"{DateTime.Now:yyyyMMdd-HHmmss-fff}.png");
             image.Save(path, Drawing.Imaging.ImageFormat.Png);
